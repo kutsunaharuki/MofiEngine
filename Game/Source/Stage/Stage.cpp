@@ -88,11 +88,21 @@ namespace app
 
 		bool Stage::Load(const std::string& filePath)
 		{
+			// 読む → 作る
+			StageData data;
+			if (!LoadJsonData(filePath, data)) return false;
+			
+			Apply(data);
+			return true;
+		}
+
+
+		bool Stage::LoadJsonData(const std::string& filePath, StageData& outData) const
+		{
 			nlohmann::json json;
 			if (!util::JsonConverter::LoadFile(filePath, json)) return false;
 
-			Clear();
-
+			StageData stageData;
 			if (json.contains("hidePoints") && json["hidePoints"].is_array())
 			{
 				// 隠れ場所の読み込み
@@ -101,42 +111,67 @@ namespace app
 					HidePoint hidePoint;
 					hidePoint.position = util::JsonConverter::ToVector3(item, "position", Vector3::Zero);
 					hidePoint.weight = util::JsonConverter::ToFloat(item, "weight", 1.0f);
-					m_hidePointList.push_back(hidePoint);
+					stageData.hidePointList.push_back(hidePoint);
 				}
 			}
+
 
 			if (json.contains("objects") && json["objects"].is_array())
 			{
-				// 先に「モデル × 反転の有無」ごとの数を数えて、描画のグループをその大きさで作っておく
-				// ※ しないと、追加するたびにグループが大きく作り直されて、読み込みが遅くなる
-				std::map<std::pair<std::string, bool>, int> groupCountMap;
-				for (const nlohmann::json& item : json["objects"])
-				{
-					const std::string modelPath = util::JsonConverter::ToString(item, "model");
-					const Vector3 scale = util::JsonConverter::ToVector3(item, "scale", Vector3::One);
-					groupCountMap[std::make_pair(modelPath, actor::StageObject::IsMirrored(scale))]++;
-				}
-				for (const auto& pair : groupCountMap)
-				{
-					// モデルが無いと、読み込みで止まってしまうので作らない(AddObject でも追加しない)
-					if (!IsFileExist(pair.first.first)) continue;
-					m_stageRenderer->Reserve(pair.first.first, pair.first.second, pair.second);
-				}
-
 				// 置物の読み込み
+				stageData.objectList.reserve(json["objects"].size());
 				for (const nlohmann::json& item : json["objects"])
 				{
-					AddObject(
-						util::JsonConverter::ToString(item, "name"),
-						util::JsonConverter::ToString(item, "model"),
-						util::JsonConverter::ToVector3(item, "position", Vector3::Zero),
-						util::JsonConverter::ToVector3(item, "rotation", Vector3::Zero),
-						util::JsonConverter::ToVector3(item, "scale", Vector3::One),
-						util::JsonConverter::ToBool(item, "collision", true)
-					);
+					StageObjectData object;
+					object.name = util::JsonConverter::ToString(item, "name");
+					object.modelPath = util::JsonConverter::ToString(item, "model");
+					object.position = util::JsonConverter::ToVector3(item, "position",Vector3::Zero);
+					object.rotationDeg = util::JsonConverter::ToVector3(item, "rotation", Vector3::Zero);
+					object.scale = util::JsonConverter::ToVector3(item, "scale", Vector3::One);
+					object.isCollision = util::JsonConverter::ToBool(item, "collision", true);
+					stageData.objectList.push_back(object);
 				}
 			}
+
+			outData = std::move(stageData);
 			return true;
+		}
+
+
+		void Stage::Apply(const StageData& data)
+		{
+			Clear();
+
+			// 隠れ場所
+			m_hidePointList = data.hidePointList;
+
+			// 先に「モデル × 反転の有無」ごとの数を数えて、描画のグループをその大きさで作っておく
+			// ※ しないと、追加するたびにグループが大きく作り直されて、読み込みが遅くなる
+			std::map<std::pair<std::string, bool>, int> groupCountMap;
+			for (const StageObjectData& object : data.objectList)
+			{
+				groupCountMap[std::make_pair(object.modelPath, actor::StageObject::IsMirrored(object.scale))] ++;
+			}
+
+			for (const auto& pair : groupCountMap)
+			{
+				// モデルがナイト読み込みで止まってしまうので作らない
+				if(!IsFileExist(pair.first.first)) continue;
+				m_stageRenderer->Reserve(pair.first.first, pair.first.second, pair.second);
+			}
+
+			for (const StageObjectData& object : data.objectList)
+			{
+				// 置物を作る
+				AddObject(
+					object.name,
+					object.modelPath,
+					object.position,
+					object.rotationDeg,
+					object.scale,
+					object.isCollision
+				);
+			}
 		}
 
 

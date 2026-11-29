@@ -9,12 +9,61 @@
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
+#include <fstream>
 
 
 namespace app
 {
 	namespace ai
 	{
+		namespace
+		{
+			/** 地図のファイルの目印(違うファイルを読まないようにするため) */
+			constexpr char NAV_FILE_MAGIC[4] = { 'N','A','V','G' };
+			/** 地図のファイルの形の番号 */
+			constexpr int32_t NAV_FILE_VERSION = 1;
+
+			/**
+			 * @brief ファイルに値を1つ書く
+			 * @tparam T 書き込む値の型
+			 * @param file ファイル
+			 * @param value 書き込む値
+			 */
+			template<typename T>
+			void WriteValue(std::ofstream& file, const T& value)
+			{
+				file.write(reinterpret_cast<const char*>(&value), sizeof(T));
+			}
+			/**
+			 * @brief ファイルから値を1つ読む
+			 * @tparam T 読み込む値の型
+			 * @param file ファイル
+			 * @param value 読み込む値
+			 * @return 読み込みに成功したかどうか
+			 */
+			template<typename T>
+			bool ReadValue(std::ifstream& file, T& value)
+			{
+				file.read(reinterpret_cast<char*>(&value), sizeof(T));
+				return file.good();
+			}
+			/**
+			 * @brief 設定が同じかどうかを調べる(1つでも違うと作り直し)
+			 * @param settingA 古い地図情報
+			 * @param settingB 新しい地図情報
+			 * @return 同じなら true
+			 */
+			bool IsSameSetting(const NavGridSetting& settingA, const NavGridSetting& settingB)
+			{
+				return settingA.cellSize    == settingB.cellSize
+					&& settingA.agentRadius == settingB.agentRadius
+					&& settingA.agentHeight == settingB.agentHeight
+					&& settingA.stepHeight  == settingB.stepHeight
+					&& settingA.floorHeight == settingB.floorHeight;
+			}
+		}
+
+
 		NavGrid::NavGrid()
 			: m_origin(Vector3::Zero)
 			, m_width(0)
@@ -121,6 +170,71 @@ namespace app
 				m_origin.y,
 				m_origin.z + (static_cast<float>(z) + 0.5f) * cellSize
 			);
+		}
+
+
+		bool NavGrid::Save(const char* filePath, const int64_t stageStamp) const
+		{
+			// まだ作っていない
+			if (!IsBuilt()) return false;
+
+			std::ofstream file(filePath, std::ios::binary);
+			if (!file) return false;
+
+			// 目印 → 形の番号 → ステージの更新日時 → 設定 → 地図の位置と広さ → 通れないかの一覧の順に書き込む
+			file.write(NAV_FILE_MAGIC, sizeof(NAV_FILE_MAGIC));
+			WriteValue(file, NAV_FILE_VERSION);
+			WriteValue(file, stageStamp);
+			WriteValue(file, m_setting);
+			WriteValue(file, m_origin);
+			WriteValue(file, m_width);
+			WriteValue(file, m_height);
+			file.write(reinterpret_cast<const char*>(m_blocked.data()), static_cast<std::streamsize>(m_blocked.size()));
+			return file.good();
+		}
+
+
+		bool NavGrid::Load(const char* filePath, const int64_t stageStamp, const NavGridSetting& setting)
+		{
+			std::ifstream file(filePath, std::ios::binary);
+			if (!file) return false;
+
+			// 目印と形の番号を確認
+			char magic[sizeof(NAV_FILE_MAGIC)] = {};
+			file.read(magic, sizeof(magic));
+
+			if (!file.good() || std::memcmp(magic, NAV_FILE_MAGIC, sizeof(magic)) != 0) return false;
+			int32_t version = 0;
+			// バージョンを確認
+			if (!ReadValue(file, version) || version != NAV_FILE_VERSION) return false;
+
+			// ステージと設定が作った時と同じか
+			int64_t savedStamp = 0;
+			int width = 0;
+			int height = 0;
+			if (!ReadValue(file, savedStamp) || savedStamp != stageStamp) return false;
+			NavGridSetting savedSetting;
+			if (!ReadValue(file, savedSetting) || !IsSameSetting(savedSetting, setting)) return false;
+
+			// 地図の位置と広さ
+			Vector3 origin;
+			int navWidth = 0;
+			int navHeight = 0;
+			if (!ReadValue(file, origin) || !ReadValue(file, navWidth) || !ReadValue(file, navHeight)) return false;
+			if (navWidth <= 0 || navHeight <= 0) return false;
+
+			// 通れないかの一覧
+			std::vector<uint8_t> blocked(static_cast<size_t>(navWidth) * static_cast<size_t>(navHeight));
+			file.read(reinterpret_cast<char*>(blocked.data()), static_cast<std::streamsize>(blocked.size()));
+			if (!file.good()) return false;
+
+			// 全部読めてから入れる
+			m_setting = savedSetting;
+			m_origin = origin;
+			m_width = navWidth;
+			m_height = navHeight;
+			m_blocked = std::move(blocked);
+			return true;
 		}
 
 

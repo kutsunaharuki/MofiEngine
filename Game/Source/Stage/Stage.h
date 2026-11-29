@@ -25,6 +25,47 @@ namespace app
 
 
 		/**
+		 * @brief 置物 1個のデータ
+		 */
+		struct StageObjectData
+		{
+			/** 名前 */
+			std::string name;
+			/** モデルパス */
+			std::string modelPath;
+			/** 位置 */
+			Vector3 position;
+			/** 回転(度) */
+			Vector3 rotationDeg;
+			/** 大きさ */
+			Vector3 scale;		  
+			/** 当たり判定を付けるか */
+			bool isCollision;      
+
+
+			StageObjectData()
+				: name()
+				, modelPath()
+				, position(Vector3::Zero)
+				, rotationDeg(Vector3::Zero)
+				, scale(Vector3::One)
+				, isCollision(true)
+			{}
+		};
+
+
+		/**
+		 * @brief ステージのデータ(置物一覧と隠れ場所一覧)
+		 */
+		struct StageData
+		{
+			/** 置物の一覧 */
+			std::vector<StageObjectData> objectList;
+			/** 隠れ場所の一覧 */
+			std::vector<HidePoint> hidePointList;
+		};
+
+		/**
 		 * @brief ステージ
 		 * @details 置物(StageObject)をまとめて持って、JSON から読み込む・JSON に保存する。
 		 *          3ds Max で作った tkl から、最初の配置を読み込むこともできる
@@ -56,6 +97,18 @@ namespace app
 			 * @return 読み込めたか(ファイルが無ければ false)
 			 */
 			bool Load(const std::string& filePath);
+			/**
+			 * @brief JSON からステージのデータを読む
+			 * @param filePath JSON のパス
+			 * @param outData 読んだデータ
+			 * @return 読み込めたか(ファイルがなければ false)
+			 */
+			bool LoadJsonData(const std::string& filePath, StageData& outData) const;
+			/**
+			 * @brief ステージのデータから置物と隠れ場所を作る
+			 * @param data ステージのデータ
+			 */
+			void Apply(const StageData& data);
 			/**
 			 * @brief JSON に保存する
 			 * @param filePath JSON のパス

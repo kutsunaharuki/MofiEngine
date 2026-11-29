@@ -105,6 +105,21 @@ namespace app
 			 * @return マスの中心の座標(Y: 床の高さ)
 			 */
 			Vector3 CellToWorld(const int x, const int z) const;
+			/**
+			 * @brief 地図をファイルに書く(次からは Load で読むだけ)
+			 * @param filePath ファイルパス
+			 * @param stageStamp ステージの JSON の更新日時
+			 * @return 書き込めたら true
+			 */
+			bool Save(const char* filePath,const int64_t stageStamp) const;
+			/**
+			 * @brief 地図をファイルから読む
+			 * @param filePath ファイルパス
+			 * @param stageStamp ステージの JSON の更新日時
+			 * @param setting 今の地図の設定
+			 * @return 読めて、ステージと設定が同じなら true
+			 */
+			bool Load(const char* filePath, const int64_t stageStamp, const NavGridSetting& setting);
 
 
 		public:

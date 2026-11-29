@@ -20,6 +20,7 @@
 #include "Source/Stage/StageEditor.h"
 #include "Source/Stage/StageLayout.h"
 #include "Source/Util/ParameterManager.h"
+#include "Source/Util/JsonConverter.h"
 #include "Source/AI/Navigation/NavGrid.h"
 #include "Source/AI/Navigation/Pathfinder.h"
 #include "Source/Mission/ShotMeasure.h"
@@ -69,12 +70,14 @@ namespace app
 		constexpr const char* STAGE_FILE_PATH = "Assets/stage/Museum.json";
 		/** ステージの最初の配置(3ds Max で作った tkl。JSON が無い時に使う) */
 		constexpr const char* STAGE_TKL_PATH = "Assets/modelData/Stage/Museum.tkl";
-		/** ステージのモデルのフォルダ */
+		/** ステージのモデルのフォルダ */	
 		constexpr const char* STAGE_MODEL_DIRECTORY = "Assets/modelData/Stage/";
 		/** ステージの構造(階・区画・階段) */
 		constexpr const char* STAGE_LAYOUT_PATH = "Assets/stage/MuseumLayout.json";
 		/** 一般客を何組出すか */
 		constexpr const char* VISITOR_SPAWN_PATH = "Assets/parameter/Actor/Character/Visitor/VisitorSpawn.json";
+		/** 経路探索の地図を保存しておくファイル */
+		constexpr const char* NAV_GRID_CACHE_PATH = "Assets/stage/Museum.navgrid";
 	}
 
 
@@ -176,19 +179,23 @@ namespace app
 			// ステージの置物
 			// ステージの置物を作る。エディタで保存した JSON が無ければ、3dsMax の tkl から作る
 			m_stage = std::make_unique<stage::Stage>();
-			if (!m_stage->Load(STAGE_FILE_PATH))
-			{
-				m_stage->ImportTkl(STAGE_TKL_PATH, STAGE_MODEL_DIRECTORY);
-			}
-			m_loadTimeWindow.Mark("Stage Load");
+			
 			break;
 		}
 		case LoadStep::NavGrid:
 		{
-			// 経路探索の地図
 			// 経路探索の地図を作る
 			m_navGrid = std::make_unique<ai::NavGrid>();
-			m_navGrid->Build(*m_stage);
+
+			// 保存した地図が合ってステージと設定が変わっていなければ読むだけにする
+			// 無いまたはステ―ジを変えた場合は設定を変えた時だけ作り直して次からすぐ読めるように保存する
+			const int64_t stageStamp = static_cast<int64_t>(util::JsonConverter::GetFileLastWriteTime(STAGE_FILE_PATH));
+			const ai::NavGridSetting navGridSetting;
+			if (!m_navGrid->Load(NAV_GRID_CACHE_PATH, stageStamp, navGridSetting))
+			{
+				m_navGrid->Build(*m_stage, navGridSetting);
+				m_navGrid->Save(NAV_GRID_CACHE_PATH, stageStamp);
+			}
 
 			// 経路探索の地図ができてから作る
 			m_pathfinder = std::make_unique<ai::Pathfinder>(*m_navGrid);

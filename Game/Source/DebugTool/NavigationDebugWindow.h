@@ -65,6 +65,10 @@ namespace app
 				stage::StageLayout* stageLayout;
 				/** 敵の入力(美術品・隠れ場所の一覧) */
 				actor::EnemyController* enemyController;
+				/** ステージの JSON のパス */
+				const char* stageFilePath;
+				/** 経路探索の地図を保存するファイルのパス */
+				const char* navGridCachePath;
 
 
 				Target()
@@ -74,6 +78,8 @@ namespace app
 					, stage(nullptr)
 					, stageLayout(nullptr)
 					, enemyController(nullptr)
+					, stageFilePath(nullptr)
+					, navGridCachePath(nullptr)
 				{}
 			};
 

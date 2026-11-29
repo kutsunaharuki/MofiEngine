@@ -20,6 +20,7 @@
 #include "Source/AI/WeightedRandom.h"
 #include "Source/AI/Vision.h"
 #include "Source/Util/ScreenPosition.h"
+#include "Source/Util/JsonConverter.h"
 #include <cmath>
 
 
@@ -150,7 +151,15 @@ namespace app
 			if (ImGui::Button("Rebuild NavGrid"))
 			{
 				m_target.navGrid->Build(*m_target.stage);
-				m_message = "Rebuilt.";
+				
+				// 作り直した地図を保存(UnrealEngine の Build Paths と同じ)
+				if (m_target.stageFilePath != nullptr && m_target.navGridCachePath != nullptr)
+				{
+					const int64_t stageStamp = static_cast<int64_t>(util::JsonConverter::GetFileLastWriteTime(m_target.stageFilePath));
+					const bool isSaved = m_target.navGrid->Save(m_target.navGridCachePath, stageStamp);
+					m_message = isSaved ? "Rebuilt and Saved." : "Rebuilt.(save failed)";
+				}
+				else m_message = "Rebuilt.";
 			}
 			ImGui::SameLine();
 			
