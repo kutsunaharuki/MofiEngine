@@ -22,6 +22,30 @@ namespace app
 			 *    美術館の 1240 個で試して、ずれが一番小さかった値(0.9999 だと最大 0.6 度ずれた)
 			 */
 			constexpr float GIMBAL_LOCK_THRESHOLD = 0.999999f;
+
+
+			/**
+			 * @brief 2 つの Vector3 が同じか(ぴったり同じ時だけ true)
+			 * @param a 1 つ目
+			 * @param b 2 つ目
+			 * @return 同じなら true
+			 */
+			bool IsSame(const Vector3& a, const Vector3& b)
+			{
+				return a.x == b.x && a.y == b.y && a.z == b.z;
+			}
+
+
+			/**
+			 * @brief 2 つの Quaternion が同じか(ぴったり同じ時だけ true)
+			 * @param a 1 つ目
+			 * @param b 2 つ目
+			 * @return 同じなら true
+			 */
+			bool IsSame(const Quaternion& a, const Quaternion& b)
+			{
+				return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w;
+			}
 		}
 
 
@@ -37,6 +61,10 @@ namespace app
 			, m_worldMatrix(Matrix::Identity)
 			, m_instancedRender(nullptr)
 			, m_isInMirroredGroup(false)
+			, m_appliedPosition(Vector3::Zero)
+			, m_appliedRotation(Quaternion::Identity)
+			, m_appliedScale(Vector3::One)
+			, m_isTransformApplied(false)
 		{}
 
 
@@ -122,6 +150,17 @@ namespace app
 
 		void StageObject::Update()
 		{
+			// 位置・回転・スケールが前に作った時と同じなら、行列も囲む箱も同じなので何もしない
+			// ※ 置物はふだん動かない。動くのはステージエディタで動かした時だけ
+			//    (毎フレーム 1279 個の行列を作り直すと重いため)
+			if (m_isTransformApplied
+				&& IsSame(m_transform.GetLocalPosition(), m_appliedPosition)
+				&& IsSame(m_transform.GetLocalRotation(), m_appliedRotation)
+				&& IsSame(m_transform.GetLocalScale(), m_appliedScale))
+			{
+				return;
+			}
+
 			ApplyTransform();
 		}
 
@@ -153,6 +192,8 @@ namespace app
 		{
 			m_instancedRender = &instancedRender;
 			m_isInMirroredGroup = isMirrored;
+			// 入るグループが変わったので、次の Update で行列を作り直す
+			m_isTransformApplied = false;
 		}
 
 
@@ -240,6 +281,12 @@ namespace app
 
 			// ワールド行列が変わったので、囲む球を計算し直す
 			UpdateBoundingSphere();
+
+			// 作った時の値を覚えておく(次の Update で、変わったかをくらべる)
+			m_appliedPosition = m_transform.GetLocalPosition();
+			m_appliedRotation = m_transform.GetLocalRotation();
+			m_appliedScale = m_transform.GetLocalScale();
+			m_isTransformApplied = true;
 		}
 
 

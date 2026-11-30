@@ -244,6 +244,15 @@ namespace app
 			bool m_isCollision;
 			/** モデルのポリゴン(三角形)の数 */
 			int m_triangleCount;
+
+			/** 前にワールド行列を作った時の位置(変わっていなければ作り直さない) */
+			Vector3 m_appliedPosition;
+			/** 前にワールド行列を作った時の回転 */
+			Quaternion m_appliedRotation;
+			/** 前にワールド行列を作った時のスケール */
+			Vector3 m_appliedScale;
+			/** ワールド行列を作ってあるか(false なら、値が同じでも作り直す) */
+			bool m_isTransformApplied;
 		};
 	}
 }
