@@ -204,6 +204,10 @@ namespace app
 			, m_isInspectorEditing(false)
 			, m_isTransformEditing(false)
 			, m_transformBeforeObject(nullptr)
+			, m_isObjectCacheDirty(true)
+			, m_cachedObjectCount(-1)
+			, m_totalTriangleCount(0)
+			, m_isFilteredListDirty(true)
 		{
 			m_filter[0] = '\0';
 			m_paletteFilter[0] = '\0';
@@ -267,7 +271,21 @@ namespace app
 
 			// 名前が変わってもウィンドウが別物にならないように、### の後ろを ID にする
 			const char* title = m_isDirty ? "Stage Editor *###StageEditor" : "Stage Editor###StageEditor";
-			ImGui::Begin(title);
+			// 畳んでいる時は、中身を作らない(1279 個の一覧やポリゴン数を作ると重いため)
+			// ※ 4 つの画面とギズモは別のウィンドウなので、下で続けて動かす
+			if (!ImGui::Begin(title))
+			{
+				ImGui::End();
+				// 数値の欄は出していないので、触っていないことにする
+				m_isInspectorEditing = false;
+				UpdateViews();
+				UpdateGizmo();
+				UpdateTransformUndo();
+				return;
+			}
+
+			// 置物が変わった時だけ、ポリゴン数のまとめを作り直す
+			RefreshObjectCache();
 
 			DrawFileMenu();
 			ImGui::Separator();
@@ -328,6 +346,8 @@ namespace app
 				m_isDirty = false;
 				// 置物が全部作り直されるので、元に戻す記録は使えなくなる
 				ClearUndo();
+				// 数が同じでも中身が変わるので、ポリゴン数と一覧を作り直す
+				m_isObjectCacheDirty = true;
 			}
 
 			// tkl から読み直すと、エディタで直した配置が全部消えるので、確認してから
@@ -345,6 +365,8 @@ namespace app
 					m_selectedIndex = -1;
 					MarkDirty();
 					ClearUndo();
+					// 数が同じでも中身が変わるので、ポリゴン数と一覧を作り直す
+					m_isObjectCacheDirty = true;
 					ImGui::CloseCurrentPopup();
 				}
 				ImGui::SameLine();
@@ -433,44 +455,71 @@ namespace app
 		}
 
 
-		void StageEditor::DrawPolygonStats()
+		void StageEditor::RefreshObjectCache()
 		{
+			// 数が同じで、読み直しもしていなければ、前のまとめをそのまま使う
+			const int objectCount = m_stage->GetObjectCount();
+			if (!m_isObjectCacheDirty && objectCount == m_cachedObjectCount) return;
+
 			// モデルごとに、1個のポリゴン数と、置いている数をまとめる
-			struct ModelStats
-			{
-				std::string name;
-				int triangleCount = 0;
-				int objectCount = 0;
-				long long GetTotal() const { return static_cast<long long>(triangleCount) * objectCount; }
-			};
 			std::map<std::string, ModelStats> statsMap;
-			long long totalTriangleCount = 0;
-			for (int i = 0; i < m_stage->GetObjectCount(); ++i)
+			m_totalTriangleCount = 0;
+			for (int i = 0; i < objectCount; ++i)
 			{
 				const actor::StageObject* object = m_stage->GetStageObject(i);
 				ModelStats& stats = statsMap[object->GetModelPath()];
 				stats.name = object->GetName();
 				stats.triangleCount = object->GetTriangleCount();
 				stats.objectCount++;
-				totalTriangleCount += object->GetTriangleCount();
+				m_totalTriangleCount += object->GetTriangleCount();
 			}
-
-			ImGui::Text("Total triangles: %s  (objects: %d, models: %d)",
-				FormatNumber(totalTriangleCount).c_str(), m_stage->GetObjectCount(), static_cast<int>(statsMap.size()));
-
-			if (!ImGui::CollapsingHeader("Triangles by model")) return;
 
 			// 合計の多い順(重いモデルが上)
-			std::vector<ModelStats> statsList;
-			statsList.reserve(statsMap.size());
+			m_modelStatsList.clear();
+			m_modelStatsList.reserve(statsMap.size());
 			for (const auto& pair : statsMap)
 			{
-				statsList.push_back(pair.second);
+				m_modelStatsList.push_back(pair.second);
 			}
-			std::sort(statsList.begin(), statsList.end(), [](const ModelStats& a, const ModelStats& b)
+			std::sort(m_modelStatsList.begin(), m_modelStatsList.end(), [](const ModelStats& a, const ModelStats& b)
 			{
 				return a.GetTotal() > b.GetTotal();
 			});
+
+			m_cachedObjectCount = objectCount;
+			m_isObjectCacheDirty = false;
+			// 置物の番号が変わったので、絞り込みの一覧も作り直す
+			m_isFilteredListDirty = true;
+		}
+
+
+		void StageEditor::RefreshFilteredList()
+		{
+			// 置物も絞り込みの文字も変わっていなければ、前の一覧をそのまま使う
+			if (!m_isFilteredListDirty && m_cachedFilter == m_filter) return;
+
+			m_filteredIndexList.clear();
+			for (int i = 0; i < m_stage->GetObjectCount(); ++i)
+			{
+				if (!IsMatchFilter(m_stage->GetStageObject(i)->GetName(), m_filter)) continue;
+				m_filteredIndexList.push_back(i);
+			}
+
+			m_cachedFilter = m_filter;
+			m_isFilteredListDirty = false;
+		}
+
+
+		void StageEditor::DrawPolygonStats()
+		{
+			// まとめは RefreshObjectCache で、置物が変わった時だけ作る
+			ImGui::Text("Total triangles: %s  (objects: %d, models: %d)",
+				FormatNumber(m_totalTriangleCount).c_str(), m_stage->GetObjectCount(), static_cast<int>(m_modelStatsList.size()));
+
+			if (!ImGui::CollapsingHeader("Triangles by model")) return;
+
+			const long long totalTriangleCount = m_totalTriangleCount;
+			const std::vector<ModelStats>& statsList = m_modelStatsList;
 
 			const ImGuiTableFlags flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
 			if (!ImGui::BeginTable("TrianglesByModel", 5, flags, ImVec2(0.0f, POLYGON_TABLE_HEIGHT))) return;
@@ -512,18 +561,28 @@ namespace app
 			ImGui::Text("Objects: %d", m_stage->GetObjectCount());
 			ImGui::InputText("Filter", m_filter, sizeof(m_filter));
 
-			ImGui::BeginChild("ObjectList", ImVec2(0.0f, OBJECT_LIST_HEIGHT), ImGuiChildFlags_Borders);
-			for (int i = 0; i < m_stage->GetObjectCount(); ++i)
-			{
-				const actor::StageObject* object = m_stage->GetStageObject(i);
-				if (!IsMatchFilter(object->GetName(), m_filter)) continue;
+			// 絞り込みに合う番号の一覧(置物か絞り込みの文字が変わった時だけ作り直す)
+			RefreshFilteredList();
 
-				// 同じ名前が並ぶので、番号も出す。後ろにポリゴンの数。## の後ろで ID を分ける
-				const std::string label = std::to_string(i) + ": " + object->GetName()
-					+ "  (" + FormatNumber(object->GetTriangleCount()) + ")##" + std::to_string(i);
-				if (ImGui::Selectable(label.c_str(), i == m_selectedIndex))
+			ImGui::BeginChild("ObjectList", ImVec2(0.0f, OBJECT_LIST_HEIGHT), ImGuiChildFlags_Borders);
+			// 見えている行だけ作る(1279 行を全部作ると重いため)
+			ImGuiListClipper clipper;
+			clipper.Begin(static_cast<int>(m_filteredIndexList.size()));
+			while (clipper.Step())
+			{
+				for (int row = clipper.DisplayStart; row < clipper.DisplayEnd; ++row)
 				{
-					m_selectedIndex = i;
+					const int i = m_filteredIndexList[row];
+					const actor::StageObject* object = m_stage->GetStageObject(i);
+					if (object == nullptr) continue;
+
+					// 同じ名前が並ぶので、番号も出す。後ろにポリゴンの数。## の後ろで ID を分ける
+					const std::string label = std::to_string(i) + ": " + object->GetName()
+						+ "  (" + FormatNumber(object->GetTriangleCount()) + ")##" + std::to_string(i);
+					if (ImGui::Selectable(label.c_str(), i == m_selectedIndex))
+					{
+						m_selectedIndex = i;
+					}
 				}
 			}
 			ImGui::EndChild();

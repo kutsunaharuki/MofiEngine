@@ -147,6 +147,34 @@ namespace app
 				float imageHeight;
 			};
 
+			/**
+			 * @brief モデル 1 つ分のポリゴン数のまとめ
+			 */
+			struct ModelStats
+			{
+				/** 名前 */
+				std::string name;
+				/** 1 個のポリゴン数 */
+				int triangleCount = 0;
+				/** 置いている数 */
+				int objectCount = 0;
+				/** 合計のポリゴン数 */
+				long long GetTotal() const { return static_cast<long long>(triangleCount) * objectCount; }
+			};
+
+
+		private:
+			/**
+			 * @brief 置物が増えた・減った・読み直した時だけ、ポリゴン数のまとめを作り直す
+			 * @details 毎フレーム 1279 個を数えると重いので、変わった時だけにする
+			 */
+			void RefreshObjectCache();
+			/**
+			 * @brief 絞り込みに合う置物の番号の一覧を、必要な時だけ作り直す
+			 * @details 置物が変わった時か、絞り込みの文字が変わった時だけ
+			 */
+			void RefreshFilteredList();
+
 
 		private:
 			/** ファイルの操作(保存・読み直し・tkl から読み直し) */
@@ -356,6 +384,21 @@ namespace app
 			const actor::StageObject* m_transformBeforeObject;
 			/** 動かす前の中身 */
 			ObjectData m_transformBefore;
+
+			/** ポリゴン数のまとめを作り直すか(読み直しなど、数が同じでも中身が変わる時) */
+			bool m_isObjectCacheDirty;
+			/** まとめを作った時の置物の数(数が変わったら作り直す) */
+			int m_cachedObjectCount;
+			/** モデルごとのポリゴン数(合計の多い順) */
+			std::vector<ModelStats> m_modelStatsList;
+			/** 全部のポリゴン数 */
+			long long m_totalTriangleCount;
+			/** 絞り込みに合う置物の番号 */
+			std::vector<int> m_filteredIndexList;
+			/** 一覧を作った時の絞り込みの文字(変わったら作り直す) */
+			std::string m_cachedFilter;
+			/** 絞り込みの一覧を作り直すか */
+			bool m_isFilteredListDirty;
 		};
 	}
 }
