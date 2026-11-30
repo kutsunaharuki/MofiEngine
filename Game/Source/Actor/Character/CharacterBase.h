@@ -177,9 +177,10 @@ namespace app
 			int m_clipNum;
 			/** モデルの上方向 */
 			EnModelUpAxis m_upAxis;
-
 			/** 移動速度 */
 			Vector3 m_moveSpeed;
+			/** メンバー */
+			bool m_isModelUpdate;
 
 
 		private:
@@ -188,4 +189,3 @@ namespace app
 		};
 	}
 }
-
