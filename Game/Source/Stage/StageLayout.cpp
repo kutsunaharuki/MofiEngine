@@ -26,6 +26,7 @@ namespace app
 
 
 		StageLayout::StageLayout()
+			: m_hasOpeningSetting(false)
 		{}
 
 
@@ -37,6 +38,8 @@ namespace app
 		{
 			m_floorList.clear();
 			m_stairsList.clear();
+			m_openingList.clear();
+			m_hasOpeningSetting = false;
 
 			nlohmann::json json;
 			if (!util::JsonConverter::LoadFile(filePath, json)) return false;
@@ -78,6 +81,20 @@ namespace app
 				}
 			}
 
+			// 吹き抜け(上と下の階が見える所)
+			if (json.contains("openings") && json["openings"].is_array())
+			{
+				m_hasOpeningSetting = true;
+				for (const nlohmann::json& openingItem : json["openings"])
+				{
+					StageArea opening;
+					opening.name = util::JsonConverter::ToString(openingItem, "name");
+					opening.min = util::JsonConverter::ToVector3(openingItem, "min");
+					opening.max = util::JsonConverter::ToVector3(openingItem, "max");
+					m_openingList.push_back(opening);
+				}
+			}
+
 			// 低い階から順に並べておく(FindFloorIndex が下から調べるため)
 			std::sort(m_floorList.begin(), m_floorList.end(),
 				[](const StageFloor& a, const StageFloor& b) { return a.height < b.height; });
@@ -114,6 +131,28 @@ namespace app
 				if (area.Contains(position)) return &area;
 			}
 			return nullptr;
+		}
+
+
+		bool StageLayout::IsSeeThrough(const Vector3& position) const
+		{
+			// 階段の中(上と下がどちらも見える)
+			for (const StageStairs& stairs : m_stairsList)
+			{
+				if (position.x >= stairs.min.x && position.x <= stairs.max.x
+					&& position.y >= stairs.min.y && position.y <= stairs.max.y
+					&& position.z >= stairs.min.z && position.z <= stairs.max.z)
+				{
+					return true;
+				}
+			}
+
+			// 吹き抜けの中
+			for (const StageArea& opening : m_openingList)
+			{
+				if (opening.Contains(position)) return true;
+			}
+			return false;
 		}
 	}
 }

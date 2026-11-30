@@ -22,8 +22,43 @@ namespace app
 	}
 
 
+	namespace stage
+	{
+		/** 前方宣言 */
+		class StageLayout;
+	}
+
+
 	namespace actor
 	{
+		/**
+		 * @brief 一般客を描くかどうかを決めるもの(VisitorManager が毎フレーム 1 回作って、全部の組に渡す)
+		 * @details 1. ちがう階の人は描かない(見ている人か、その人が、階段か吹き抜けにいる時は描く)
+		 *          2. カメラに映る範囲(視錐台)の外の人は描かない
+		 */
+		struct VisitorCulling
+		{
+			/** このフレームのカメラに映る範囲 */
+			Frustum frustum;
+			/** ステージの構造(nullptr なら、階で分けない) */
+			const stage::StageLayout* layout = nullptr;
+			/** 見ている人(主人公)がいる階 */
+			int viewerFloor = -1;
+			/** 見ている人が、ほかの階も見える所(階段・吹き抜け)にいるか */
+			bool isViewerSeeThrough = false;
+			/** 階で分けて描くか(吹き抜けを JSON に書いていなければ、分けない) */
+			bool isFloorCulling = false;
+
+			/**
+			 * @brief 描くかどうか
+			 * @param footPosition 足の位置
+			 * @return 描くなら true
+			 */
+			bool IsVisible(const Vector3& footPosition) const;
+		};
+
+
+
 		/**
 		 * @brief 組の種類
 		 */
@@ -67,8 +102,13 @@ namespace app
 			void Initialize();
 			/** 更新処理 */
 			void Update();
-			/** 描画処理 */
-			void Render(RenderContext& rc);
+			/**
+			 * @brief 描画処理(映っている人だけ)
+			 * @param rc レンダーコンテキスト
+			 * @param culling 描くかどうかを決めるもの
+			 * @return 描いた人数
+			 */
+			int Render(RenderContext& rc, const VisitorCulling& culling);
 
 
 		public:

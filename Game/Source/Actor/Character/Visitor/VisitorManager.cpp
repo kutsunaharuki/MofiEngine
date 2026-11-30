@@ -6,6 +6,7 @@
 #include "VisitorManager.h"
 #include "VisitorGroup.h"
 #include "Source/AI/Navigation/NavGrid.h"
+#include "Source/Stage/StageLayout.h"
 #include "Source/Util/JsonConverter.h"
 #include <algorithm>
 
@@ -81,6 +82,7 @@ namespace app
 		VisitorManager::VisitorManager()
 			: m_pathfinder(nullptr)
 			, m_navGrid(nullptr)
+			, m_layout(nullptr)
 			, m_spawnMinDistance(SPAWN_MIN_DISTANCE)
 			, m_spawnSearchCell(SPAWN_SEARCH_CELL)
 			, m_fallbackPosition(FALLBACK_POSITION)
@@ -149,16 +151,32 @@ namespace app
 		}
 
 
-		void VisitorManager::Render(RenderContext& rc)
+		void VisitorManager::Render(RenderContext& rc, const Vector3& viewerPosition)
 		{
+			// 描くかどうかを決めるものを、このフレームの分だけ 1 回作る
+			VisitorCulling culling;
+			culling.frustum.Update(g_camera3D->GetViewProjectionMatrix());
+			culling.layout = m_layout;
+			// 吹き抜けを JSON に書いていない時は、どこからほかの階が見えるか分からないので、階で分けない
+			culling.isFloorCulling = m_layout != nullptr && m_layout->HasOpeningSetting();
+			if (culling.isFloorCulling)
+			{
+				culling.viewerFloor = m_layout->FindFloorIndex(viewerPosition.y);
+				culling.isViewerSeeThrough = m_layout->IsSeeThrough(viewerPosition);
+			}
+
+			int drawCount = 0;
 			for (auto& solo : m_soloList)
 			{
-				solo->Render(rc);
+				drawCount += solo->Render(rc, culling);
 			}
 			for (auto& group : m_groupList)
 			{
-				group->Render(rc);
+				drawCount += group->Render(rc, culling);
 			}
+
+			// Profiler に描いた人数を出す
+			K2_PROFILE_COUNTER("Visitors drawn", drawCount);
 		}
 
 

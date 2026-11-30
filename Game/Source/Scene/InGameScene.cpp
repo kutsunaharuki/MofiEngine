@@ -180,6 +180,17 @@ namespace app
 			// ステージの置物を作る。エディタで保存した JSON が無ければ、3dsMax の tkl から作る
 			m_stage = std::make_unique<stage::Stage>();
 			
+			stage::StageData stageData;
+			const bool isLoaded = m_stage->LoadJsonData(STAGE_FILE_PATH, stageData);
+			
+			// JSON を読んで数字に直す時間
+			m_loadTimeWindow.Mark("Stage Parse");
+			
+			if (isLoaded) m_stage->Apply(stageData);
+			else m_stage->ImportTkl(STAGE_TKL_PATH, STAGE_MODEL_DIRECTORY);
+
+			// 置物(モデル)を作る時間
+			m_loadTimeWindow.Mark("Stage Built");
 			break;
 		}
 		case LoadStep::NavGrid:
@@ -241,6 +252,8 @@ namespace app
 			// 一般客(1 人の客とグループ)を、JSON の数だけ作って並べる
 			// ※ 見に行く美術品は 1 階の分だけ(経路探索の地図が 1 階の分しか無いため)
 			m_visitorManager = std::make_unique<actor::VisitorManager>();
+			// 階で分けて描くのに使う(吹き抜け・階段からは、ほかの階も描く)
+			m_visitorManager->SetLayout(m_stageLayout.get());
 			m_visitorManager->Initialize(VISITOR_SPAWN_PATH, m_pathfinder.get(), m_navGrid.get(), m_enemyController.MakeFloorTargetList(0));
 			m_loadTimeWindow.Mark("Visitor Start");
 			break;
@@ -466,7 +479,10 @@ namespace app
 		}
 
 		// 一般客の更新(全部の組)
-		m_visitorManager->Update();
+		{
+			K2_PROFILE_CPU("Visitor Update");
+			m_visitorManager->Update();
+		}
 
 		// 主人公を見つけた悪党がいれば、「！」を出す。見失ったら消す
 		CheckFound();
@@ -578,8 +594,11 @@ namespace app
 			enemy->Render(rc);
 		}
 
-		// 一般客の描画(全部の組)
-		m_visitorManager->Render(rc);
+		// 一般客の描画(主人公と同じ階で、カメラに映っている人だけ)
+		{
+			K2_PROFILE_CPU("Visitor Render (register)");
+			m_visitorManager->Render(rc, m_boy->GetTransform().GetWorldPosition());
+		}
 	}
 	
 	

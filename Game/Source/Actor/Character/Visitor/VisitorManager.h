@@ -21,6 +21,13 @@ namespace app
 	}
 
 
+	namespace stage
+	{
+		/** 前方宣言 */
+		class StageLayout;
+	}
+
+
 	namespace actor
 	{
 		/** 前方宣言 */
@@ -54,8 +61,18 @@ namespace app
 				const std::vector<Vector3>& targetList);
 			/** 更新処理(全部の組) */
 			void Update();
-			/** 描画処理(全部の組) */
-			void Render(RenderContext& rc);
+			/**
+			 * @brief 描画処理(映っている人だけ)
+			 * @param rc レンダーコンテキスト
+			 * @param viewerPosition 見ている人(主人公)の足の位置(どの階を描くかを決める)
+			 * @details ちがう階の人と、カメラに映る範囲の外の人は描かない
+			 */
+			void Render(RenderContext& rc, const Vector3& viewerPosition);
+			/**
+			 * @brief ステージの構造を設定(階で分けて描くのに使う)
+			 * @param layout ステージの構造(シーンのものを借りる。nullptr なら階で分けない)
+			 */
+			void SetLayout(const stage::StageLayout* layout) { m_layout = layout; }
 
 
 		public:
@@ -189,6 +206,8 @@ namespace app
 			const ai::Pathfinder* m_pathfinder;
 			/** 地図(シーンのものを借りる) */
 			const ai::NavGrid* m_navGrid;
+			/** ステージの構造(シーンのものを借りる) */
+			const stage::StageLayout* m_layout;
 			/** 見に行く美術品の位置の一覧 */
 			std::vector<Vector3> m_targetList;
 			/** もう出した場所(組どうしが重ならないように) */

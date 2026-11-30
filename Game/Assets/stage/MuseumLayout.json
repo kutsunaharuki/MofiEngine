@@ -20,5 +20,6 @@
   ],
   "stairs": [
     { "name": "EastStairs", "from": "1F", "to": "2F", "min": [1964, 0,  -418], "max": [3944, 1251, 1062] }
-  ]
+  ],
+  "openings":[]
 }

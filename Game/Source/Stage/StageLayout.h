@@ -80,7 +80,10 @@ namespace app
 		 *          JSON の例:
 		 *          { "floors": [ { "name": "1F", "height": 0,
 		 *                          "areas": [ { "name": "Hall", "min": [x, y, z], "max": [x, y, z] } ] } ],
-		 *            "stairs": [ { "name": "EastStairs", "from": "1F", "to": "2F", "min": [...], "max": [...] } ] }
+		 *            "stairs": [ { "name": "EastStairs", "from": "1F", "to": "2F", "min": [...], "max": [...] } ],
+		 *            "openings": [ { "name": "NorthOpening", "min": [x, y, z], "max": [x, y, z] } ] }
+		 *          openings(吹き抜け)は、上と下の階が見える所。1 階の床から 2 階の天井までの箱で書く。
+		 *          "openings" を書いていない時は、階で分けて描くのをやめる(どこから見えるか分からないため)
 		 */
 		class StageLayout
 		{
@@ -128,6 +131,22 @@ namespace app
 			 * @return 階段の一覧
 			 */
 			const std::vector<StageStairs>& GetStairsList() const { return m_stairsList; }
+			/**
+			 * @brief 吹き抜けの一覧を取得
+			 * @return 吹き抜けの一覧
+			 */
+			const std::vector<StageArea>& GetOpeningList() const { return m_openingList; }
+			/**
+			 * @brief 吹き抜けを JSON に書いてあるか
+			 * @return 書いてあれば true(書いていなければ、階で分けて描かない)
+			 */
+			bool HasOpeningSetting() const { return m_hasOpeningSetting; }
+			/**
+			 * @brief ほかの階が見える所か(階段の中・吹き抜けの中)
+			 * @param position 位置
+			 * @return 見える所なら true
+			 */
+			bool IsSeeThrough(const Vector3& position) const;
 
 
 		private:
@@ -135,6 +154,10 @@ namespace app
 			std::vector<StageFloor> m_floorList;
 			/** 階段の一覧 */
 			std::vector<StageStairs> m_stairsList;
+			/** 吹き抜けの一覧(上と下の階が見える所) */
+			std::vector<StageArea> m_openingList;
+			/** 吹き抜けを JSON に書いてあるか */
+			bool m_hasOpeningSetting;
 		};
 	}
 }

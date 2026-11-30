@@ -301,6 +301,8 @@ namespace app
 			ImGui::Text("Boy  floor %s  area %s",
 				boyFloor >= 0 ? m_target.stageLayout->GetFloor(boyFloor).name.c_str() : "-",
 				boyArea != nullptr ? boyArea->name.c_str() : "-");
+			// ほかの階が見える所(階段・吹き抜け)にいるか。YES の時は、両方の階の来館者を描く
+			ImGui::Text("Boy  see other floor %s", m_target.stageLayout->IsSeeThrough(boyWorld) ? "YES" : "no");
 
 			// 地図を作った時の高さの帯(この範囲に入る置物が塞ぐ)。主人公の y(床の高さ)とずれていないか確認する
 			const ai::NavGridSetting& debugSetting = m_target.navGrid->GetSetting();
@@ -394,6 +396,15 @@ namespace app
 					const ImVec2 bottomRight = worldToScreenFree(area.max.x, area.min.z);
 					drawList->AddRect(topLeft, bottomRight, IM_COL32(255, 160, 40, 255), 0.0f, 0, 2.0f);
 					drawList->AddText(ImVec2(topLeft.x + 2.0f, topLeft.y + 2.0f), IM_COL32(255, 160, 40, 255), area.name.c_str());
+				}
+
+				// 吹き抜けの枠(水色)。ここと階段にいる時は、ほかの階の来館者も描く
+				for (const stage::StageArea& opening : m_target.stageLayout->GetOpeningList())
+				{
+					const ImVec2 topLeft = worldToScreenFree(opening.min.x, opening.max.z);
+					const ImVec2 bottomRight = worldToScreenFree(opening.max.x, opening.min.z);
+					drawList->AddRect(topLeft, bottomRight, IM_COL32(80, 220, 255, 255), 0.0f, 0, 2.0f);
+					drawList->AddText(ImVec2(topLeft.x + 2.0f, topLeft.y + 2.0f), IM_COL32(80, 220, 255, 255), opening.name.c_str());
 				}
 			}
 

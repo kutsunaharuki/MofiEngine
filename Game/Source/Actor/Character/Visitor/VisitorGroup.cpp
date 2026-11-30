@@ -7,6 +7,7 @@
 #include "Visitor.h"
 #include "Source/AI/Navigation/Pathfinder.h"
 #include "Source/AI/Navigation/PathFollower.h"
+#include "Source/Stage/StageLayout.h"
 #include <algorithm>
 #include <cmath>
 
@@ -60,6 +61,32 @@ namespace app
 				,	Visitor::VisitorType::WomanAsian
 				,	Visitor::VisitorType::WomanEuro
 			};
+
+			/** 映っているかを調べる球の中心の高さ(足から体の真ん中くらいまで) */
+			constexpr float CULL_CENTER_HEIGHT = 90.0f;
+			/** 映っているかを調べる球の半径(体がすっぽり入るくらい。影が画面に入る分も少し足す) */
+			constexpr float CULL_RADIUS = 120.0f;
+		}
+
+
+		bool VisitorCulling::IsVisible(const Vector3& footPosition) const
+		{
+			// 1. ちがう階の人は描かない
+			// ※ 見ている人か、その人が、階段か吹き抜けにいる時は、上と下が見えるので描く
+			if (isFloorCulling && layout != nullptr && !isViewerSeeThrough)
+			{
+				if (layout->FindFloorIndex(footPosition.y) != viewerFloor
+					&& !layout->IsSeeThrough(footPosition))
+				{
+					return false;
+				}
+			}
+
+			// 2. カメラに映る範囲(視錐台)の外の人は描かない
+			// ※ ファインダーのカメラは同じ位置で、ズームで狭くなるだけなので、こちらで外してもファインダーで消えない
+			Vector3 center = footPosition;
+			center.y += CULL_CENTER_HEIGHT;
+			return frustum.IsInside(center, CULL_RADIUS);
 		}
 
 
@@ -168,15 +195,23 @@ namespace app
 		}
 
 
-		void VisitorGroup::Render(RenderContext& rc)
+		int VisitorGroup::Render(RenderContext& rc, const VisitorCulling& culling)
 		{
+			int drawCount = 0;
 			for (auto& member : m_memberList)
 			{
+				// 映っていない人は、描画に登録しない(画面用・ファインダー用・影用のどれにも描かれない)
+				if (!culling.IsVisible(member->GetTransform().GetWorldPosition())) continue;
 				member->Render(rc);
+				drawCount++;
 			}
 
+			// ベビーカーと赤ちゃんは、押している親(先頭の人)が映っている時だけ描く
+			if (m_memberList.empty()) return drawCount;
+			if (!culling.IsVisible(m_memberList.front()->GetTransform().GetWorldPosition())) return drawCount;
 			if (m_strollerRender) m_strollerRender->Draw(rc);
 			if (m_babyRender) m_babyRender->Draw(rc);
+			return drawCount;
 		}
 
 
