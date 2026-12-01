@@ -4,6 +4,10 @@
  */
 #include "stdafx.h"
 #include "JudgeMenu.h"
+#include "Source/Actor/Character/Enemy/EnemyBase.h"
+#include "Source/Mission/MissionManager.h"
+#include "Source/Mission/MissionText.h"
+#include "Source/Manager/GameResult.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -414,6 +418,143 @@ namespace app
 			ui->Initialize(assetName, size.x, size.y, position, Vector3::One, Quaternion::Identity, color, PIVOT_CENTER);
 			m_createdKeyList.push_back(key);
 			return ui;
+		}
+
+
+
+
+		/****************************************************/
+
+
+		JudgeController::JudgeController()
+			: m_menu(nullptr)
+			, m_isOpen(false)
+		{}
+
+
+		JudgeController::~JudgeController()
+		{}
+
+
+		void JudgeController::Initialize(const char* layoutPath)
+		{
+			m_layout.Initialize<JudgeMenu>(layoutPath);
+			m_menu = m_layout.GetMenu<JudgeMenu>();
+			m_isOpen = false;
+		}
+
+
+		void JudgeController::Update()
+		{
+			if (!m_isOpen) return;
+
+			if (m_menu == nullptr)
+			{
+				m_isOpen = false;
+				return;
+			}
+
+			// 出てくる動き
+			m_layout.Update();
+
+			// ハンコを押し終わったら、A か RT で閉じる(RT は撮影と同じボタンなので、続けて撮りやすい)
+			// ※ 前に撮影だった B でも閉じられるように残しておく
+			if (!m_menu->CanClose()) return;
+			if (g_pad[0]->IsTrigger(enButtonA) || g_pad[0]->IsTrigger(enButtonRB2) || g_pad[0]->IsTrigger(enButtonB))
+			{
+				m_isOpen = false;
+			}
+		}
+
+
+		void JudgeController::Render(RenderContext& rc)
+		{
+			if (!m_isOpen) return;
+			m_layout.Render(rc);
+		}
+
+
+		bool JudgeController::Open(const mission::MissionManager& missionManager)
+		{
+			if (m_menu == nullptr) return false;
+
+			const std::vector<mission::ShotRecord>& recordList = missionManager.GetShotRecordList();
+			if (recordList.empty()) return false;
+			const mission::ShotRecord& record = recordList.back();
+
+			JudgeViewData viewData;
+			// 撮った写真(アルバムに残した物)
+			viewData.photo = GameResult::GetInstance()->GetAlbum().GetTexture(record.photoIndex);
+
+			// 比べたミッション(比べていなければ無し)
+			const std::vector<mission::MissionData>& missionList = missionManager.GetMissionList();
+			const bool hasMission = record.missionIndex >= 0 && record.missionIndex < static_cast<int>(missionList.size());
+
+			// チェックリスト: 照合した時だけ、項目ごとに 〇 / × を並べる
+			const bool isMatched = record.status == mission::ShotStatus::Counted || record.status == mission::ShotStatus::Failed;
+			if (isMatched)
+			{
+				// 構図(角度・大きさ・位置)は、見本が無いミッションと、構図を見ない時は出さない
+				const bool hasSample = hasMission && missionList[record.missionIndex].hasSample;
+				const bool isShowComposition = hasSample && mission::IS_CHECK_COMPOSITION;
+				for (int i = 0; i < static_cast<int>(mission::MatchItem::Max); ++i)
+				{
+					const mission::MatchItem item = static_cast<mission::MatchItem>(i);
+					if (mission::IsCompositionItem(item) && !isShowComposition) continue;
+
+					JudgeCheckData check;
+					check.name = mission::GetMatchItemCheckName(item);
+					check.isOk = record.result.isSuccess[i];
+					viewData.checkList.push_back(check);
+				}
+			}
+
+			const std::wstring enemyName = mission::GetEnemyName(record.subjectType);
+			switch (record.status)
+			{
+			case mission::ShotStatus::NoSubject:
+				viewData.tone = JudgeTone::Miss;
+				viewData.matchRate = 0.0f;
+				viewData.detail = L"悪党が写っていない";
+				break;
+
+			case mission::ShotStatus::AlreadyCounted:
+				viewData.tone = JudgeTone::Neutral;
+				viewData.detail = enemyName + L"\n同じ盗みは、もう撮った";
+				break;
+
+			case mission::ShotStatus::NoMission:
+				viewData.tone = JudgeTone::Neutral;
+				viewData.detail = enemyName + L"\nミッションは、もう終わっている";
+				break;
+
+			case mission::ShotStatus::Counted:
+			{
+				viewData.tone = JudgeTone::Match;
+				viewData.matchRate = 1.0f;
+				viewData.detail = enemyName + L"  ミッションを達成した";
+				// 何枚目か(例: 2 / 3)
+				if (hasMission)
+				{
+					const mission::MissionData& missionData = missionList[record.missionIndex];
+					viewData.detail += L"  " + std::to_wstring(missionData.currentCount) + L" / " + std::to_wstring(missionData.requiredCount);
+				}
+				break;
+			}
+
+			default:
+			{
+				// 照合して NG(どこがダメだったかは、チェックリストの × で分かる)
+				viewData.tone = JudgeTone::Miss;
+				viewData.matchRate = record.result.GetSuccessRate();
+				viewData.detail = enemyName + L"  チェックが無い項目を合わせて、もう一度";
+				break;
+			}
+			}
+
+			m_menu->Show(viewData);
+			m_isOpen = true;
+			return true;
 		}
 	}
 }

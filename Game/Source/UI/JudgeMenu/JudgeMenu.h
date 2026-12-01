@@ -2,7 +2,7 @@
  * @file JudgeMenu.h
  * @brief 照合ジャッジの UI(撮った直後に、照合〇 / 照合なし× を出す)
  * @details MVP の View。渡された表示用の値(JudgeViewData)を出すだけで、ミッション(Model)も入力も知らない。
- *          値を作るのと、開く・閉じる・時間を止めるのは Presenter(InGameScene)の役目。
+ *          値を作るのと、開く・閉じるのは Presenter(JudgeController)の役目。時間を止めるのは InGameScene。
  *          撮った写真を大きく出して、まわりの枠の色を一致度で変える。
  *          横に照合の項目をチェックリストで並べ、上から順にチェックボックスにチェックを付けていき(合っていない項目は赤くなる)、最後にハンコを押す。
  *          チェックリストの行は JSON ではなく、渡された数だけ、ここで作る。
@@ -10,12 +10,20 @@
  */
 #pragma once
 #include "Source/UI/UIMenu.h"
+#include "Source/UI/UILayout.h"
 #include <string>
 #include <vector>
 
 
 namespace app
 {
+	namespace mission
+	{
+		/** 前方宣言 */
+		class MissionManager;
+	}
+
+
 	namespace ui
 	{
 		/**
@@ -23,7 +31,7 @@ namespace app
 		 */
 		enum class JudgeTone : uint8_t
 		{
-			Match,		// 照合〇(ミッションに数えた)
+			Match,		// 照合〇(ミッションの枚数が増えた)
 			Miss,		// 照合なし×(どれかの項目が NG・悪党が写っていない)
 			Neutral		// 数えなかった(同じ盗みをもう撮った・ミッションが終わっている)
 		};
@@ -191,6 +199,63 @@ namespace app
 			JudgeViewData m_viewData;
 			/** 出てからの時間(秒) */
 			float m_timer;
+		};
+
+
+
+
+		/****************************************************/
+
+
+		/**
+		 * @brief 照合ジャッジの Presenter
+		 * @details MVP の Presenter。ミッション(Model)の最後の照合結果から表示用の値を作って、
+		 *          ジャッジの UI(View)を開く。開いている間は、閉じる入力を受ける。
+		 *          ゲームの時間を止めるのは InGameScene(IsOpen を見て決める)
+		 */
+		class JudgeController : public Noncopyable
+		{
+		public:
+			JudgeController();
+			~JudgeController();
+
+			/**
+			 * @brief 初期化(View を作る。最初は閉じている)
+			 * @param layoutPath ジャッジのレイアウトの JSON のパス
+			 */
+			void Initialize(const char* layoutPath);
+			/**
+			 * @brief 更新処理(開いている時だけ。出てくる動きと、閉じる入力)
+			 */
+			void Update();
+			/**
+			 * @brief 描画処理(開いている時だけ描画する)
+			 * @param rc レンダリングコンテキスト
+			 */
+			void Render(RenderContext& rc);
+
+
+		public:
+			/**
+			 * @brief 最後に撮った写真の照合結果から値を作って、開く
+			 * @param missionManager ミッション(照合結果とミッションの一覧を読む)
+			 * @return 開いたら true(まだ撮っていない・View が無い時は開かない)
+			 */
+			bool Open(const mission::MissionManager& missionManager);
+			/**
+			 * @brief 開いているか
+			 * @return 開いていたら true
+			 */
+			bool IsOpen() const { return m_isOpen; }
+
+
+		private:
+			/** ジャッジのレイアウト */
+			UILayout m_layout;
+			/** ジャッジの View(レイアウトが持っている物を借りる) */
+			JudgeMenu* m_menu;
+			/** 開いているか */
+			bool m_isOpen;
 		};
 	}
 }
