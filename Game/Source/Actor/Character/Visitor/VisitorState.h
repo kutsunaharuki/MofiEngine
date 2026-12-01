@@ -116,5 +116,49 @@ namespace app
 			void Update() override;
 			void Exit() override;
 		};
+
+
+
+
+		/*********************************************************************/
+
+
+		/**
+		 * @brief 訪問者(一般客)の手をつないで待機するステート(カップルだけ)
+		 */
+		class VisitorHoldHandsIdleState : public VisitorState
+		{
+			appState(VisitorHoldHandsIdleState);
+
+		public:
+			explicit VisitorHoldHandsIdleState(VisitorStateMachine& stateMachine) : VisitorState(stateMachine) {}
+			~VisitorHoldHandsIdleState() override = default;
+
+			void Enter() override;
+			void Update() override;
+			void Exit() override;
+		};
+
+
+
+
+		/*********************************************************************/
+
+
+		/**
+		 * @brief 訪問者(一般客)の手をつないで歩くステート(カップルだけ)
+		 */
+		class VisitorHoldHandsWalkState : public VisitorState
+		{
+			appState(VisitorHoldHandsWalkState);
+
+		public:
+			explicit VisitorHoldHandsWalkState(VisitorStateMachine& stateMachine) : VisitorState(stateMachine) {}
+			~VisitorHoldHandsWalkState() override = default;
+
+			void Enter() override;
+			void Update() override;
+			void Exit() override;
+		};
 	}
 }

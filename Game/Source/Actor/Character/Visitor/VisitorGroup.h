@@ -230,6 +230,16 @@ namespace app
 			 */
 			void UpdateStroller();
 			/**
+			 * @brief 手をつなぐか決める(手をつなぐアニメーションを持つ 2 人のカップルだけ)
+			 * @details つなぐ時は、見た目の番号が小さい方を親にする(相手が立つ側をいつも同じにするため)
+			 */
+			void InitHoldHands();
+			/**
+			 * @brief ほかの人が、親と手をつないだまま、親の横についていく
+			 * @param member ついていく人
+			 */
+			void UpdateHoldHandsFollower(Visitor& member);
+			/**
 			 * @brief 親を取得
 			 * @return 親
 			 */
@@ -270,6 +280,8 @@ namespace app
 			GroupComposition m_composition;
 			/** SetSpawn で、出す場所と顔ぶれを決めたか */
 			bool m_hasSpawn;
+			/** 手をつないでいるか(手をつなぐアニメーションを持つ 2 人のカップルだけ) */
+			bool m_isHoldingHands;
 			/** ベビーカーのモデル(ベビーカーが無い組は nullptr) */
 			std::unique_ptr<ModelRender> m_strollerRender;
 			/** ベビーカーに乗っている赤ちゃんのモデル(ベビーカーが無い組は nullptr) */

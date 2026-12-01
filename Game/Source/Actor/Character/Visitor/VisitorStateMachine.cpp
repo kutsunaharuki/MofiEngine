@@ -34,6 +34,8 @@ namespace app
 			AddState<VisitorWalkState>(*this);
 			AddState<VisitorTalkState>(*this);
 			AddState<VisitorWalkTalkState>(*this);
+			AddState<VisitorHoldHandsIdleState>(*this);
+			AddState<VisitorHoldHandsWalkState>(*this);
 		}
 
 
@@ -109,6 +111,13 @@ namespace app
 		{
 			const bool isMoving = m_visitorOwner->GetMoveAmount() >= MOVE_AMOUNT_THRESHOLD;
 			const bool isTalking = m_visitorOwner->IsTalking();
+
+			// 手をつないでいる時は、話すより先に選ぶ(話すアニメーションだと手が離れるため)
+			if (m_visitorOwner->IsHoldingHands())
+			{
+				if (isMoving) return FindState(VisitorHoldHandsWalkState::ID());
+				return FindState(VisitorHoldHandsIdleState::ID());
+			}
 
 			// 動いているか × 話しているか の 4 通り
 			if (isMoving)

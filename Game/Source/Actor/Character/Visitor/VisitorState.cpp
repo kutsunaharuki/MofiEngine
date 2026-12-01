@@ -95,5 +95,50 @@ namespace app
 
 		void VisitorWalkTalkState::Exit()
 		{}
+
+
+
+
+		/*********************************************/
+
+
+		void VisitorHoldHandsIdleState::Enter()
+		{
+			m_stateMachine.PlayAnimation(Visitor::VisitorAnimation::HoldHandsIdle);
+		}
+
+
+		void VisitorHoldHandsIdleState::Update()
+		{
+			// 手をつないだまま止まって、美術品の方を向く
+			m_stateMachine.StopMove();
+			m_stateMachine.FaceLookDirection();
+		}
+
+
+		void VisitorHoldHandsIdleState::Exit()
+		{}
+
+
+
+
+		/*********************************************/
+
+
+		void VisitorHoldHandsWalkState::Enter()
+		{
+			m_stateMachine.PlayAnimation(Visitor::VisitorAnimation::HoldHandsWalk);
+		}
+
+
+		void VisitorHoldHandsWalkState::Update()
+		{
+			// 手をつないで歩く(足の動きはふつうの歩きと同じなので、同じ速さ)
+			m_stateMachine.Move(m_stateMachine.GetParameter().walkSpeed);
+		}
+
+
+		void VisitorHoldHandsWalkState::Exit()
+		{}
 	}
 }

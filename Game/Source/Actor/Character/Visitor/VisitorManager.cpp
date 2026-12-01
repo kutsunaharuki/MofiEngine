@@ -228,7 +228,7 @@ namespace app
 		void VisitorManager::CreateGroup(const GroupType type)
 		{
 			// 組の一覧を取得(変換して持つ)
-			const GroupTypeSetting& setting = m_groupTypeSettingList[static_cast<size_t>(type)];
+			GroupTypeSetting& setting = m_groupTypeSettingList[static_cast<size_t>(type)];
 
 			// 人数を決める(候補がないなら作らない)
 			const Variation* variation = PickVariation(setting);
@@ -294,7 +294,7 @@ namespace app
 
 		GroupComposition VisitorManager::MakeComposition(
 			const GroupType type, 
-			const GroupTypeSetting & setting,
+			GroupTypeSetting & setting,
 			const Variation & variation)
 		{
 			GroupComposition composition;
@@ -306,48 +306,68 @@ namespace app
 			{
 				// 親(先頭)は必ず大人にする(ベビーカーを押すのも先頭の人)
 				const int adultCount = TClamp<int>::Clamp(setting.adultCount, 1, variation.memberCount);
-				PickTypes(setting.adultList, adultCount, setting.isNoDuplicate, composition.memberTypeList);
-				
+				PickTypes(setting.adultList, setting.adultDeck, adultCount, setting.isNoDuplicate, composition.memberTypeList);
+
 				// 子供の候補がないときは大人から選ぶ
-				const std::vector<Visitor::VisitorType>& childCandidateList = setting.childList.empty() ? setting.adultList : setting.childList;
-				PickTypes(childCandidateList, variation.memberCount - adultCount, false, composition.memberTypeList);
+				const bool hasChildList = !setting.childList.empty();
+				const std::vector<Visitor::VisitorType>& childCandidateList = hasChildList ? setting.childList : setting.adultList;
+				std::vector<Visitor::VisitorType>& childDeck = hasChildList ? setting.childDeck : setting.adultDeck;
+				PickTypes(childCandidateList, childDeck, variation.memberCount - adultCount, false, composition.memberTypeList);
 
 				return composition;
 			}
 
 			// それ以外(1人・学生・カップル): 見た目の候補から人数分
-			PickTypes(setting.appearanceList, variation.memberCount, setting.isNoDuplicate, composition.memberTypeList);
+			PickTypes(setting.appearanceList, setting.appearanceDeck, variation.memberCount, setting.isNoDuplicate, composition.memberTypeList);
 			return composition;
 		}
 
 
 		void actor::VisitorManager::PickTypes(
-			const std::vector<Visitor::VisitorType>& candidateList, 
-			const int count, 
+			const std::vector<Visitor::VisitorType>& candidateList,
+			std::vector<Visitor::VisitorType>& deck,
+			const int count,
 			const bool isNoDuplicate,
 			std::vector<Visitor::VisitorType>& outList)
 		{
 			// 選べる見た目が空 or 人が 0未満なら
 			if (candidateList.empty() || count <= 0) return;
 
-			// 重複なしの時: 候補を混ぜて前から順に取る(例:) トランプを切って上から配るのと同じ)
-			std::vector<Visitor::VisitorType> shuffledList = candidateList;
-			// std::shuffle で指定された範囲内の要素をランダムで配置
-			std::shuffle(shuffledList.begin(), shuffledList.end(), m_random);
-
-			std::uniform_int_distribution<int> candidateRange(0, static_cast<int>(candidateList.size()) - 1);
+			// この組の人が、outList のどこから始まるか(前に入っている人は、ほかの種類の人)
+			const size_t groupStart = outList.size();
 
 			for (int i = 0; i < count; ++i)
 			{
-				// 重複なしでまだ配れる候補が残っていれば混ぜた順に取る
-				if (isNoDuplicate && i < static_cast<int>(shuffledList.size()))
+				// 山が空なら、候補を混ぜて山を作り直す(トランプを切り直すのと同じ)
+				if (deck.empty())
 				{
-					outList.push_back(shuffledList[i]);
+					deck = candidateList;
+					std::shuffle(deck.begin(), deck.end(), m_random);
+				}
+
+				// 山の上(後ろ)から順に見て、配れる見た目を探す
+				// ※ 重複なしの時は、この組にもういる見た目を飛ばす(飛ばした見た目は山に残り、次の組に配られる)
+				int pickIndex = static_cast<int>(deck.size()) - 1;
+				if (isNoDuplicate)
+				{
+					for (; pickIndex >= 0; --pickIndex)
+					{
+						const auto groupEnd = outList.end();
+						const auto groupBegin = outList.begin() + groupStart;
+						if (std::find(groupBegin, groupEnd, deck[pickIndex]) == groupEnd) break;
+					}
+				}
+
+				// 山に残っている見た目が全部この組にいる時は、候補からランダムで選ぶ(同じ見た目になってもよい)
+				if (pickIndex < 0)
+				{
+					std::uniform_int_distribution<int> candidateRange(0, static_cast<int>(candidateList.size()) - 1);
+					outList.push_back(candidateList[candidateRange(m_random)]);
 					continue;
 				}
-				
-				// 重複してよい時・候補を配り切った時はランダムで選ぶ
-				outList.push_back(candidateList[candidateRange(m_random)]);
+
+				outList.push_back(deck[pickIndex]);
+				deck.erase(deck.begin() + pickIndex);
 			}
 		}
 

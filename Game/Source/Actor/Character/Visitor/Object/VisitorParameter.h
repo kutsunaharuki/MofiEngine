@@ -48,6 +48,8 @@ namespace app
 			Vector3 babyScale;
 			/** 赤ちゃんの向きを直す角度(度。モデルが横や後ろを向いている時に使う) */
 			float babyYawDeg;
+			/** 手をつなぐ相手が立つ位置(親から見て。x:右, z:前。親の向きで回す) */
+			Vector3 holdHandsOffset;
 
 
 			VisitorGroupParameter()
@@ -66,6 +68,7 @@ namespace app
 				, babyOffset(Vector3::Zero)
 				, babyScale(Vector3::One)
 				, babyYawDeg(0.0f)
+				, holdHandsOffset(50.0f, 0.0f, 0.0f)
 			{}
 
 
@@ -90,6 +93,7 @@ namespace app
 				babyOffset = file.GetVector3("babyOffset", babyOffset);
 				babyScale = file.GetVector3("babyScale", babyScale);
 				babyYawDeg = file.GetFloat("babyYawDeg", babyYawDeg);
+				holdHandsOffset = file.GetVector3("holdHandsOffset", holdHandsOffset);
 			}
 		};
 

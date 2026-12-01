@@ -101,6 +101,7 @@ namespace app
 			, m_talkTimer(0.0f)
 			, m_spawnPosition(Vector3::Zero)
 			, m_hasSpawn(false)
+			, m_isHoldingHands(false)
 		{}
 
 
@@ -141,6 +142,9 @@ namespace app
 
 			// 顔ぶれが空でも壊れないように(誰もいない組は何もしない)
 			if (m_memberList.empty()) return;
+
+			// 手をつなぐか決める(親が変わることがあるので、立ち位置を決める前)
+			InitHoldHands();
 
 			// 立ち位置を決めて置いてから Start(キャラクターコントローラーが、置いた位置で作られる)
 			MakeSlotList();
@@ -237,6 +241,14 @@ namespace app
 
 			// 親の立ち位置は (0, 0, 0)
 			m_slotList.assign(memberCount, Vector3::Zero);
+			// 手をつなぐ時は、相手は親の横(出す時の親は回っていないので、そのままの位置)
+			if (m_isHoldingHands)
+			{
+				const int partnerIndex = 1 - m_leaderIndex;
+				m_slotList[partnerIndex] = m_parameter.Get().holdHandsOffset;
+				return;
+			}
+
 			// 決まった立ち位置の一覧(親とも重ならないように、最初から親を入れておく)
 			std::vector<Vector3> placedList = { Vector3::Zero };
 
@@ -424,6 +436,13 @@ namespace app
 				// 親は道順を辿るので、ついていかない
 				if (i == m_leaderIndex) continue;
 
+				// 手をつないでいる時は、親の横についていく
+				if (m_isHoldingHands)
+				{
+					UpdateHoldHandsFollower(member);
+					continue;
+				}
+
 				// 親の位置 + 自分の立ち位置 へ向かう
 				Vector3 toSlot = leaderPosition + m_slotList[i] - position;
 				toSlot.y = 0.0f;
@@ -561,6 +580,60 @@ namespace app
 
 			m_babyRender->SetTRS(position + babyOffset, babyRotation, parameter.babyScale);
 			m_babyRender->Update();
+		}
+
+
+		void VisitorGroup::InitHoldHands()
+		{
+			m_isHoldingHands = false;
+
+			// 2 人のカップルで、2 人とも手をつなぐアニメーションを持っている時だけ
+			if (m_composition.type != GroupType::Couple || m_memberList.size() != 2) return;
+			for (const auto& member : m_memberList)
+			{
+				if (!Visitor::CanHoldHands(member->GetType())) return;
+			}
+
+			// 見た目の番号が小さい方を親にする(相手が立つ側を、いつも同じにする)
+			m_leaderIndex = (m_memberList[0]->GetType() <= m_memberList[1]->GetType()) ? 0 : 1;
+
+			m_isHoldingHands = true;
+			for (auto& member : m_memberList)
+			{
+				member->SetHoldingHands(true);
+			}
+		}
+
+
+		void VisitorGroup::UpdateHoldHandsFollower(Visitor& member)
+		{
+			Visitor& leader = GetLeader();
+			const core::TransformNode& leaderTransform = leader.GetTransform();
+
+			// 立つ位置は、親の向きで回す(親が曲がっても、いつも同じ側にいる)
+			Vector3 offset = m_parameter.Get().holdHandsOffset;
+			leaderTransform.GetWorldRotation().Apply(offset);
+
+			Vector3 toSlot = leaderTransform.GetWorldPosition() + offset - member.GetTransform().GetWorldPosition();
+			toSlot.y = 0.0f;
+
+			// 親と同じ向き・同じ速さで歩く(離れると手が届かないので、ずれた分だけ寄せる)
+			Vector3 move = leader.GetMoveDirection() * leader.GetMoveAmount();
+			if (toSlot.Length() >= FOLLOW_ARRIVE_RADIUS)
+			{
+				move += toSlot * (1.0f / FOLLOW_SLOW_RADIUS);
+			}
+			move.y = 0.0f;
+
+			const float amount = (std::min)(move.Length(), FOLLOW_AMOUNT_MAX);
+			if (amount <= 0.0f)
+			{
+				member.SetMoveInput(Vector3::Zero, 0.0f);
+				return;
+			}
+
+			move.Normalize();
+			member.SetMoveInput(move, amount);
 		}
 	}
 }

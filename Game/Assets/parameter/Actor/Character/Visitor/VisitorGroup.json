@@ -14,5 +14,6 @@
   "strollerYawDeg":90.0,
   "babyOffset":[0,53.2,23.8],
   "babyScale":[3.5,3.5,3.5],
-  "babyYawDeg":0.0
+  "babyYawDeg":0.0,
+  "holdHandsOffset":[50,0,0]
 }

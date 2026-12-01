@@ -3,7 +3,7 @@
   "spawn":[
     {
       "type":"Solo",
-      "count":4
+      "count":5
     },
     {
       "type":"Student",
@@ -11,11 +11,11 @@
     },
     {
       "type":"Couple",
-      "count":2
+      "count":3
     },
     {
       "type":"Family",
-      "count":1
+      "count":2
     }
   ],
   

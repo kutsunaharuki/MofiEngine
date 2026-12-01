@@ -119,6 +119,13 @@ namespace app
 				int adultCount = 0;
 				/** 同じ見た目を選ばないか */
 				bool isNoDuplicate = false;
+
+				/** 見た目の山(配っていない見た目。組をまたいで配る。空になったら混ぜ直す) */
+				std::vector<Visitor::VisitorType> appearanceDeck;
+				/** 大人の見た目の山 */
+				std::vector<Visitor::VisitorType> adultDeck;
+				/** 子供の見た目の山 */
+				std::vector<Visitor::VisitorType> childDeck;
 			};
 			
 
@@ -148,7 +155,7 @@ namespace app
 			/**
 			 * @brief 誰が来るか(見た目)を決める
 			 * @param type 組の種類
-			 * @param setting 組の種類の設定
+			 * @param setting 組の種類の設定(見た目の山を減らすので const ではない)
 			 * @param 決まった人数の設定
 			 * @return 来る人の見た目とベビーカーがあるか(見た目が 1つも無ければ空)
 			 * @details 家族は 1人目と 2人目を大人で残りを子供にする(1人目が親で、ベビーカーを押す)
@@ -156,22 +163,24 @@ namespace app
 			 */
 			GroupComposition MakeComposition(
 				const GroupType type,
-				const GroupTypeSetting& setting, 
+				GroupTypeSetting& setting,
 				const Variation& variation
 			);
 			/**
-			 * @brief 見た目を選んでリストの後ろに足す
+			 * @brief 見た目を山から配って、リストの後ろに足す
 			 * @param candidateList 選べる見た目
+			 * @param deck 見た目の山(配った分だけ減る。空になったら candidateList を混ぜて作り直す)
 			 * @param count 何人選ぶか
-			 * @param isNoDuplicate true なら同じ見た目を 2回選ばない
+			 * @param isNoDuplicate true なら同じ組の中で同じ見た目を 2回選ばない
 			 * @param outList 足す先(前に入っている人は消さない)
-			 * @details 同じ見た目を選ばない時は、トランプのように混ぜてから上から取る
-			 *          見た目が足りなくなったら同じ見た目も選ぶ
+			 * @details トランプのように、混ぜた山を組をまたいで上から配る。
+			 *          そのため、配る枠が見た目の数以上あれば、全部の見た目が必ず 1 回は出る
 			 */
 			void PickTypes(
 				const std::vector<Visitor::VisitorType>& candidateList,
-				const int count, 
-				const bool isNoDuplicate, 
+				std::vector<Visitor::VisitorType>& deck,
+				const int count,
+				const bool isNoDuplicate,
 				std::vector<Visitor::VisitorType>& outList
 			);
 			/**

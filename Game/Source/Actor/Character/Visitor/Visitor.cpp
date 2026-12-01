@@ -13,8 +13,10 @@ namespace app
 	{
 		namespace
 		{
-			/** アニメーションの数 */
-			constexpr uint8_t VISITOR_ANIMATION_NUM = static_cast<uint8_t>(Visitor::VisitorAnimation::Max);
+			/** みんなが持つアニメーションの数(待機・歩行・会話・歩きながら会話) */
+			constexpr uint8_t VISITOR_BASIC_ANIMATION_NUM = static_cast<uint8_t>(Visitor::VisitorAnimation::HoldHandsIdle);
+			/** 手をつなぐアニメーションまで持つ人のアニメーションの数 */
+			constexpr uint8_t VISITOR_HOLD_HANDS_ANIMATION_NUM = static_cast<uint8_t>(Visitor::VisitorAnimation::Max);
 
 			/** 足音を 1 回鳴らすまでに歩く長さ(お客さんはゆっくり歩くので、主人公より少し短い) */
 			constexpr float VISITOR_FOOTSTEP_STRIDE = 70.0f;
@@ -33,7 +35,7 @@ namespace app
 				,	{ "Assets/animData/Visitor/Karen/WalkTalk.tka", true } // 歩きながら会話
 			};
 			// KAREN_ANIMATION_DATA の数と、VisitorAnimation の数があっているかをコンパイル時にチェック
-			static_assert(sizeof(KAREN_ANIMATION_DATA) / sizeof(KAREN_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(KAREN_ANIMATION_DATA) / sizeof(KAREN_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"KAREN_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** カレンのモデルデータ */
@@ -42,7 +44,7 @@ namespace app
 				"Assets/modelData/Visitor/Karen/Karen.tkm",
 				KAREN_ANIMATION_DATA,
 				enModelUpAxisZ,
-				VISITOR_ANIMATION_NUM
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
@@ -57,7 +59,7 @@ namespace app
 				,	{ "Assets/animData/Visitor/OfficeMan/WalkTalk.tka", true } // 歩きながら会話
 			};
 			// OFFICE_MAN_ANIMATION_DATA の数と、VisitorAnimation の数があっているかをコンパイル時にチェック
-			static_assert(sizeof(OFFICE_MAN_ANIMATION_DATA) / sizeof(OFFICE_MAN_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(OFFICE_MAN_ANIMATION_DATA) / sizeof(OFFICE_MAN_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"OFFICE_MAN_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** 会社勤めの男性のモデルデータ */
@@ -66,7 +68,7 @@ namespace app
 				"Assets/modelData/Visitor/OfficeMan/OfficeMan.tkm",
 				OFFICE_MAN_ANIMATION_DATA,
 				enModelUpAxisZ,
-				VISITOR_ANIMATION_NUM
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
@@ -81,7 +83,7 @@ namespace app
 				,	{ "Assets/animData/Visitor/WomanAfro/WalkTalk.tka", true } // 歩きながら会話
 			};
 			// WOMAN_AFRO_ANIMATION_DATA の数と、VisitorAnimation の数があっているかをコンパイル時にチェック
-			static_assert(sizeof(WOMAN_AFRO_ANIMATION_DATA) / sizeof(WOMAN_AFRO_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(WOMAN_AFRO_ANIMATION_DATA) / sizeof(WOMAN_AFRO_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"WOMAN_AFRO_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** アフロの女性のモデルデータ */
@@ -90,7 +92,7 @@ namespace app
 				"Assets/modelData/Visitor/WomanAfro/WomanAfro.tkm",
 				WOMAN_AFRO_ANIMATION_DATA,
 				enModelUpAxisZ,
-				VISITOR_ANIMATION_NUM
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
@@ -105,7 +107,7 @@ namespace app
 				,	{ "Assets/animData/Visitor/WomanAsian/WalkTalk.tka", true } // 歩きながら会話
 			};
 			// WOMAN_ASIAN_ANIMATION_DATA の数と、VisitorAnimation の数があっているかをコンパイル時にチェック
-			static_assert(sizeof(WOMAN_ASIAN_ANIMATION_DATA) / sizeof(WOMAN_ASIAN_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(WOMAN_ASIAN_ANIMATION_DATA) / sizeof(WOMAN_ASIAN_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"WOMAN_ASIAN_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** アジア系の女性のモデルデータ */
@@ -114,7 +116,7 @@ namespace app
 				"Assets/modelData/Visitor/WomanAsian/WomanAsian.tkm",
 				WOMAN_ASIAN_ANIMATION_DATA,
 				enModelUpAxisZ,
-				VISITOR_ANIMATION_NUM
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
@@ -129,7 +131,7 @@ namespace app
 				,	{ "Assets/animData/Visitor/WomanEuro/WalkTalk.tka", true } // 歩きながら会話
 			};
 			// WOMAN_EURO_ANIMATION_DATA の数と、VisitorAnimation の数があっているかをコンパイル時にチェック
-			static_assert(sizeof(WOMAN_EURO_ANIMATION_DATA) / sizeof(WOMAN_EURO_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(WOMAN_EURO_ANIMATION_DATA) / sizeof(WOMAN_EURO_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"WOMAN_EURO_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** ヨーロッパ系の女性のモデルデータ */
@@ -138,13 +140,11 @@ namespace app
 				"Assets/modelData/Visitor/WomanEuro/WomanEuro.tkm",
 				WOMAN_EURO_ANIMATION_DATA,
 				enModelUpAxisZ,
-				VISITOR_ANIMATION_NUM
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** カップル(1) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/CoupleA/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** カップル(1)のアニメーションデータ */
 			const AnimationData COUPLE_A_ANIMATION_DATA[] =
@@ -153,23 +153,23 @@ namespace app
 				,	{ "Assets/animData/Visitor/CoupleA/Walk.tka",     true } // 歩行
 				,	{ "Assets/animData/Visitor/CoupleA/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/CoupleA/WalkTalk.tka", true } // 歩きながら会話
+				,	{ "Assets/animData/Visitor/CoupleA/HoldHandsIdle.tka", true } // 手をつないで待機
+				,	{ "Assets/animData/Visitor/CoupleA/HoldHandsWalk.tka", true } // 手をつないで歩行
 			};
-			static_assert(sizeof(COUPLE_A_ANIMATION_DATA) / sizeof(COUPLE_A_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(COUPLE_A_ANIMATION_DATA) / sizeof(COUPLE_A_ANIMATION_DATA[0]) == VISITOR_HOLD_HANDS_ANIMATION_NUM,
 				"COUPLE_A_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** カップル(1)のモデルデータ */
 			const ModelData COUPLE_A_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Couple/CouplePerson01.tkm",
-				nullptr,	// TODO: アニメーションが来たら COUPLE_A_ANIMATION_DATA に
+				COUPLE_A_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_HOLD_HANDS_ANIMATION_NUM
 			};
 
 
 			/********** カップル(2) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/CoupleB/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** カップル(2)のアニメーションデータ */
 			const AnimationData COUPLE_B_ANIMATION_DATA[] =
@@ -178,23 +178,23 @@ namespace app
 				,	{ "Assets/animData/Visitor/CoupleB/Walk.tka",     true } // 歩行
 				,	{ "Assets/animData/Visitor/CoupleB/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/CoupleB/WalkTalk.tka", true } // 歩きながら会話
+				,	{ "Assets/animData/Visitor/CoupleB/HoldHandsIdle.tka", true } // 手をつないで待機
+				,	{ "Assets/animData/Visitor/CoupleB/HoldHandsWalk.tka", true } // 手をつないで歩行
 			};
-			static_assert(sizeof(COUPLE_B_ANIMATION_DATA) / sizeof(COUPLE_B_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(COUPLE_B_ANIMATION_DATA) / sizeof(COUPLE_B_ANIMATION_DATA[0]) == VISITOR_HOLD_HANDS_ANIMATION_NUM,
 				"COUPLE_B_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** カップル(2)のモデルデータ */
 			const ModelData COUPLE_B_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Couple/CouplePerson02.tkm",
-				nullptr,	// TODO: アニメーションが来たら COUPLE_B_ANIMATION_DATA に
+				COUPLE_B_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_HOLD_HANDS_ANIMATION_NUM
 			};
 
 
 			/********** カップル(3) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/CoupleC/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** カップル(3)のアニメーションデータ */
 			const AnimationData COUPLE_C_ANIMATION_DATA[] =
@@ -204,22 +204,20 @@ namespace app
 				,	{ "Assets/animData/Visitor/CoupleC/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/CoupleC/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(COUPLE_C_ANIMATION_DATA) / sizeof(COUPLE_C_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(COUPLE_C_ANIMATION_DATA) / sizeof(COUPLE_C_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"COUPLE_C_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** カップル(3)のモデルデータ */
 			const ModelData COUPLE_C_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Couple/CouplePerson03.tkm",
-				nullptr,	// TODO: アニメーションが来たら COUPLE_C_ANIMATION_DATA に
+				COUPLE_C_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** カップル(4) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/CoupleD/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** カップル(4)のアニメーションデータ */
 			const AnimationData COUPLE_D_ANIMATION_DATA[] =
@@ -229,22 +227,22 @@ namespace app
 				,	{ "Assets/animData/Visitor/CoupleD/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/CoupleD/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(COUPLE_D_ANIMATION_DATA) / sizeof(COUPLE_D_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(COUPLE_D_ANIMATION_DATA) / sizeof(COUPLE_D_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"COUPLE_D_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** カップル(4)のモデルデータ */
 			const ModelData COUPLE_D_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Couple/CouplePerson04.tkm",
-				nullptr,	// TODO: アニメーションが来たら COUPLE_D_ANIMATION_DATA に
+				COUPLE_D_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** カップル(5) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/CoupleE/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
+			// ※ Walk.tka と WalkTalk.tka が、Idle.tka と Talk.tka のコピーで歩かないので、今は出さない(VisitorGroupType.json からも外している)。
+			//    本物の歩きが来たら、下のモデルデータの nullptr と 0 を元に戻して、JSON の appearance に "CoupleE" を足す
 
 			/** カップル(5)のアニメーションデータ */
 			const AnimationData COUPLE_E_ANIMATION_DATA[] =
@@ -254,7 +252,7 @@ namespace app
 				,	{ "Assets/animData/Visitor/CoupleE/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/CoupleE/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(COUPLE_E_ANIMATION_DATA) / sizeof(COUPLE_E_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(COUPLE_E_ANIMATION_DATA) / sizeof(COUPLE_E_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"COUPLE_E_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** カップル(5)のモデルデータ */
@@ -263,13 +261,11 @@ namespace app
 				"Assets/modelData/Visitor/Couple/CouplePerson05.tkm",
 				nullptr,	// TODO: アニメーションが来たら COUPLE_E_ANIMATION_DATA に
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				0			// TODO: アニメーションが来たら VISITOR_BASIC_ANIMATION_NUM に
 			};
 
 
 			/********** 家族の大人(1) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/FamilyWomanA/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** 家族の大人(1)のアニメーションデータ */
 			const AnimationData FAMILY_WOMAN_A_ANIMATION_DATA[] =
@@ -279,22 +275,20 @@ namespace app
 				,	{ "Assets/animData/Visitor/FamilyWomanA/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/FamilyWomanA/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(FAMILY_WOMAN_A_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_A_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(FAMILY_WOMAN_A_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_A_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"FAMILY_WOMAN_A_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** 家族の大人(1)のモデルデータ */
 			const ModelData FAMILY_WOMAN_A_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Family/family_models/family_models/HumanoWoman01/HumanoWoman01.tkm",
-				nullptr,	// TODO: アニメーションが来たら FAMILY_WOMAN_A_ANIMATION_DATA に
+				FAMILY_WOMAN_A_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** 家族の大人(2) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/FamilyWomanB/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** 家族の大人(2)のアニメーションデータ */
 			const AnimationData FAMILY_WOMAN_B_ANIMATION_DATA[] =
@@ -304,22 +298,20 @@ namespace app
 				,	{ "Assets/animData/Visitor/FamilyWomanB/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/FamilyWomanB/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(FAMILY_WOMAN_B_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_B_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(FAMILY_WOMAN_B_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_B_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"FAMILY_WOMAN_B_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** 家族の大人(2)のモデルデータ */
 			const ModelData FAMILY_WOMAN_B_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Family/family_models/family_models/HumanoWoman02/HumanoWoman02.tkm",
-				nullptr,	// TODO: アニメーションが来たら FAMILY_WOMAN_B_ANIMATION_DATA に
+				FAMILY_WOMAN_B_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** 家族の大人(3) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/FamilyWomanC/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** 家族の大人(3)のアニメーションデータ */
 			const AnimationData FAMILY_WOMAN_C_ANIMATION_DATA[] =
@@ -329,22 +321,20 @@ namespace app
 				,	{ "Assets/animData/Visitor/FamilyWomanC/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/FamilyWomanC/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(FAMILY_WOMAN_C_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_C_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(FAMILY_WOMAN_C_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_C_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"FAMILY_WOMAN_C_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** 家族の大人(3)のモデルデータ */
 			const ModelData FAMILY_WOMAN_C_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Family/family_models/family_models/HumanoWoman03/HumanoWoman03.tkm",
-				nullptr,	// TODO: アニメーションが来たら FAMILY_WOMAN_C_ANIMATION_DATA に
+				FAMILY_WOMAN_C_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** 家族の大人(4) **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/FamilyWomanD/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** 家族の大人(4)のアニメーションデータ */
 			const AnimationData FAMILY_WOMAN_D_ANIMATION_DATA[] =
@@ -354,22 +344,20 @@ namespace app
 				,	{ "Assets/animData/Visitor/FamilyWomanD/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/FamilyWomanD/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(FAMILY_WOMAN_D_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_D_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(FAMILY_WOMAN_D_ANIMATION_DATA) / sizeof(FAMILY_WOMAN_D_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"FAMILY_WOMAN_D_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** 家族の大人(4)のモデルデータ */
 			const ModelData FAMILY_WOMAN_D_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Family/family_models/family_models/HumanoWoman04/HumanoWoman04.tkm",
-				nullptr,	// TODO: アニメーションが来たら FAMILY_WOMAN_D_ANIMATION_DATA に
+				FAMILY_WOMAN_D_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** 家族の子供 **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/FamilyBoy/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** 家族の子供のアニメーションデータ */
 			const AnimationData FAMILY_BOY_ANIMATION_DATA[] =
@@ -379,22 +367,20 @@ namespace app
 				,	{ "Assets/animData/Visitor/FamilyBoy/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/FamilyBoy/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(FAMILY_BOY_ANIMATION_DATA) / sizeof(FAMILY_BOY_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(FAMILY_BOY_ANIMATION_DATA) / sizeof(FAMILY_BOY_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"FAMILY_BOY_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** 家族の子供のモデルデータ */
 			const ModelData FAMILY_BOY_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Family/family_models/family_models/LittleBoy/LittleBoy.tkm",
-				nullptr,	// TODO: アニメーションが来たら FAMILY_BOY_ANIMATION_DATA に
+				FAMILY_BOY_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
 			/********** 学生 **********/
-			// ※ アニメーションがまだ無いので、モデルだけ読む(動かずに立ったまま、すべるように動く)。
-			//    animData/Visitor/Student/ に 4 つ置いたら、下のモデルデータの nullptr と 0 を元に戻す
 
 			/** 学生のアニメーションデータ */
 			const AnimationData STUDENT_ANIMATION_DATA[] =
@@ -404,16 +390,16 @@ namespace app
 				,	{ "Assets/animData/Visitor/Student/Talk.tka",     true } // 会話
 				,	{ "Assets/animData/Visitor/Student/WalkTalk.tka", true } // 歩きながら会話
 			};
-			static_assert(sizeof(STUDENT_ANIMATION_DATA) / sizeof(STUDENT_ANIMATION_DATA[0]) == VISITOR_ANIMATION_NUM,
+			static_assert(sizeof(STUDENT_ANIMATION_DATA) / sizeof(STUDENT_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
 				"STUDENT_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
 
 			/** 学生のモデルデータ */
 			const ModelData STUDENT_MODEL_DATA =
 			{
 				"Assets/modelData/Visitor/Student/student_models (1)/student_models/YoungBoy/YoungBoy.tkm",
-				nullptr,	// TODO: アニメーションが来たら STUDENT_ANIMATION_DATA に
+				STUDENT_ANIMATION_DATA,
 				enModelUpAxisZ,
-				0			// TODO: アニメーションが来たら VISITOR_ANIMATION_NUM に
+				VISITOR_BASIC_ANIMATION_NUM
 			};
 
 
@@ -508,12 +494,20 @@ namespace app
 		}
 
 
+		bool Visitor::CanHoldHands(const VisitorType type)
+		{
+			// 手をつなぐアニメーションまで読み込んでいる見た目だけ
+			return VISITOR_MODEL_DATA_LIST[static_cast<int>(type)]->clipNum >= VISITOR_HOLD_HANDS_ANIMATION_NUM;
+		}
+
+
 		Visitor::Visitor(const VisitorType type)
 			: m_type(type)
 			, m_moveDirection(Vector3::Zero)
 			, m_moveAmount(0.0f)
 			, m_isTalking(false)
 			, m_lookDirection(Vector3::Zero)
+			, m_isHoldingHands(false)
 		{}
 		
 		

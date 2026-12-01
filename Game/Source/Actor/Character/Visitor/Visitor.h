@@ -53,6 +53,8 @@ namespace app
 				Walk,	  // 歩行
 				Talk,	  // 会話
 				WalkTalk, // 歩きながら会話
+				HoldHandsIdle,	// 手をつないで待機(CoupleA・CoupleB だけ持っている)
+				HoldHandsWalk,	// 手をつないで歩行(CoupleA・CoupleB だけ持っている)
 				Max		  // 最大数
 			};
 
@@ -78,6 +80,12 @@ namespace app
 			 * @return 名前が見つかれば true
 			 */
 			static bool ToVisitorType(const std::string& name, VisitorType& outType);
+			/**
+			 * @brief 手をつなぐアニメーションを持っているか
+			 * @param type 訪問者の種類(見た目)
+			 * @return 持っていれば true
+			 */
+			static bool CanHoldHands(const VisitorType type);
 
 
 		protected:
@@ -129,6 +137,21 @@ namespace app
 			 */
 			const Vector3& GetLookDirection() const { return m_lookDirection; }
 			/**
+			 * @brief 手をつないでいるかを設定(グループが決める)
+			 * @param isHoldingHands 手をつないでいるなら true
+			 */
+			void SetHoldingHands(const bool isHoldingHands) { m_isHoldingHands = isHoldingHands; }
+			/**
+			 * @brief 手をつないでいるか
+			 * @return 手をつないでいるなら true
+			 */
+			bool IsHoldingHands() const { return m_isHoldingHands; }
+			/**
+			 * @brief 訪問者の種類(見た目)を取得
+			 * @return 訪問者の種類
+			 */
+			VisitorType GetType() const { return m_type; }
+			/**
 			 * @brief 調整パラメーターを取得
 			 * @return 種類ごとの JSON の値
 			 */
@@ -148,6 +171,8 @@ namespace app
 			bool m_isTalking;
 			/** 止まっている時に向く方向 */
 			Vector3 m_lookDirection;
+			/** 手をつないでいるか */
+			bool m_isHoldingHands;
 		};
 	}
 }
