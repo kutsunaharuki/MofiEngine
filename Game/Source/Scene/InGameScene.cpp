@@ -91,14 +91,12 @@ namespace app
 		, m_isLastShotInFocus(false)
 		, m_isFinishRequested(false)
 		, m_missionMenu(nullptr)
-		, m_judgeMenu(nullptr)
-		, m_isJudgeOpen(false)
+		, m_playMode(PlayMode::Playing)
 		, m_timerMenu(nullptr)
 		, m_remainTime(0.0f)
 		, m_isTimeUp(false)
 		, m_pauseMenu(nullptr)
 		, m_pauseSelectIndex(0)
-		, m_isPauseOpen(false)
 		, m_isTitleRequested(false)
 		, m_loadStep(LoadStep::UI)
 		, m_foundMenu(nullptr)
@@ -156,8 +154,7 @@ namespace app
 			// ミッション(Model)から行を作って、ミッションの UI(View)に渡す
 			UpdateMissionMenu();
 			// 照合ジャッジの UI(撮った直後に開く)
-			m_judgeLayout.Initialize<ui::JudgeMenu>(JUDGE_LAYOUT_PATH);
-			m_judgeMenu = m_judgeLayout.GetMenu<ui::JudgeMenu>();
+			m_judgeController.Initialize(JUDGE_LAYOUT_PATH);
 			// 制限時間の UI(のこり時間はミッションの JSON から決める)
 			m_timerLayout.Initialize<ui::TimerMenu>(TIMER_LAYOUT_PATH);
 			m_timerMenu = m_timerLayout.GetMenu<ui::TimerMenu>();
@@ -395,25 +392,30 @@ namespace app
 		// 制限時間の UI の更新(点滅などの動き。時間を減らすのは UpdateTimeLimit)
 		m_timerLayout.Update();
 
-		// 照合ジャッジを開いている間は、ゲームの時間を止める(悪党・一般客・主人公・カメラを動かさない)
-		// ※ スタートボタンより先に見て、ジャッジの間にサウンドオプションが開かないようにする
-		if (m_isJudgeOpen)
+		// つかまったら、ゲームオーバーの場面にする(この後は戻らない)
+		// ※ 見つかって追いかけられている間は、いつも通り動ける(隠れて見失わせれば、元に戻る)
+		if (m_playMode == PlayMode::Playing && IsCaught())
 		{
-			UpdateJudge();
-			return;
+			m_playMode = PlayMode::Caught;
 		}
 
-		// つかまった後は、ゲームオーバーの演出だけ進める(主人公は動かさない。ポーズも開かない)
-		// ※ 見つかって追いかけられている間は、いつも通り動ける(隠れて見失わせれば、元に戻る)
-		if (IsCaught())
+		// 遊んでいる時以外は、ゲームの時間を止めて、その場面の更新だけする
+		switch (m_playMode)
 		{
+		case PlayMode::Judge:
+			// 照合ジャッジ(悪党・一般客・主人公・カメラを動かさない)
+			// ※ スタートボタンより先に見て、ジャッジの間にサウンドオプションが開かないようにする
+			m_judgeController.Update();
+			if (!m_judgeController.IsOpen()) m_playMode = PlayMode::Playing;
+			return;
+
+		case PlayMode::Caught:
+			// ゲームオーバーの演出だけ進める(主人公は動かさない。ポーズも開かない)
 			UpdateFound();
 			return;
-		}
 
-		// ポーズを開いている間は、ゲームの時間を止める(サウンドオプションも、ポーズから開く)
-		if (m_isPauseOpen)
-		{
+		case PlayMode::Pause:
+			// ポーズ(サウンドオプションも、ポーズから開く)
 			// サウンドオプションを開いている間(と、閉じたフレーム)は、ポーズの入力を受けない
 			if (!wasSoundOptionOpen && !m_soundOption.IsOpen())
 			{
@@ -421,6 +423,9 @@ namespace app
 			}
 			m_pauseLayout.Update();
 			return;
+
+		default:
+			break;
 		}
 
 		// スタートボタンで、ポーズを開く
@@ -506,7 +511,7 @@ namespace app
 
 		// 照合のデバッグ表示(Debug の時だけ。今の写り方を出して、見本の数値を決める道具)
 		// ※ 悪党とファインダーのカメラを更新した後に呼ぶ(撮った時の判定と同じ値になるように)
-		m_photoMatchDebugWindow.Draw(FindEnemy(focusSubject), m_photoCapture.GetFinderCamera(), m_boy->GetCollisionObject(), m_missionManager);
+		m_photoMatchDebugWindow.Draw(m_enemyController.FindEnemy(focusSubject),m_photoCapture.GetFinderCamera(), m_boy->GetCollisionObject(), m_missionManager);
 
 		// 今のピントが、選んだ被写体に合っているかどうか(被写体がいなければ、合っていない)
 		// ※ ここで return すると、被写体がいないときに撮った写真が記録されず、前の結果が残ってしまう
@@ -532,7 +537,10 @@ namespace app
 			// 柱からのぞいて撮ったら、その柱はしばらく使えない。柱の近くの悪党は気を付けるようになる
 			NotifyLeanShot();
 			// 撮った直後に、照合の結果を出す(次のフレームから時間が止まる)
-			OpenJudge();
+			if (m_judgeController.Open(m_missionManager))
+			{
+				m_playMode = PlayMode::Judge;
+			}
 		}
 	}
 	
@@ -570,7 +578,7 @@ namespace app
 		// ※ IsTrigger の中で呼ぶと、ボタンを押した1フレームしか描画されない
 		// ※ ファインダーの UI より後に描画して、手前に出す
 		// ポーズ画面(開いている時だけ。サウンドオプションはこの上に出す)
-		if (m_isPauseOpen)
+		if (m_playMode == PlayMode::Pause)
 		{
 			m_pauseLayout.Render(rc);
 		}
@@ -583,10 +591,7 @@ namespace app
 		}
 
 		// 照合ジャッジ(開いている時だけ。一番手前に出す)
-		if (m_isJudgeOpen)
-		{
-			m_judgeLayout.Render(rc);
-		}
+		m_judgeController.Render(rc);
 
 		// 敵の描画
 		for (auto& enemy : m_enemyList)
@@ -615,7 +620,7 @@ namespace app
 			return false;
 		}
 		// 照合ジャッジを開いている間は移らない(最後の 1 枚で全部達成しても、照合〇 を見せてから移る)
-		if (m_isJudgeOpen)
+		if (m_playMode == PlayMode::Judge)
 		{
 			return false;
 		}
@@ -627,13 +632,13 @@ namespace app
 			return true;
 		}
 		// ポーズを開いている間は、ほかの理由では移らない
-		if (m_isPauseOpen)
+		if (m_playMode == PlayMode::Pause)
 		{
 			return false;
 		}
 		// つかまった時：演出が終わるまで待って、ゲームオーバーとしてリザルトへ
 		// ※ 追いかけられているだけの時は、まだ逃げられるので移らない
-		if (IsCaught())
+		if (m_playMode == PlayMode::Caught)
 		{
 			if (m_foundMenu != nullptr && !m_foundMenu->IsFinished()) return false;
 
@@ -665,19 +670,6 @@ namespace app
 			return true;
 		}
 		return false;
-	}
-
-
-	actor::EnemyBase* InGameScene::FindEnemy(const camera::IPhotoSubject* subject)
-	{
-		if (subject == nullptr) return nullptr;
-
-		// 被写体は const なので、敵の一覧から同じ物を探して、const でない悪党を返す
-		for (auto& enemy : m_enemyList)
-		{
-			if (enemy.get() == subject) return enemy.get();
-		}
-		return nullptr;
 	}
 
 
@@ -727,22 +719,19 @@ namespace app
 
 		// 被写体が敵なら、盗んでいるかと、何回目の盗みかを入れる
 		// ※ 被写体は const なので、敵の一覧から同じ敵を探して、ステートマシンを見る
-		for (auto& enemy : m_enemyList)
+		actor::EnemyBase* enemy = m_enemyController.FindEnemy(focusSubject);
+		if (enemy == nullptr) return shot;
+
+		shot.subject = enemy;
+
+		// 悪党の写り方を測る(撮影者の体はレイで無視)
+		shot.measure = mission::MeasureShot(*enemy, m_photoCapture.GetFinderCamera(), m_boy->GetCollisionObject());
+
+		const actor::EnemyStateMachine* stateMachine = enemy->GetEnemyStateMachine();
+		if (stateMachine)
 		{
-			if (enemy.get() != focusSubject) continue;
-
-			shot.subject = enemy.get();
-
-			// 悪党の写り方を測る(撮影者の体はレイで無視)
-			shot.measure = mission::MeasureShot(*enemy, m_photoCapture.GetFinderCamera(), m_boy->GetCollisionObject());
-
-			const actor::EnemyStateMachine* stateMachine = enemy->GetEnemyStateMachine();
-			if (stateMachine)
-			{
-				shot.isStealing = stateMachine->IsStealing();
-				shot.stealCount = stateMachine->GetStealCount();
-			}
-			break;
+			shot.isStealing = stateMachine->IsStealing();
+			shot.stealCount = stateMachine->GetStealCount();
 		}
 		return shot;
 	}
@@ -751,7 +740,7 @@ namespace app
 	void InGameScene::NotifyShutterSound(const camera::IPhotoSubject* focusSubject)
 	{
 		// 撮った被写体が悪党の時だけ
-		actor::EnemyBase* photographedEnemy = FindEnemy(focusSubject);
+		actor::EnemyBase* photographedEnemy = m_enemyController.FindEnemy(focusSubject);
 		if (photographedEnemy == nullptr) return;
 
 		// 顔か背中(頭)が写っていて、間に物が無い時だけ(撮った写真と同じ測り方で調べる)
@@ -760,11 +749,7 @@ namespace app
 
 		// 音は、近くの悪党みんなに聞こえる(遠い悪党には聞こえない。距離は悪党ごとの hearDistance)
 		// 撮った時に主人公がいた所へ見に行く。主人公をマークするのは、撮られた悪党だけ
-		const Vector3& soundPosition = m_boy->GetTransform().GetWorldPosition();
-		for (auto& enemy : m_enemyList)
-		{
-			enemy->HearShutterSound(soundPosition, enemy.get() == photographedEnemy);
-		}
+		m_enemyController.NotifyShutterSound(m_boy->GetTransform().GetWorldPosition(), photographedEnemy);
 	}
 
 
@@ -777,10 +762,7 @@ namespace app
 		if (!m_photoChance.UseCurrentPillar(m_boy->GetParameter().leanPillarCooldown, pillarPosition)) return;
 
 		// 柱の近くの悪党は、しばらく気を付ける(距離は悪党ごとの pillarWaryDistance)
-		for (auto& enemy : m_enemyList)
-		{
-			enemy->NotifyLeanShot(pillarPosition);
-		}
+		m_enemyController.NotifyLeanShot(pillarPosition);
 	}
 
 
@@ -797,11 +779,7 @@ namespace app
 		}
 
 		// 悪党の位置を集める(主人公と悪党の間に柱があるかを見る)
-		m_enemyPositionList.clear();
-		for (const auto& enemy : m_enemyList)
-		{
-			m_enemyPositionList.push_back(enemy->GetTransform().GetWorldPosition());
-		}
+		m_enemyController.CollectPositions(m_enemyPositionList);
 
 		const actor::EnLeanSide leanSide = m_photoChance.Update(
 			m_boy->GetTransform().GetWorldPosition(),
@@ -885,110 +863,6 @@ namespace app
 	}
 
 
-	void InGameScene::OpenJudge()
-	{
-		if (m_judgeMenu == nullptr) return;
-
-		const std::vector<mission::ShotRecord>& recordList = m_missionManager.GetShotRecordList();
-		if (recordList.empty()) return;
-		const mission::ShotRecord& record = recordList.back();
-
-		ui::JudgeViewData viewData;
-		// 撮った写真(アルバムに残した物)
-		viewData.photo = GameResult::GetInstance()->GetAlbum().GetTexture(record.photoIndex);
-
-		// 比べたミッション(比べていなければ無し)
-		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
-		const bool hasMission = record.missionIndex >= 0 && record.missionIndex < static_cast<int>(missionList.size());
-
-		// チェックリスト: 照合した時だけ、項目ごとに 〇 / × を並べる
-		const bool isMatched = record.status == mission::ShotStatus::Counted || record.status == mission::ShotStatus::Failed;
-		if (isMatched)
-		{
-			// 構図(角度・大きさ・位置)は、見本が無いミッションと、構図を見ない時は出さない
-			const bool hasSample = hasMission && missionList[record.missionIndex].hasSample;
-			const bool isShowComposition = hasSample && mission::IS_CHECK_COMPOSITION;
-			for (int i = 0; i < static_cast<int>(mission::MatchItem::Max); ++i)
-			{
-				const mission::MatchItem item = static_cast<mission::MatchItem>(i);
-				if (mission::IsCompositionItem(item) && !isShowComposition) continue;
-
-				ui::JudgeCheckData check;
-				check.name = mission::GetMatchItemCheckName(item);
-				check.isOk = record.result.isSuccess[i];
-				viewData.checkList.push_back(check);
-			}
-		}
-
-		const std::wstring enemyName = mission::GetEnemyName(record.subjectType);
-		switch (record.status)
-		{
-		case mission::ShotStatus::NoSubject:
-			viewData.tone = ui::JudgeTone::Miss;
-			viewData.matchRate = 0.0f;
-			viewData.detail = L"悪党が写っていない";
-			break;
-
-		case mission::ShotStatus::AlreadyCounted:
-			viewData.tone = ui::JudgeTone::Neutral;
-			viewData.detail = enemyName + L"\n同じ盗みは、もう撮った";
-			break;
-
-		case mission::ShotStatus::NoMission:
-			viewData.tone = ui::JudgeTone::Neutral;
-			viewData.detail = enemyName + L"\nミッションは、もう終わっている";
-			break;
-
-		case mission::ShotStatus::Counted:
-		{
-			viewData.tone = ui::JudgeTone::Match;
-			viewData.matchRate = 1.0f;
-			viewData.detail = enemyName + L"  ミッションに数えた";
-			// 何枚目か(例: 2 / 3)
-			if (hasMission)
-			{
-				const mission::MissionData& missionData = missionList[record.missionIndex];
-				viewData.detail += L"  " + std::to_wstring(missionData.currentCount) + L" / " + std::to_wstring(missionData.requiredCount);
-			}
-			break;
-		}
-
-		default:
-		{
-			// 照合して NG(どこがダメだったかは、チェックリストの × で分かる)
-			viewData.tone = ui::JudgeTone::Miss;
-			viewData.matchRate = record.result.GetSuccessRate();
-			viewData.detail = enemyName + L"  チェックが無い項目を合わせて、もう一度";
-			break;
-		}
-		}
-
-		m_judgeMenu->Show(viewData);
-		m_isJudgeOpen = true;
-	}
-
-
-	void InGameScene::UpdateJudge()
-	{
-		if (m_judgeMenu == nullptr)
-		{
-			m_isJudgeOpen = false;
-			return;
-		}
-
-		// 出てくる動き
-		m_judgeLayout.Update();
-
-		// ハンコを押し終わったら、A か RT で閉じる(RT は撮影と同じボタンなので、続けて撮りやすい)
-		// ※ 前に撮影だった B でも閉じられるように残しておく
-		if (!m_judgeMenu->CanClose()) return;
-		if (g_pad[0]->IsTrigger(enButtonA) || g_pad[0]->IsTrigger(enButtonRB2) || g_pad[0]->IsTrigger(enButtonB))
-		{
-			m_isJudgeOpen = false;
-		}
-	}
-
-
 	void InGameScene::UpdateTimeLimit()
 	{
 		// 時間切れの後と、全部達成した後は減らさない(リザルトに移るのを待つ)
@@ -1010,15 +884,9 @@ namespace app
 	{
 		if (m_foundEnemy != nullptr) return;
 
-		for (auto& enemy : m_enemyList)
-		{
-			if (!enemy->IsFound()) continue;
-
-			// 最初に見つけた悪党だけを見る(ほかの悪党が後で見つけても、演出は 1 回)
-			m_foundEnemy = enemy.get();
-			if (m_foundMenu) m_foundMenu->ShowMark();
-			return;
-		}
+		// 最初に見つけた悪党だけを見る(ほかの悪党が後で見つけても、演出は 1 回)
+		m_foundEnemy = m_enemyController.FindFoundEnemy();
+		if (m_foundEnemy != nullptr && m_foundMenu) m_foundMenu->ShowMark();
 	}
 
 
@@ -1090,7 +958,7 @@ namespace app
 
 	void InGameScene::OpenPause()
 	{
-		m_isPauseOpen = true;
+		m_playMode = PlayMode::Pause;
 		// 開くたびに「つづける」から選ぶ(すぐに戻れるように)
 		m_pauseSelectIndex = static_cast<int>(ui::PauseMenu::SelectType::Resume);
 		if (m_pauseMenu) m_pauseMenu->SetSelect(ui::PauseMenu::SelectType::Resume);
@@ -1107,7 +975,7 @@ namespace app
 		{
 			// ゲームに戻る音(戻る用の音が届くまでは、決定の音で代わりにする)
 			sound::SoundManager::GetInstance()->Play(sound::EnSoundType::SE, sound::se::DECIDE);
-			m_isPauseOpen = false;
+			m_playMode = PlayMode::Playing;
 			return;
 		}
 
@@ -1131,7 +999,7 @@ namespace app
 		if (m_pauseMenu) m_pauseMenu->PressSelect();
 		switch (selectType)
 		{
-		case SelectType::Resume: m_isPauseOpen = false;     break;
+		case SelectType::Resume: m_playMode = PlayMode::Playing; break;
 		case SelectType::Sound:  m_soundOption.Open();      break;
 		case SelectType::Title:  m_isTitleRequested = true; break;
 		default: break;

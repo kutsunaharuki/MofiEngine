@@ -154,6 +154,56 @@ namespace app
 		}
 
 
+		EnemyBase* EnemyController::FindEnemy(const camera::IPhotoSubject* subject) const
+		{
+			if (subject == nullptr) return nullptr;
+
+			for (const EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy == subject) return entry.enemy;
+			}
+			return nullptr;
+		}
+
+
+		EnemyBase* EnemyController::FindFoundEnemy() const
+		{
+			for (const EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy->IsFound()) return entry.enemy;
+			}
+			return nullptr;
+		}
+
+
+		void EnemyController::CollectPositions(std::vector<Vector3>& positionList) const
+		{
+			positionList.clear();
+			for (const EnemyEntry& entry : m_enemyList)
+			{
+				positionList.push_back(entry.enemy->GetTransform().GetWorldPosition());
+			}
+		}
+
+
+		void EnemyController::NotifyShutterSound(const Vector3& soundPosition, const EnemyBase* photographedEnemy)
+		{
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				entry.enemy->HearShutterSound(soundPosition, entry.enemy == photographedEnemy);
+			}
+		}
+
+
+		void EnemyController::NotifyLeanShot(const Vector3& pillarPosition)
+		{
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				entry.enemy->NotifyLeanShot(pillarPosition);
+			}
+		}
+
+
 		bool EnemyController::IsArt(const std::string& name)
 		{
 			if (StartsWith(name, EXCLUDE_NAME_PREFIX)) return false;

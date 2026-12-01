@@ -17,6 +17,12 @@ namespace app
 		class StageLayout;
 	}
 
+	namespace camera
+	{
+		/** 前方宣言 */
+		class IPhotoSubject;
+	}
+
 
 	namespace actor
 	{
@@ -111,6 +117,39 @@ namespace app
 			 * @details ステージの構造の、階ごとの床の高さで決める
 			 */
 			int ToFloorIndex(const float height) const;
+
+
+		public:
+			/**
+			 * @brief 被写体と同じ悪党を、登録された敵から探す
+			 * @param subject 被写体(いなければ nullptr)
+			 * @return 悪党(被写体が悪党でなければ nullptr)
+			 * @details 被写体は const なので、同じ物を探して、const でない悪党を返す
+			 */
+			EnemyBase* FindEnemy(const camera::IPhotoSubject* subject) const;
+			/**
+			 * @brief 主人公を見つけている悪党を探す
+			 * @return 最初に見つかった悪党(だれも見つけていなければ nullptr)
+			 */
+			EnemyBase* FindFoundEnemy() const;
+			/**
+			 * @brief 登録された敵の位置を、一覧に入れる(前の中身は消す)
+			 * @param positionList 入れる先(毎フレーム作り直さないように、呼ぶ側が持っておく)
+			 */
+			void CollectPositions(std::vector<Vector3>& positionList) const;
+			/**
+			 * @brief 登録された敵みんなに、シャッター音を聞かせる
+			 * @param soundPosition 音がした所
+			 * @param photographedEnemy 撮られた悪党(この悪党だけが主人公をマークする)
+			 * @details 聞こえるかどうか(距離)は、悪党ごとに決める
+			 */
+			void NotifyShutterSound(const Vector3& soundPosition, const EnemyBase* photographedEnemy);
+			/**
+			 * @brief 登録された敵みんなに、柱からのぞいて撮られたことを伝える
+			 * @param pillarPosition 柱の位置
+			 * @details 気を付けるかどうか(距離)は、悪党ごとに決める
+			 */
+			void NotifyLeanShot(const Vector3& pillarPosition);
 
 
 		private:

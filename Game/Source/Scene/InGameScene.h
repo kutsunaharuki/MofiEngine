@@ -15,6 +15,7 @@
 #include "Source/DebugTool/PhotoMatchDebugWindow.h"
 #include "Source/Stage/LightController.h"
 #include "Source/Actor/Character/Boy/PhotoChance.h"
+#include "Source/UI/JudgeMenu/JudgeMenu.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -22,9 +23,6 @@
 
 namespace app
 {
-	/** 前方宣言 */
-	class Enemy;
-
 	namespace ai
 	{
 		/** 経路探索の地図 */
@@ -85,8 +83,6 @@ namespace app
 
 	namespace ui
 	{
-		/** 照合ジャッジの表示 */
-		class JudgeMenu;
 		/** 制限時間の表示 */
 		class TimerMenu;
 		/** ポーズ画面の表示 */
@@ -186,22 +182,6 @@ namespace app
 		 */
 		void UpdateMissionMenu();
 		/**
-		 * @brief 被写体と同じ悪党を、敵の一覧から探す
-		 * @param subject 被写体(いなければ nullptr)
-		 * @return 悪党(被写体が悪党でなければ nullptr)
-		 * @details 被写体は const なので、敵の一覧から同じ物を探して、const でない悪党を返す(写り方を測るのに使う)
-		 */
-		actor::EnemyBase* FindEnemy(const camera::IPhotoSubject* subject);
-		/**
-		 * @brief 最後に撮った写真の照合結果から、ジャッジの値を作って、ジャッジの UI を開く(時間が止まる)
-		 * @details MVP の Presenter の役目。撮った直後に呼ぶ
-		 */
-		void OpenJudge();
-		/**
-		 * @brief ジャッジの UI を開いている間の更新(閉じる入力を受ける)
-		 */
-		void UpdateJudge();
-		/**
 		 * @brief のこり時間を減らして、UI に渡す(0 になったら、次の RequestScene でリザルトへ)
 		 * @details MVP の Presenter の役目。ゲームの時間が動いている時だけ呼ぶ(ジャッジ・サウンドオプションの間は止まる)
 		 */
@@ -250,12 +230,21 @@ namespace app
 			Done			// 全部作り終わった
 		};
 
+		/**
+		 * @brief ゲームの今の場面(読み込みが終わった後。どれか 1 つだけになる)
+		 */
+		enum class PlayMode : uint8_t
+		{
+			Playing,		// ふつうに遊んでいる(見つかって追いかけられている間もこれ)
+			Judge,			// 照合ジャッジを開いている(時間が止まる)
+			Pause,			// ポーズ画面を開いている(時間が止まる)
+			Caught			// 悪党につかまった(ゲームオーバーの演出だけ進める)
+		};
+
 
 	private:
 		/** 写真撮影クラス */
 		nsK2EngineLow::PhotoCapture m_photoCapture;
-		/** 敵 */
-		std::unique_ptr<app::actor::EnemyBase> m_enemy;
 		/** 主人公 */
 		std::unique_ptr<app::actor::Boy> m_boy;
 		/** フォトチャンス(柱からのぞいて撮れるかを調べる) */
@@ -289,8 +278,6 @@ namespace app
 		std::unique_ptr<app::camera::GameCamera> m_gameCamera;
 		/** スプライトレンダー */
 		SpriteRender* m_spriteRender;
-		/** 地面の当たり判定(主人公が地面に立つために必要) */
-		PhysicsStaticObject m_groundPhysicsObject;
 		/** 主人公の初期位置 */
 		Vector3 m_position;
 		/** 地面の位置 */
@@ -317,12 +304,10 @@ namespace app
 		ui::UILayout m_missionLayout;
 		/** ミッションメニュー */
 		ui::MissionMenu* m_missionMenu;
-		/** 照合ジャッジのUIレイアウト */
-		ui::UILayout m_judgeLayout;
-		/** 照合ジャッジのメニュー */
-		ui::JudgeMenu* m_judgeMenu;
-		/** 照合ジャッジを開いているか(開いている間は、ゲームの時間を止める) */
-		bool m_isJudgeOpen;
+		/** 照合ジャッジ(値を作って開く・閉じる入力を受ける) */
+		ui::JudgeController m_judgeController;
+		/** 今の場面(ジャッジ・ポーズ・つかまった間は、ゲームの時間を止める) */
+		PlayMode m_playMode;
 		/** 制限時間のUIレイアウト */
 		ui::UILayout m_timerLayout;
 		/** 制限時間のメニュー */
@@ -337,8 +322,6 @@ namespace app
 		ui::PauseMenu* m_pauseMenu;
 		/** ポーズ画面で選んでいる項目の番号 */
 		int m_pauseSelectIndex;
-		/** ポーズ画面を開いているか(開いている間は、ゲームの時間を止める) */
-		bool m_isPauseOpen;
 		/** ポーズの「タイトルへ」を選んだか */
 		bool m_isTitleRequested;
 		/** 今の読み込みの段階 */

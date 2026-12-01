@@ -120,7 +120,7 @@ namespace app
 				/** 同じ見た目を選ばないか */
 				bool isNoDuplicate = false;
 			};
-
+			
 
 		private:
 			/**
