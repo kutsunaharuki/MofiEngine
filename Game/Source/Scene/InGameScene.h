@@ -9,6 +9,7 @@
 #include "Source/UI/SoundOptionMenu/SoundOptionMenu.h"
 #include "Source/Camera/FinderController.h"
 #include "Source/Actor/Character/Enemy/EnemyController.h"
+#include "Source/Actor/Character/Guard/GuardController.h"
 #include "Source/Mission/MissionManager.h"
 #include "Source/DebugTool/NavigationDebugWindow.h"
 #include "Source/DebugTool/LoadTimeWindow.h"
@@ -335,6 +336,8 @@ namespace app
 
 		/** 敵の入力(ステージから美術品を探して、盗みに行く一覧を敵に渡す) */
 		actor::EnemyController m_enemyController;
+		/** 警備員(階ごとに置く。ミッションを出す人もこの中) */
+		actor::GuardController m_guardController;
 
 		/** ミッションの管理(シーンと同じ寿命。リトライで作り直される) */
 		mission::MissionManager m_missionManager;

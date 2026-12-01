@@ -1,0 +1,109 @@
+﻿/**
+ * @file GuardStateMachine.cpp
+ * @brief 警備員のステートマシン
+ */
+#include "stdafx.h"
+#include "GuardStateMachine.h"
+#include "GuardState.h"
+
+
+namespace app
+{
+	namespace actor
+	{
+		namespace
+		{
+			/** 走る方向の長さがこれより小さければ、入力されていないとみなす */
+			constexpr float MOVE_INPUT_THRESHOLD = 0.01f;
+			/** 回転の下限値 */
+			constexpr float ROTATION_VALUE_LOW = 0.0f;
+			/** 回転の上限値 */
+			constexpr float ROTATION_VALUE_HIGH = 1.0f;
+		}
+
+
+		GuardStateMachine::GuardStateMachine(Guard* guardOwner)
+			: CharacterStateMachine(guardOwner)
+			, m_guardOwner(guardOwner)
+		{
+			// 警備員のステートを追加
+			AddState<GuardIdleState>(*this);
+			AddState<GuardOfferState>(*this);
+			AddState<GuardRunState>(*this);
+		}
+
+
+		GuardStateMachine::~GuardStateMachine()
+		{}
+
+
+		void GuardStateMachine::Move()
+		{
+			Vector3 direction = m_guardOwner->GetMoveDirection();
+			direction.y = 0.0f;
+
+			// 方向が入力されていなければ止まる
+			if (direction.LengthSq() < MOVE_INPUT_THRESHOLD * MOVE_INPUT_THRESHOLD)
+			{
+				StopMove();
+				return;
+			}
+
+			direction.Normalize();
+
+			// 縦(y)はそのまま残して、横だけ変える
+			const float speed = GetParameter().runSpeed;
+			Vector3 moveSpeed = m_guardOwner->GetMoveSpeed();
+			moveSpeed.x = direction.x * speed;
+			moveSpeed.z = direction.z * speed;
+			m_guardOwner->SetMoveSpeed(moveSpeed);
+
+			// 走る方向を向く
+			RotateToward(direction);
+		}
+
+
+		void GuardStateMachine::StopMove()
+		{
+			Vector3 moveSpeed = m_guardOwner->GetMoveSpeed();
+			moveSpeed.x = 0.0f;
+			moveSpeed.z = 0.0f;
+			m_guardOwner->SetMoveSpeed(moveSpeed);
+		}
+
+
+		void GuardStateMachine::RotateToward(const Vector3& direction)
+		{
+			// Y軸周りの回転を設定
+			Quaternion target;
+			target.SetRotationYFromDirectionXZ(direction);
+
+			// フレームレートが変わっても同じ速さで向く(警備員はスローモーションにしない)
+			const float deltaTime = g_gameTime->GetFrameDeltaTime();
+			const float t = TClamp<float>::Clamp(GetParameter().rotateSpeed * deltaTime, ROTATION_VALUE_LOW, ROTATION_VALUE_HIGH);
+
+			// 今の向き(JSON で置いた向き、または前のフレームで回した向き)から回す
+			Quaternion rotation = GetTransform().GetWorldRotation();
+			rotation.Slerp(t, rotation, target);
+			SetRotation(rotation);
+		}
+
+
+		bool GuardStateMachine::IsMoveInput() const
+		{
+			Vector3 direction = m_guardOwner->GetMoveDirection();
+			direction.y = 0.0f;
+			return direction.LengthSq() >= MOVE_INPUT_THRESHOLD * MOVE_INPUT_THRESHOLD;
+		}
+
+
+		core::IState* GuardStateMachine::GetChangeState()
+		{
+			// 差し出している間は、ほかの入力があっても差し出すのを先にする
+			if (m_guardOwner->IsOffering()) return FindState(GuardOfferState::ID());
+			// 走る方向が入力されていれば走る
+			if (IsMoveInput()) return FindState(GuardRunState::ID());
+			return FindState(GuardIdleState::ID());
+		}
+	}
+}

@@ -1,0 +1,7 @@
+{
+  "comment":"警備員の調整パラメーター。保存するとすぐ反映される(ホットリロード)",
+  "scale":[10,10,10],
+  "runSpeed":400.0,
+  "rotateSpeed":8.0,
+  "animationBlendTime":0.2
+}

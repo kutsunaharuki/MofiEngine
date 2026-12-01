@@ -1,0 +1,53 @@
+﻿/**
+ * @file GuardParameter.h
+ * @brief 警備員の調整パラメーター
+ */
+#pragma once
+#include "Source/Util/ParameterManager.h"
+
+
+namespace app
+{
+	namespace actor
+	{
+		/** 警備員のパラメーターの JSON パス */
+		constexpr const char* GUARD_PARAMETER_JSON_PATH = "Assets/parameter/Actor/Character/Guard/GuardParameter.json";
+
+
+		/**
+		 * @brief 警備員の基本的なパラメーター
+		 */
+		struct GuardParameter
+		{
+			/** スケール */
+			Vector3 scale;
+			/** 走る速度(泥棒を追いかける・駆けつける時) */
+			float runSpeed;
+			/** 向きを変える速さ(大きいほど、すぐ向く) */
+			float rotateSpeed;
+			/** アニメーションを切り替える時に混ぜる時間(秒) */
+			float animationBlendTime;
+
+
+			GuardParameter()
+				: scale(Vector3::One)
+				, runSpeed(400.0f)
+				, rotateSpeed(8.0f)
+				, animationBlendTime(0.2f)
+			{}
+
+
+			/**
+			 * @brief JSON からパラメーターを読む
+			 * @param file パラメーターファイル
+			 */
+			void Read(const util::ParameterFile& file)
+			{
+				scale = file.GetVector3("scale", scale);
+				runSpeed = file.GetFloat("runSpeed", runSpeed);
+				rotateSpeed = file.GetFloat("rotateSpeed", rotateSpeed);
+				animationBlendTime = file.GetFloat("animationBlendTime", animationBlendTime);
+			}
+		};
+	}
+}

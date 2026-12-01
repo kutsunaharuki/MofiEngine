@@ -118,6 +118,12 @@
     <Filter Include="Source\UI\TitlePressButtonMenu">
       <UniqueIdentifier>{10233229-7dbd-4b8c-a0d0-c658d7dfac0e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Actor\Character\Guard">
+      <UniqueIdentifier>{3a8a2941-0da7-482d-96c8-b01855ff294a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Actor\Character\Guard\Object">
+      <UniqueIdentifier>{114e700a-13ce-4784-b83b-896176dd86f4}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -368,6 +374,18 @@
     </ClCompile>
     <ClCompile Include="Source\Actor\Character\Boy\PhotoChance.cpp">
       <Filter>Source\Actor\Character\Boy</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Actor\Character\Guard\Guard.cpp">
+      <Filter>Source\Actor\Character\Guard</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Actor\Character\Guard\GuardState.cpp">
+      <Filter>Source\Actor\Character\Guard</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Actor\Character\Guard\GuardStateMachine.cpp">
+      <Filter>Source\Actor\Character\Guard</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Actor\Character\Guard\GuardController.cpp">
+      <Filter>Source\Actor\Character\Guard</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -634,6 +652,18 @@
     </ClInclude>
     <ClInclude Include="Source\Actor\Character\Boy\PhotoChance.h">
       <Filter>Source\Actor\Character\Boy</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Actor\Character\Guard\Guard.h">
+      <Filter>Source\Actor\Character\Guard</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Actor\Character\Guard\GuardState.h">
+      <Filter>Source\Actor\Character\Guard</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Actor\Character\Guard\GuardStateMachine.h">
+      <Filter>Source\Actor\Character\Guard</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Actor\Character\Guard\GuardController.h">
+      <Filter>Source\Actor\Character\Guard</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

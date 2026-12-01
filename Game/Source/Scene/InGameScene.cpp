@@ -12,6 +12,7 @@
 #include "Source/Actor/Character/Enemy/EnemyStateMachine.h"
 #include "Source/Actor/Character/Boy/Boy.h"
 #include "Source/Actor/Character/Visitor/VisitorManager.h"
+#include "Source/Actor/Character/Guard/Guard.h"
 #include "Source/UI/SoundOptionMenu/SoundOptionMenu.h"
 #include "Source/UI/MissionMenu/MissionMenu.h"
 #include "Source/Sound/SoundManager.h"
@@ -76,6 +77,8 @@ namespace app
 		constexpr const char* STAGE_LAYOUT_PATH = "Assets/stage/MuseumLayout.json";
 		/** 一般客を何組出すか */
 		constexpr const char* VISITOR_SPAWN_PATH = "Assets/parameter/Actor/Character/Visitor/VisitorSpawn.json";
+		/** 警備員を置く場所 */
+		constexpr const char* GUARD_SPAWN_PATH = "Assets/parameter/Actor/Character/Guard/GuardSpawn.json";
 		/** 経路探索の地図を保存しておくファイル */
 		constexpr const char* NAV_GRID_CACHE_PATH = "Assets/stage/Museum.navgrid";
 	}
@@ -268,6 +271,10 @@ namespace app
 			m_boy = std::make_unique<app::actor::Boy>();
 			m_boy->Start();
 			m_loadTimeWindow.Mark("Boy Start");
+
+			// 警備員を作る(階ごとに JSON の場所へ置く。階を決めるので、ステージの構造の後)
+			m_guardController.Initialize(GUARD_SPAWN_PATH, m_stageLayout.get());
+			m_loadTimeWindow.Mark("Guard Start");
 			break;
 		}
 		case LoadStep::Finder:
@@ -489,6 +496,9 @@ namespace app
 			m_visitorManager->Update();
 		}
 
+		// 警備員の更新(全員)
+		m_guardController.Update();
+
 		// 主人公を見つけた悪党がいれば、「！」を出す。見失ったら消す
 		CheckFound();
 		UpdateFoundMark();
@@ -598,6 +608,9 @@ namespace app
 		{
 			enemy->Render(rc);
 		}
+
+		// 警備員の描画(全員)
+		m_guardController.Render(rc);
 
 		// 一般客の描画(主人公と同じ階で、カメラに映っている人だけ)
 		{
@@ -827,6 +840,11 @@ namespace app
 		{
 			m_isFinishRequested = true;
 		}
+		// ミッションを出す警備員が、右手を差し出す(アニメーションの確認用)
+		if (ImGui::Button("Guard Offer"))
+		{
+			if (actor::Guard* guard = m_guardController.GetBriefingGuard()) guard->PlayOffer();
+		}
 
 		ImGui::End();
 
@@ -900,6 +918,7 @@ namespace app
 			enemy->Update();
 		}
 		m_visitorManager->Update();
+		m_guardController.Update();
 		m_lightController.Update();
 
 		if (m_foundMenu)
