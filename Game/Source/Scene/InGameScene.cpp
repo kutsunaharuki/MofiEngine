@@ -39,18 +39,6 @@ namespace app
 {
 	namespace
 	{
-		/** 移動速度 */
-		constexpr float MOVE_SPEED = 1.0f;
-		/** 回転速度 */
-		constexpr float ROTATE_SPEED = 2.0f;
-		/** 拡縮速度 */
-		constexpr float SCALE_SPEED = 0.01f;
-		/** 初期位置 */
-		const Vector3 INITIALIZE_POSITION = { 0.0f,0.0f,0.0f };
-		/** 初期スケール */
-		const Vector3 INITIALIZE_SCALE = { 2.0f,2.0f,2.0f };
-		/** 子の座標 */
-		const Vector3 CHILD_POSITION = { 10.0f,0.0f,0.0f };
 		/** サウンドオプションのレイアウトのパス */
 		constexpr const char* SOUND_OPTION_LAYOUT_PATH = "Assets/parameter/UI/Sound/SoundOption.json";
 		/** ミッションのレイアウトのパス */
@@ -86,10 +74,6 @@ namespace app
 
 	InGameScene::InGameScene()
 		: m_spriteRender(nullptr)
-		, m_position(INITIALIZE_POSITION)
-		, m_gPosition(Vector3::Zero)
-		, m_gRotation(Quaternion::Identity)
-		, m_gScale(Vector3::One)
 		, m_gameCamera(nullptr)
 		, m_isLastShotInFocus(false)
 		, m_isFinishRequested(false)

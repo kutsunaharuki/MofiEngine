@@ -30,7 +30,7 @@ namespace app
 			/** テキストの基底軸(左端をそろえる) */
 			const Vector2 MISSION_TEXT_PIVOT = { 0.0f,0.5f };
 			/** ミッション文のマーク(● ○ はフォントに無いので 〇 を使う) */
-			constexpr const wchar_t* MISSION_TEXT_MARK = L"〇";
+			constexpr const wchar_t* MISSION_TEXT_MARK = L"";
 
 			/** 進行中の色 */
 			const Vector4 COLOR_PROGRESS = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -129,7 +129,7 @@ namespace app
 					titlePosition.y - MISSION_TEXT_SPACING * static_cast<float>(i + 1),
 					titlePosition.z);
 
-				const std::wstring missionText = MISSION_TEXT_MARK + row.text;
+				const std::wstring missionText = row.text;
 				text->Initialize(
 					missionText.c_str(),
 					position,

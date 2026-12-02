@@ -279,12 +279,6 @@ namespace app
 		std::unique_ptr<app::camera::GameCamera> m_gameCamera;
 		/** スプライトレンダー */
 		SpriteRender* m_spriteRender;
-		/** 主人公の初期位置 */
-		Vector3 m_position;
-		/** 地面の位置 */
-		Vector3 m_gPosition;
-		/** 地面の大きさ */
-		Vector3 m_gScale;
 		/** 地面の回転 */
 		Quaternion m_gRotation;
 		/** ピントの判定を記録 */

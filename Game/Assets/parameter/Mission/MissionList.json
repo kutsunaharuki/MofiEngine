@@ -14,7 +14,7 @@
   "missions":[
     {
       "comment":"大男のミッションの内容",
-      "text":"大男が絵画を盗む決定的瞬間を{count}枚撮れ",
+      "text":"大男が絵画を盗むところを{count}枚撮れ",
       "target":"BigMan",
       "count":3,
       "sample":{
@@ -27,7 +27,7 @@
     },
     {
       "comment":"ねずみ男のミッションの内容",
-      "text":"ねずみ男が絵画を盗む決定的瞬間を{count}枚撮れ",
+      "text":"ねずみ男が絵画を盗むところを{count}枚撮れ",
       "target":"RatMan",
       "count":2,
       "sample":{
