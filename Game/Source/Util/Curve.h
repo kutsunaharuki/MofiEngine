@@ -11,9 +11,9 @@ namespace app
 	{
 		/**
 		 * @brief イージングの種類
-		 * @brief 線形補間、イーズイン、イーズアウト、イーズインアウト、バウンスアウト、バウンスイン
+		 * @brief 線形補間、イーズイン、イーズアウト、イーズインアウト、イーズインアウトサイン、バウンスアウト、バウンスイン
 		 */
-		enum class EasingType { Linear, EaseIn, EaseOut, EaseInOut, BounceOut, BounceIn };
+		enum class EasingType { Linear, EaseIn, EaseOut, EaseInOut, EaseInOutSine, BounceOut, BounceIn };
 		/**
 		 * @brief ループの種類
 		 * @brief 片道、周回(上から下、上から下を繰り返す)、往復(上から下、下から上を繰り返す)
@@ -70,7 +70,7 @@ namespace app
 			{
 				m_startValue = start;
 				m_endValue = end;
-				m_duration = std::max<float>(0.0001f, timeSec);
+				m_duration = std::max<float>(MIN_DURATION, timeSec);
 				m_easingType = type;
 				m_loopMode = loopMode;
 				m_currentTime = 0.0f;
@@ -162,8 +162,16 @@ namespace app
 					 * @brief 加速した後ゆっくり減速する
 					 */
 				case EasingType::EaseInOut:
-					if (t < 0.5f)return 2.0f * t * t;
-					else         return -1.0f + (4.0f - 2.0f * t) * t;
+				{
+					// 前半は EaseIn、後半は EaseIn を裏返したもの(1 から引く)
+					if (t < EASE_IN_OUT_HALF) return 2.0f * t * t;
+					const float rest = 1.0f - t;
+					return 1.0f - 2.0f * rest * rest;
+				}
+					/**
+					 * @brief サイン関数を使って、加速と減速を滑らかに
+					 */
+				case EasingType::EaseInOutSine: return -0.5f * (std::cos(Math::PI * t) - 1.0f);
 					/**
 					 * @brief 終点でバウンド
 					 */
@@ -184,31 +192,52 @@ namespace app
 			 */
 			static float BounceOut(float t)
 			{
-				// 1回目のバウンド。
-				if (t < 1.0f / 2.75f)
+				// t が入っているバウンドを探して、その放物線で値を出す
+				for (const BounceStep& step : BOUNCE_STEPS)
 				{
-					// 7.5625fは、(1/2.75)^2の逆数。
-					return 7.5625f * t * t;
+					if (t < step.endTime)
+					{
+						const float fromPeak = t - step.peakTime;
+						return BOUNCE_COEF * fromPeak * fromPeak + step.peakValue;
+					}
 				}
-				// 2回目のバウンド。(中ぐらい)
-				else if (t < 2.0f / 2.75f)
-				{
-					t -= 1.5f / 2.75f;
-					return 7.5625f * t * t + 0.75f;
-				}
-				// 3回目のバウンド。(小さい)
-				else if (t < 2.5f / 2.75f)
-				{
-					t -= 2.25f / 2.75f;
-					return 7.5625f * t * t + 0.9375f;
-				}
-				// 4回目のバウンド。(ほぼ止まる)
-				else
-				{
-					t -= 2.625f / 2.75f;
-					return 7.5625f * t * t + 0.984375f;
-				}
+				// t がちょうど 1.0(着地)
+				return 1.0f;
 			}
+
+
+		private:
+			/** 時間の最小値(0 で割らないため) */
+			static constexpr float MIN_DURATION = 0.0001f;
+			/** EaseInOut の加速から減速に変わる時間 */
+			static constexpr float EASE_IN_OUT_HALF = 0.5f;
+			/** バウンス全体の長さ(1回目:1、2回目:1、3回目:0.5、4回目:0.25) */
+			static constexpr float BOUNCE_SPAN = 2.75f;
+			/**
+			 * @brief 放物線の強さ(BOUNCE_SPAN の2乗)
+			 * @details std::pow は constexpr にできないので、掛け算で書く
+			 */
+			static constexpr float BOUNCE_COEF = BOUNCE_SPAN * BOUNCE_SPAN;
+
+			/** バウンス1回分 */
+			struct BounceStep
+			{
+				/** このバウンドが終わる時間 */
+				float endTime;
+				/** 一番高く跳ねる時間 */
+				float peakTime;
+				/** 一番高く跳ねた時の値 */
+				float peakValue;
+			};
+
+			/** バウンドの表 */
+			static constexpr BounceStep BOUNCE_STEPS[] =
+			{
+					{ 1.0f / BOUNCE_SPAN, 0.0f,                 0.0f      } // 1回目
+				,	{ 2.0f / BOUNCE_SPAN, 1.5f   / BOUNCE_SPAN, 0.75f     } // 2回目(1/4跳ねる)
+				,	{ 2.5f / BOUNCE_SPAN, 2.25f  / BOUNCE_SPAN, 0.9375f   } // 3回目(1/16跳ねる)
+				,	{ 1.0f,               2.625f / BOUNCE_SPAN, 0.984375f } // 4回目(1/64跳ねる)
+			};
 		};
 
 		/**

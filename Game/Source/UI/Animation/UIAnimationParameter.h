@@ -190,6 +190,7 @@ namespace app
 				if (name == "EaseIn") return util::EasingType::EaseIn;
 				if (name == "EaseOut") return util::EasingType::EaseOut;
 				if (name == "EaseInOut") return util::EasingType::EaseInOut;
+				if (name == "EaseInOutSine") return util::EasingType::EaseInOutSine;
 				if (name == "BounceOut") return util::EasingType::BounceOut;
 				if (name == "BounceIn") return util::EasingType::BounceIn;
 				return util::EasingType::Linear;
