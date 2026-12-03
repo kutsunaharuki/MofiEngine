@@ -148,6 +148,7 @@ namespace app
 			if (m_checkTimer > 0.0f) return;
 			m_checkTimer = CHECK_INTERVAL_SEC;
 
+			std::lock_guard<std::mutex> lock(m_mutex);
 			for (auto& file : m_fileList)
 			{
 				file->ReloadIfModified();
@@ -158,20 +159,41 @@ namespace app
 
 		ParameterFile* ParameterManager::Load(const char* filePath)
 		{
+			// 読み込みのスレッドからも呼ばれるので、一覧を触る間だけロックする
+			// ※ JSON の読み込み(重い)の間までロックすると、メインの Update / DrawImGui が待たされて、ロード画面がカクつくため
+
 			// 読み込み済みなら、それを使い回す
-			for (auto& file : m_fileList)
+			{
+				std::lock_guard<std::mutex> lock(m_mutex);
+				if (ParameterFile* found = Find(filePath)) return found;
+			}
+
+			// ファイルを読む(ロックの外。まだ一覧に入れていないので、ほかのスレッドからは見えない)
+			auto file = std::make_unique<ParameterFile>(filePath);
+			file->Load();
+
+			// 一覧に足す
+			std::lock_guard<std::mutex> lock(m_mutex);
+			// 読んでいる間に、ほかのスレッドが同じファイルを足していたら、そちらを使う(同じファイルを 2 つ持たない)
+			if (ParameterFile* found = Find(filePath)) return found;
+
+			// ※ 一覧は unique_ptr の vector なので、vector が引っ越しても ParameterFile 本体は動かない(返したポインタは使える)
+			ParameterFile* rawPtr = file.get();
+			m_fileList.push_back(std::move(file));
+			return rawPtr;
+		}
+
+
+		ParameterFile* ParameterManager::Find(const char* filePath) const
+		{
+			for (const auto& file : m_fileList)
 			{
 				if (file->GetFilePath() == filePath)
 				{
 					return file.get();
 				}
 			}
-
-			auto file = std::make_unique<ParameterFile>(filePath);
-			file->Load();
-			ParameterFile* rawPtr = file.get();
-			m_fileList.push_back(std::move(file));
-			return rawPtr;
+			return nullptr;
 		}
 
 
@@ -180,6 +202,7 @@ namespace app
 			ImGui::Begin("Parameters");
 			ImGui::TextDisabled("Edit values here, or edit the JSON file (hot reload).");
 
+			std::lock_guard<std::mutex> lock(m_mutex);
 			for (auto& file : m_fileList)
 			{
 				// 保存していない変更があるときは、名前の後ろに * を付ける

@@ -69,12 +69,20 @@ namespace app
 
 
 		public:
-			/** 初期化処理 */
+			/** 初期化処理(キャラクターコントローラーを作る) */
 			virtual bool Start() override;
 			/** 更新処理 */
 			virtual void Update() override;
 			/** 描画処理 */
 			virtual void Render(RenderContext& rc) override;
+
+			/**
+			 * @brief キャラクターコントローラーを作る(物理の世界に登録する)
+			 * @details Start の中で呼ばれる。
+			 *          ※ 物理の世界はメインスレッドが毎フレーム進めているので、必ずメインスレッドで呼ぶ。
+			 *             読み込みのスレッドで作ったキャラクターは、読み込みが終わった後にメインスレッドでこれを呼ぶ
+			 */
+			void InitCharacterController();
 
 
 		public:

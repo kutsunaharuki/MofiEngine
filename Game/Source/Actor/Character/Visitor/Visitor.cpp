@@ -517,6 +517,13 @@ namespace app
 
 		bool Visitor::Start()
 		{
+			StartWithoutPhysics();
+			return CharacterBase::Start();
+		}
+
+
+		void Visitor::StartWithoutPhysics()
+		{
 			// 訪問者(特徴を持っている人) パラメーターを読み込む
 			m_parameter.Initialize(VISITOR_PARAMETER_JSON_LIST[static_cast<int>(m_type)]);
 			const VisitorParameter& parameter = m_parameter.Get();
@@ -529,8 +536,6 @@ namespace app
 
 			// 訪問者(一般客)のステートマシンを作成
 			m_characterStateMachine = std::make_unique<VisitorStateMachine>(this);
-
-			return CharacterBase::Start();
 		}
 		
 		

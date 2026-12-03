@@ -119,6 +119,18 @@ namespace app
                 // 今のシーンを更新
                 m_currentScene->Update();
 
+                // シーンのロードに失敗したら、行き先(タイトルなど)を聞いて、ロード画面のままそのシーンを作り直す
+                // ※ 作りかけのシーンは描画できないので、フェードは通さない
+                if (m_currentScene->IsLoadFailed())
+                {
+                    if (m_currentScene->RequestScene(m_nextSceneId, m_fadeDuration))
+                    {
+                        m_currentScene.reset();
+                        if (m_loadingMenu) m_loadingMenu->Restart();
+                    }
+                    break;
+                }
+
                 // シーンのロードが完了したら
                 if (m_currentScene->IsLoaded())
                 {

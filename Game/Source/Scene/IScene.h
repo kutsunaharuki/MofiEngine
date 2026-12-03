@@ -41,6 +41,11 @@ namespace app
 		 */
 		virtual bool IsLoaded() const { return true; }
 		/**
+		 * @brief シーンのロードに失敗したかどうかを返す
+		 * @return 失敗したら true(SceneManager は RequestScene で行き先を聞いて、ロード画面のままそのシーンへ移る)
+		 */
+		virtual bool IsLoadFailed() const { return false; }
+		/**
 		 * @brief シーンをリクエストする
 		 * @param id シーンID
 		 * @param waitTime シーン遷移するまでの時間

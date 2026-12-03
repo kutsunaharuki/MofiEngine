@@ -13,6 +13,38 @@ namespace app
 	namespace debug
 	{
 		/**
+		 * @brief 読み込みの内訳を計る(作ってから消えるまでの時間を、名前ごとに足していく)
+		 * @details 来館者 1 人ずつのモデルのように、何度も通る所を「合計と回数」で見るのに使う。
+		 *          使用例 : { ScopedLoadTime time("Character Model Init"); m_modelRender.Init(...); }
+		 *          別のスレッドから使ってもよい(足す所でロックする)。
+		 *          足した結果は、次の LoadTimeWindow::End で「内訳」として表と出力ウィンドウに出る
+		 */
+		class ScopedLoadTime : public Noncopyable
+		{
+		public:
+			/**
+			 * @brief 計り始める
+			 * @param name 内訳の名前(同じ名前は合計される。文字列は呼んだ側が持ち続ける)
+			 */
+			explicit ScopedLoadTime(const char* name);
+			/** 計り終えて、時間を足す */
+			~ScopedLoadTime();
+
+
+		private:
+			/** 内訳の名前 */
+			const char* m_name;
+			/** 計り始めた時刻 */
+			std::chrono::steady_clock::time_point m_beginTime;
+		};
+
+
+
+
+		/*****************************************************/
+
+
+		/**
 		 * @brief 読み込み時間の計測と表示
 		 * @details Begin → Mark("区間の名前") を区間の終わりごとに → End の順に呼ぶ。
 		 *          Mark は「前の Mark(または Begin)からの時間」をその名前で記録する。
@@ -71,6 +103,8 @@ namespace app
 			std::string m_title;
 			/** 区間の一覧(計った順) */
 			std::vector<Section> m_sectionList;
+			/** 内訳の一覧(ScopedLoadTime で足したもの。区間の中の一部なので、合計には足さない) */
+			std::vector<Section> m_breakdownList;
 			/** Begin した時刻 */
 			Clock::time_point m_beginTime;
 			/** 最後に Mark した時刻 */

@@ -22,6 +22,7 @@
 #include "nlohmann/json.hpp"
 #include <ctime>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
@@ -175,12 +176,25 @@ namespace app
 			ParameterManager();
 			~ParameterManager();
 
+			/**
+			 * @brief 読み込み済みのパラメーターファイルを探す
+			 * @param filePath JSON ファイルのパス
+			 * @return 見つかったファイル(無ければ nullptr)
+			 * @details m_fileList を触るので、必ず m_mutex をロックしてから呼ぶ(中ではロックしない)
+			 */
+			ParameterFile* Find(const char* filePath) const;
+
 
 		private:
 			/** シングルトンインスタンス */
 			static ParameterManager* m_instance;
 			/** 読み込んだパラメーターファイル */
 			std::vector<std::unique_ptr<ParameterFile>> m_fileList;
+			/**
+			 * @brief m_fileList を触る時のロック
+			 * @details ロード画面の間は、読み込みのスレッドが Load で足し、メインスレッドが Update / DrawImGui で回すため
+			 */
+			std::mutex m_mutex;
 			/** ファイルの更新を確認するまでの残り時間 */
 			float m_checkTimer;
 		};

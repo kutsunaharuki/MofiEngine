@@ -86,6 +86,9 @@ namespace app
 		, m_pauseSelectIndex(0)
 		, m_isTitleRequested(false)
 		, m_loadStep(LoadStep::UI)
+		, m_isLoadThreadDone(false)
+		, m_isLoadThreadFailed(false)
+		, m_isLoadFailed(false)
 		, m_foundMenu(nullptr)
 		, m_foundEnemy(nullptr)
 	{}
@@ -93,6 +96,12 @@ namespace app
 	
 	InGameScene::~InGameScene()
 	{
+		// 読み込みのスレッドが動いていたら、終わるのを待つ(作っている途中の物を、先に消さないように)
+		if (m_loadThread.joinable())
+		{
+			m_loadThread.join();
+		}
+
 		if (m_spriteRender != nullptr)
 		{
 			delete m_spriteRender;
@@ -124,6 +133,9 @@ namespace app
 
 	void InGameScene::UpdateLoading()
 	{
+		// 失敗した後は、何も作らない(SceneManager がタイトルへ移すのを待つ)
+		if (m_isLoadFailed) return;
+
 		switch (m_loadStep)
 		{
 		case LoadStep::UI:
@@ -232,13 +244,8 @@ namespace app
 		}
 		case LoadStep::Visitor:
 		{
-			// 一般客
-			// 一般客(1 人の客とグループ)を、JSON の数だけ作って並べる
-			// ※ 見に行く美術品は 1 階の分だけ(経路探索の地図が 1 階の分しか無いため)
-			m_visitorManager = std::make_unique<actor::VisitorManager>();
-			// 階で分けて描くのに使う(吹き抜け・階段からは、ほかの階も描く)
-			m_visitorManager->SetLayout(m_stageLayout.get());
-			m_visitorManager->Initialize(VISITOR_SPAWN_PATH, m_pathfinder.get(), m_navGrid.get(), m_enemyController.MakeFloorTargetList(0));
+			// 一般客(重いので、読み込みのスレッドで作る。作り終わるまで次の段階へ進まない)
+			if (!UpdateVisitorLoading()) return;
 			m_loadTimeWindow.Mark("Visitor Start");
 			break;
 		}
@@ -340,6 +347,73 @@ namespace app
 			// タイトルのBGMを鳴らす(読み込みが全部終わってから)
 			sound::SoundManager::GetInstance()->Play(sound::EnSoundType::BGM, sound::bgm::TITLE);
 		}
+	}
+
+
+	bool InGameScene::UpdateVisitorLoading()
+	{
+		// 1 回目 : 読み込みのスレッドを始める
+		if (!m_loadThread.joinable())
+		{
+			// 一般客(1 人の客とグループ)を、JSON の数だけ作って並べる
+			m_visitorManager = std::make_unique<actor::VisitorManager>();
+			// 階で分けて描くのに使う(吹き抜け・階段からは、ほかの階も描く)
+			m_visitorManager->SetLayout(m_stageLayout.get());
+
+			// スレッドに渡す物は、ここ(メインスレッド)で先に用意する
+			// ※ 見に行く美術品は 1 階の分だけ(経路探索の地図が 1 階の分しか無いため)
+			// ※ 敵の管理(m_enemyController)を、スレッドから触らないようにするため
+			std::vector<Vector3> targetList = m_enemyController.MakeFloorTargetList(0);
+			actor::VisitorManager* visitorManager = m_visitorManager.get();
+			const ai::Pathfinder* pathfinder = m_pathfinder.get();
+			const ai::NavGrid* navGrid = m_navGrid.get();
+
+			m_isLoadThreadDone = false;
+			m_isLoadThreadFailed = false;
+			m_loadThreadError.clear();
+			m_loadThread = std::thread([this, visitorManager, pathfinder, navGrid, targetList = std::move(targetList)]()
+			{
+				// ※ スレッドの外へ例外が漏れると、std::terminate でゲームごと止まるので、ここで全部受け止める
+				try
+				{
+					// モデル・アニメーション・パラメーターを作る(物理の世界への登録はしない)
+					visitorManager->Initialize(VISITOR_SPAWN_PATH, pathfinder, navGrid, targetList);
+				}
+				catch (const std::exception& e)
+				{
+					m_loadThreadError = e.what();
+					m_isLoadThreadFailed = true;
+				}
+				catch (...)
+				{
+					m_loadThreadError = "unknown exception";
+					m_isLoadThreadFailed = true;
+				}
+				// 成功しても失敗しても、必ず立てる(立てないと、メインがずっと待ち続ける)
+				m_isLoadThreadDone = true;
+			});
+			return false;
+		}
+
+		// 作っている間は、ロード画面だけ動かす
+		if (!m_isLoadThreadDone) return false;
+
+		// 作り終わった : スレッドを片付ける
+		m_loadThread.join();
+
+		// 失敗した : エラーを出して、タイトルへ戻る(作りかけの来館者は、シーンと一緒に消える)
+		if (m_isLoadThreadFailed)
+		{
+			const std::string message = "Visitor loading failed: " + m_loadThreadError + "\n";
+			OutputDebugStringA(message.c_str());
+			MessageBoxA(nullptr, message.c_str(), "Load Error", MB_OK | MB_ICONERROR);
+			m_isLoadFailed = true;
+			return false;
+		}
+
+		// 物理の世界への登録はメインスレッドで行う
+		m_visitorManager->InitializePhysics();
+		return true;
 	}
 
 
@@ -606,6 +680,13 @@ namespace app
 	
 	bool InGameScene::RequestScene(uint32_t& id, float& waitTime)
 	{
+		// 読み込みに失敗した時は、タイトルへ戻る
+		if (m_isLoadFailed)
+		{
+			id = TitleScene::ID();
+			waitTime = 1.0f;
+			return true;
+		}
 		// 読み込みが終わるまでは移らない
 		if (!IsLoaded())
 		{

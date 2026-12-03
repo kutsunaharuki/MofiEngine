@@ -6,6 +6,7 @@
 #include "CharacterBase.h"
 #include "CharacterStateMachine.h"
 #include "Source/Sound/SoundManager.h"
+#include "Source/DebugTool/LoadTimeWindow.h"
 
 
 namespace app
@@ -51,6 +52,8 @@ namespace app
 			// アニメーションクリップ配列の確保と読み込み
 			if (m_clipNum > 0 && data.animationData != nullptr)
 			{
+				// 読み込みの内訳を計る(どこが重いかを見るため)
+				debug::ScopedLoadTime loadTime("Character Anim Load");
 				m_animationClips = std::make_unique<AnimationClip[]>(m_clipNum);
 				for (int i = 0; i < m_clipNum; ++i)
 				{
@@ -60,12 +63,24 @@ namespace app
 			}
 
 			// モデルの初期化
-			m_modelRender.Init(data.fileName, m_animationClips.get(), m_upAxis, m_clipNum);
+			{
+				debug::ScopedLoadTime loadTime("Character Model Init");
+				m_modelRender.Init(data.fileName, m_animationClips.get(), m_upAxis, m_clipNum);
+			}
 		}
-		
-		
+
+
 		bool CharacterBase::Start()
 		{
+			InitCharacterController();
+			return true;
+		}
+
+
+		void CharacterBase::InitCharacterController()
+		{
+			debug::ScopedLoadTime loadTime("Character Controller Init");
+
 			// キャラクターコントローラーの初期化
 			m_characterController.Init(
 				CHARACTER_CONTROLLER_RADIUS, 
@@ -74,7 +89,6 @@ namespace app
 			);
 			// 階段を上れるように、上れる段差の高さを上げる(Init の後に呼ぶ。Init で初期値に戻るため)
 			m_characterController.SetStepHeight(CHARACTER_CONTROLLER_STEP_HEIGHT);
-			return true;
 		}
 
 

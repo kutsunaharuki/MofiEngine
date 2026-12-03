@@ -66,8 +66,14 @@ namespace app
 			explicit Visitor(const VisitorType type);
 			~Visitor() override;
 
-			/** 初期化処理(一度だけ) */
+			/** 初期化処理(一度だけ。StartWithoutPhysics + キャラクターコントローラーを作る) */
 			bool Start() override;
+			/**
+			 * @brief 物理の世界に登録する物以外を作る(パラメーター・モデル・ステートマシン)
+			 * @details 読み込みのスレッドから呼んでよい。
+			 *          この後、メインスレッドで InitCharacterController を呼ぶと、Start と同じになる
+			 */
+			void StartWithoutPhysics();
 			/** 更新処理 */
 			void Update() override;
 			/** 時間の倍率(スローモーションで遅くなる) */

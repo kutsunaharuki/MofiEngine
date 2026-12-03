@@ -53,12 +53,19 @@ namespace app
 			 * @param pathfinder 道順を求めるもの(シーンのものを借りる。nullptr なら立っているだけ)
 			 * @param navGrid 地図(出す場所を、通れるマスから選ぶのに使う)
 			 * @param targetList 見に行く美術品の位置の一覧
+			 * @details 物理の世界に登録する物(キャラクターコントローラー)以外を作る。読み込みのスレッドから呼んでよい。
+			 *          この後、メインスレッドで InitializePhysics を呼ぶまで、Update してはいけない
 			 */
 			void Initialize(
 				const char* spawnFilePath,
 				const ai::Pathfinder* pathfinder,
 				const ai::NavGrid* navGrid,
 				const std::vector<Vector3>& targetList);
+			/**
+			 * @brief 全員のキャラクターコントローラーを作る(物理の世界に登録する)
+			 * @details 必ずメインスレッドで、Initialize の後に呼ぶ
+			 */
+			void InitializePhysics();
 			/** 更新処理(全部の組) */
 			void Update();
 			/**

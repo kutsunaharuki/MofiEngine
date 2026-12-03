@@ -17,8 +17,10 @@
 #include "Source/Stage/LightController.h"
 #include "Source/Actor/Character/Boy/PhotoChance.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
+#include <atomic>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 
@@ -113,6 +115,11 @@ namespace app
 		 * @return 作り終わったら true(SceneManager はそれまでロード画面を出す)
 		 */
 		bool IsLoaded() const override { return m_loadStep == LoadStep::Done; }
+		/**
+		 * @brief 読み込みに失敗したか(読み込みのスレッドで例外が出た時)
+		 * @return 失敗したら true(RequestScene がタイトルを返す)
+		 */
+		bool IsLoadFailed() const override { return m_isLoadFailed; }
 
 		/**
 		 * @brief シーンの移行を要求する
@@ -200,6 +207,12 @@ namespace app
 		 * @brief 読み込みを 1 段階だけ進める(1 フレームに 1 つずつ作る)
 		 */
 		void UpdateLoading();
+		/**
+		 * @brief 一般客の読み込みを進める(読み込みのスレッドで作り、その間もロード画面を動かす)
+		 * @return 作り終わったら true(false の間は、次の段階へ進まない)
+		 * @details 1 回目でスレッドを始める。スレッドが終わったら、メインスレッドで物理の世界に登録する
+		 */
+		bool UpdateVisitorLoading();
 		/**
 		 * @brief 主人公を見つけた悪党を探す(見つけていたら「！」を出す)
 		 * @details 悪党の更新の後に呼ぶ
@@ -321,6 +334,19 @@ namespace app
 		bool m_isTitleRequested;
 		/** 今の読み込みの段階 */
 		LoadStep m_loadStep;
+		/** 読み込みのスレッド(重い段階を、ロード画面を止めずに作る) */
+		std::thread m_loadThread;
+		/** 読み込みのスレッドが作り終わったか(スレッドが書いて、メインスレッドが読む。失敗しても true になる) */
+		std::atomic<bool> m_isLoadThreadDone;
+		/** 読み込みのスレッドで例外が出たか(スレッドが書いて、メインスレッドが読む) */
+		std::atomic<bool> m_isLoadThreadFailed;
+		/**
+		 * @brief 読み込みのスレッドで出た例外の内容
+		 * @details スレッドは m_isLoadThreadDone を立てる前に書き、メインは m_isLoadThreadDone を見た後に読むので、ロックは要らない
+		 */
+		std::string m_loadThreadError;
+		/** 読み込みに失敗したか(メインスレッドだけが触る。true になったら、それ以上読み込みを進めずにタイトルへ戻る) */
+		bool m_isLoadFailed;
 		/** 悪党に見つかった時のUIレイアウト */
 		ui::UILayout m_foundLayout;
 		/** 悪党に見つかった時のメニュー */

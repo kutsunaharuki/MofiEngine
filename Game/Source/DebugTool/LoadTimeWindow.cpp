@@ -6,6 +6,7 @@
 #include "LoadTimeWindow.h"
 #include "imgui.h"
 #include <cstdio>
+#include <mutex>
 
 
 namespace app
@@ -16,6 +17,65 @@ namespace app
 		{
 			/** 1 行の文字の長さ(区間の名前 + 時間) */
 			constexpr int LOAD_TIME_LINE_LENGTH = 128;
+
+
+			/**
+			 * @brief 内訳 1 つ分(名前ごとの合計)
+			 */
+			struct BreakdownItem
+			{
+				/** 内訳の名前 */
+				std::string name;
+				/** 合計の時間(秒) */
+				double seconds;
+				/** 通った回数 */
+				int count;
+			};
+
+			/**
+			 * @brief 内訳を貯めておく場所
+			 * @details 読み込みのスレッドからも足すので、ロックと一緒に持つ
+			 */
+			struct BreakdownStore
+			{
+				/** 足す・取り出す時のロック */
+				std::mutex mutex;
+				/** 内訳の一覧(初めて出た順) */
+				std::vector<BreakdownItem> itemList;
+			};
+
+			/** 内訳を貯めておく場所を取得(初めて呼んだ時に作る) */
+			BreakdownStore& GetBreakdownStore()
+			{
+				static BreakdownStore store;
+				return store;
+			}
+		}
+
+
+		ScopedLoadTime::ScopedLoadTime(const char* name)
+			: m_name(name)
+			, m_beginTime(std::chrono::steady_clock::now())
+		{}
+
+
+		ScopedLoadTime::~ScopedLoadTime()
+		{
+			const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - m_beginTime).count();
+
+			BreakdownStore& store = GetBreakdownStore();
+			std::lock_guard<std::mutex> lock(store.mutex);
+			// 同じ名前があれば足す
+			for (BreakdownItem& item : store.itemList)
+			{
+				if (item.name == m_name)
+				{
+					item.seconds += seconds;
+					++item.count;
+					return;
+				}
+			}
+			store.itemList.push_back(BreakdownItem{ m_name, seconds, 1 });
 		}
 
 
@@ -37,6 +97,13 @@ namespace app
 		{
 			m_title = title;
 			m_sectionList.clear();
+			m_breakdownList.clear();
+			// 前の読み込みの内訳が残っていたら捨てる
+			{
+				BreakdownStore& store = GetBreakdownStore();
+				std::lock_guard<std::mutex> lock(store.mutex);
+				store.itemList.clear();
+			}
 			m_totalSeconds = 0.0;
 			m_isMeasuring = true;
 			m_beginTime = Clock::now();
@@ -69,6 +136,17 @@ namespace app
 
 			m_totalSeconds = std::chrono::duration<double>(m_lastTime - m_beginTime).count();
 			m_isMeasuring = false;
+
+			// 内訳を取り出す(名前の後ろに回数を付ける)
+			{
+				BreakdownStore& store = GetBreakdownStore();
+				std::lock_guard<std::mutex> lock(store.mutex);
+				for (const BreakdownItem& item : store.itemList)
+				{
+					m_breakdownList.push_back(Section{ item.name + " x" + std::to_string(item.count), item.seconds });
+				}
+				store.itemList.clear();
+			}
 
 			// Release ではウィンドウが出ないので、出力ウィンドウにも書く
 			OutputDebugStringA(MakeReport().c_str());
@@ -118,6 +196,28 @@ namespace app
 				ImGui::EndTable();
 			}
 
+			// 内訳(上の区間の中の一部。何度も通る所の合計)
+			if (!m_breakdownList.empty())
+			{
+				ImGui::Separator();
+				ImGui::TextUnformatted("Breakdown (sum, inside the sections above)");
+				if (ImGui::BeginTable("LoadTimeBreakdown", 2, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg))
+				{
+					ImGui::TableSetupColumn("Item");
+					ImGui::TableSetupColumn("Seconds");
+					ImGui::TableHeadersRow();
+					for (const Section& section : m_breakdownList)
+					{
+						ImGui::TableNextRow();
+						ImGui::TableNextColumn();
+						ImGui::TextUnformatted(section.name.c_str());
+						ImGui::TableNextColumn();
+						ImGui::Text("%.3f", section.seconds);
+					}
+					ImGui::EndTable();
+				}
+			}
+
 			ImGui::End();
 #endif
 		}
@@ -134,6 +234,17 @@ namespace app
 			}
 			std::snprintf(line, sizeof(line), "  %-24s %8.3f s\n", "total", m_totalSeconds);
 			report += line;
+
+			// 内訳(上の区間の中の一部なので、合計には入れない)
+			if (!m_breakdownList.empty())
+			{
+				report += "  -- breakdown (sum) --\n";
+				for (const Section& section : m_breakdownList)
+				{
+					std::snprintf(line, sizeof(line), "  %-32s %8.3f s\n", section.name.c_str(), section.seconds);
+					report += line;
+				}
+			}
 			return report;
 		}
 	}

@@ -98,8 +98,17 @@ namespace app
 			VisitorGroup();
 			~VisitorGroup();
 
-			/** 初期化処理 */
+			/**
+			 * @brief 初期化処理(物理の世界に登録する物以外を作る)
+			 * @details 読み込みのスレッドから呼んでよい。
+			 *          この後、メインスレッドで InitializePhysics を呼ぶまで、Update してはいけない
+			 */
 			void Initialize();
+			/**
+			 * @brief メンバーのキャラクターコントローラーを作る(物理の世界に登録する)
+			 * @details 必ずメインスレッドで呼ぶ(物理の世界はメインスレッドが毎フレーム進めているため)
+			 */
+			void InitializePhysics();
 			/** 更新処理 */
 			void Update();
 			/**

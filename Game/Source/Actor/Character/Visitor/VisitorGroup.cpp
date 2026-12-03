@@ -8,6 +8,7 @@
 #include "Source/AI/Navigation/Pathfinder.h"
 #include "Source/AI/Navigation/PathFollower.h"
 #include "Source/Stage/StageLayout.h"
+#include "Source/DebugTool/LoadTimeWindow.h"
 #include <algorithm>
 #include <cmath>
 
@@ -146,12 +147,13 @@ namespace app
 			// 手をつなぐか決める(親が変わることがあるので、立ち位置を決める前)
 			InitHoldHands();
 
-			// 立ち位置を決めて置いてから Start(キャラクターコントローラーが、置いた位置で作られる)
+			// 立ち位置を決めて置いてから作る(キャラクターコントローラーは、InitializePhysics で置いた位置に作られる)
+			// ※ 物理の世界への登録はメインスレッドでしかできないので、ここではしない
 			MakeSlotList();
 			PlaceMembers(false);
 			for (auto& member : m_memberList)
 			{
-				member->Start();
+				member->StartWithoutPhysics();
 			}
 
 			m_layoutParameter = parameter;
@@ -162,8 +164,18 @@ namespace app
 			// ベビーカーがある組は、ベビーカーを作って親の前に置く
 			if (m_composition.hasStroller)
 			{
+				debug::ScopedLoadTime loadTime("Stroller Model Init");
 				InitStroller();
 				UpdateStroller();
+			}
+		}
+
+
+		void VisitorGroup::InitializePhysics()
+		{
+			for (auto& member : m_memberList)
+			{
+				member->InitCharacterController();
 			}
 		}
 

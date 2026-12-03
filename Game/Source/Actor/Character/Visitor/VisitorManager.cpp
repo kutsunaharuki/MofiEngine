@@ -138,6 +138,19 @@ namespace app
 		}
 
 
+		void VisitorManager::InitializePhysics()
+		{
+			for (auto& solo : m_soloList)
+			{
+				solo->InitializePhysics();
+			}
+			for (auto& group : m_groupList)
+			{
+				group->InitializePhysics();
+			}
+		}
+
+
 		void VisitorManager::Update()
 		{
 			for (auto& solo : m_soloList)
