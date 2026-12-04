@@ -91,6 +91,7 @@ namespace app
 		Boy::Boy()
 			: m_gameCamera(nullptr)
 			, m_isFinderActive(false)
+			, m_isInputLocked(false)
 			, m_noticeScale(1.0f)
 			, m_leanSide(EnLeanSide::None)
 			, m_eyeOffset(Vector3::Zero)

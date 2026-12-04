@@ -52,6 +52,10 @@ namespace app
 			 */
 			void FinishOffer() { m_guardOwner->FinishOffer(); }
 			/**
+			 * @brief 向く方向が設定されていれば、その方向へ少しずつ向く(主人公と話している間など)
+			 */
+			void FaceToward();
+			/**
 			 * @brief 警備員の調整パラメーターを取得
 			 * @return 調整パラメーター(JSON の値)
 			 */

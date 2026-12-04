@@ -89,6 +89,19 @@ namespace app
 			bool IsFinderActive() const { return m_isFinderActive; }
 
 			/**
+			 * @brief 入力を止めるかを設定
+			 * @param isInputLocked 止めるなら true
+			 * @details 止めている間は、歩く・走るのをやめて、その場で待機する(しゃがんでいれば、しゃがんだまま止まる)。
+			 *          警備員と話している間に使う
+			 */
+			void SetIsInputLocked(const bool isInputLocked) { m_isInputLocked = isInputLocked; }
+			/**
+			 * @brief 入力を止めているか
+			 * @return 止めていれば true
+			 */
+			bool IsInputLocked() const { return m_isInputLocked; }
+
+			/**
 			 * @brief 柱のどちらからのぞけるかを設定(シーンが PhotoChance で調べて渡す)
 			 * @param leanSide のぞく向き(のぞけなければ None)
 			 * @details ファインダーを覗いて止まっている時に、この向きでのぞく
@@ -173,6 +186,8 @@ namespace app
 			const camera::GameCamera* m_gameCamera;
 			/** ファインダーを覗いているか */
 			bool m_isFinderActive;
+			/** 入力を止めているか(警備員と話している間) */
+			bool m_isInputLocked;
 			/** 目立ちやすさの倍率 */
 			float m_noticeScale;
 			/** 柱のどちらからのぞけるか */

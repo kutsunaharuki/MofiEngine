@@ -30,9 +30,11 @@
 #include "Source/UI/TimerMenu/TimerMenu.h"
 #include "Source/UI/PauseMenu/PauseMenu.h"
 #include "Source/UI/FoundMenu/FoundMenu.h"
+#include "Source/UI/BriefingMenu/BriefingMenu.h"
 #include "Source/Util/ScreenPosition.h"
 #include "Source/Mission/MissionText.h"
 #include "imgui.h"
+#include <cmath>
 
 
 namespace app
@@ -51,6 +53,10 @@ namespace app
 		constexpr const char* PAUSE_LAYOUT_PATH = "Assets/parameter/UI/Pause/Pause.json";
 		/** 悪党に見つかった時のレイアウトのパス */
 		constexpr const char* FOUND_LAYOUT_PATH = "Assets/parameter/UI/Found/Found.json";
+		/** 警備員からミッションを受け取る時のレイアウトのパス */
+		constexpr const char* BRIEFING_LAYOUT_PATH = "Assets/parameter/UI/Briefing/Briefing.json";
+		/** 警備員と同じ階とみなす高さの差(これより離れていたら、話しかけられない) */
+		constexpr float BRIEFING_HEIGHT_RANGE = 200.0f;
 		/** 「！」を出す高さ(悪党の頭から上へ) */
 		constexpr float FOUND_MARK_HEIGHT = 35.0f;
 		/** ミッションの一覧のパス */
@@ -80,6 +86,9 @@ namespace app
 		, m_missionMenu(nullptr)
 		, m_playMode(PlayMode::Playing)
 		, m_timerMenu(nullptr)
+		, m_briefingMenu(nullptr)
+		, m_briefingLineIndex(0)
+		, m_isMissionGiven(false)
 		, m_remainTime(0.0f)
 		, m_isTimeUp(false)
 		, m_pauseMenu(nullptr)
@@ -152,6 +161,12 @@ namespace app
 			m_missionMenu = m_missionLayout.GetMenu<ui::MissionMenu>();
 			// ミッション(Model)から行を作って、ミッションの UI(View)に渡す
 			UpdateMissionMenu();
+			// ミッションの欄は、警備員から受け取るまで出さない(ボタンの案内は出す)
+			m_isMissionGiven = false;
+			if (m_missionMenu) m_missionMenu->SetMissionVisible(false);
+			// 警備員からミッションを受け取る時の UI(「A 話す」とセリフの枠)
+			m_briefingLayout.Initialize<ui::BriefingMenu>(BRIEFING_LAYOUT_PATH);
+			m_briefingMenu = m_briefingLayout.GetMenu<ui::BriefingMenu>();
 			// 照合ジャッジの UI(撮った直後に開く)
 			m_judgeController.Initialize(JUDGE_LAYOUT_PATH);
 			// 制限時間の UI(のこり時間はミッションの JSON から決める)
@@ -456,6 +471,8 @@ namespace app
 		m_missionLayout.Update();
 		// 制限時間の UI の更新(点滅などの動き。時間を減らすのは UpdateTimeLimit)
 		m_timerLayout.Update();
+		// 警備員からミッションを受け取る時の UI の更新(セリフが出てくる動き)
+		m_briefingLayout.Update();
 
 		// つかまったら、ゲームオーバーの場面にする(この後は戻らない)
 		// ※ 見つかって追いかけられている間は、いつも通り動ける(隠れて見失わせれば、元に戻る)
@@ -477,6 +494,11 @@ namespace app
 		case PlayMode::Caught:
 			// ゲームオーバーの演出だけ進める(主人公は動かさない。ポーズも開かない)
 			UpdateFound();
+			return;
+
+		case PlayMode::Briefing:
+			// 警備員と話している(主人公とカメラは動かさない。ポーズも開かない)
+			UpdateBriefing();
 			return;
 
 		case PlayMode::Pause:
@@ -507,11 +529,18 @@ namespace app
 			return;
 		}
 
-		// のこり時間を減らす(ジャッジ・サウンドオプションの間は、ここまで来ないので止まる)
+		// のこり時間を減らす(ミッションを受け取る前から減る。ジャッジ・ポーズ・サウンドオプション・警備員と話している間は、ここまで来ないので止まる)
 		UpdateTimeLimit();
 
+		// ミッションを受け取る前は、警備員の近くで「A 話す」を出す(話しかけたら、このフレームは主人公を動かさない)
+		if (!m_isMissionGiven && UpdateBriefingPrompt())
+		{
+			return;
+		}
+
 		// ファインダーの操作(覗く・十字の上下でピント・RB1/LB1)でズーム・RT で撮影
-		const bool isShot = m_finderController.Update();
+		// ※ ミッションを受け取るまでは、撮る物が無いので構えられない
+		const bool isShot = m_isMissionGiven ? m_finderController.Update() : false;
 
 		// 主人公の更新(ファインダーを覗いている間は、撮影ステートになる)
 		m_boy->SetIsFinderActive(m_photoCapture.IsFinderActive());
@@ -639,8 +668,11 @@ namespace app
 			m_missionLayout.Render(rc);
 		}
 
-		// 制限時間(覗いている間も、のこり時間が分かるように出す)
+		// 制限時間(覗いている間も、ミッションを受け取る前も、のこり時間が分かるように出す)
 		m_timerLayout.Render(rc);
+
+		// 「A 話す」とセリフの枠(出していない時は、メニューの中で何も描画されない)
+		m_briefingLayout.Render(rc);
 
 		// サウンドオプションは毎フレーム描画を呼ぶ(閉じているときは、メニューの中で何も描画されない)
 		// ※ IsTrigger の中で呼ぶと、ボタンを押した1フレームしか描画されない
@@ -910,6 +942,11 @@ namespace app
 		{
 			if (actor::Guard* guard = m_guardController.GetBriefingGuard()) guard->PlayOffer();
 		}
+		// 警備員と話さずに、ミッションを受け取る(すぐ遊びたい時の近道)
+		if (!m_isMissionGiven && m_playMode == PlayMode::Playing && ImGui::Button("Give Mission"))
+		{
+			GiveMission();
+		}
 
 		ImGui::End();
 
@@ -1031,6 +1068,107 @@ namespace app
 		Vector2 screenPosition;
 		const bool isVisible = util::CalcScreenPosition(*g_camera3D, headPosition, screenPosition);
 		m_foundMenu->SetMarkPosition(screenPosition, isVisible);
+	}
+
+
+	bool InGameScene::IsNearBriefingGuard()
+	{
+		actor::Guard* guard = m_guardController.GetBriefingGuard();
+		if (guard == nullptr || m_boy == nullptr) return false;
+
+		const Vector3 toGuard = guard->GetTransform().GetWorldPosition() - m_boy->GetTransform().GetWorldPosition();
+		// ほかの階の警備員には、真上・真下でも話しかけられない
+		if (std::fabs(toGuard.y) > BRIEFING_HEIGHT_RANGE) return false;
+
+		const float talkDistance = guard->GetParameter().talkDistance;
+		const float distanceSq = toGuard.x * toGuard.x + toGuard.z * toGuard.z;
+		return distanceSq <= talkDistance * talkDistance;
+	}
+
+
+	bool InGameScene::UpdateBriefingPrompt()
+	{
+		const bool isNear = IsNearBriefingGuard();
+		if (m_briefingMenu) m_briefingMenu->SetPromptVisible(isNear);
+		if (!isNear || !g_pad[0]->IsTrigger(enButtonA)) return false;
+
+		// 話しかけた: 警備員が主人公の方を向いて、右手を差し出す
+		actor::Guard* guard = m_guardController.GetBriefingGuard();
+		const Vector3 toBoy = m_boy->GetTransform().GetWorldPosition() - guard->GetTransform().GetWorldPosition();
+		// ※ 差し出し終わって待機に戻っても、話し終わるまで主人公の方を向き続ける
+		guard->SetFaceDirection(toBoy);
+		guard->PlayOffer();
+		sound::SoundManager::GetInstance()->Play(sound::EnSoundType::SE, sound::se::DECIDE);
+		// 歩いていても走っていても、その場で止める(話し終わるまで、入力を受けない)
+		m_boy->SetIsInputLocked(true);
+
+		// セリフが無ければ、すぐ渡す
+		const std::vector<std::wstring>& lineList = m_missionManager.GetBriefingLineList();
+		if (lineList.empty())
+		{
+			GiveMission();
+			return true;
+		}
+
+		// 1 つ目のセリフから出す
+		m_briefingLineIndex = 0;
+		if (m_briefingMenu)
+		{
+			m_briefingMenu->OpenTalk();
+			m_briefingMenu->SetLine(lineList[m_briefingLineIndex]);
+		}
+		m_playMode = PlayMode::Briefing;
+		return true;
+	}
+
+
+	void InGameScene::UpdateBriefing()
+	{
+		// 話している間も、悪党・一般客・警備員は動かし続ける
+		// ※ 主人公は入力を止めて更新する(歩き・走りから待機に切り替わる。止めたまま更新しないと、歩く途中の形で固まる)
+		// ※ カメラは動かさない(スティックで視点が回らないように)
+		// ※ のこり時間は減らさない(話を聞いている間は、時間を止める)
+		m_boy->Update();
+		m_enemyController.Update();
+		for (auto& enemy : m_enemyList)
+		{
+			enemy->Update();
+		}
+		m_visitorManager->Update();
+		m_guardController.Update();
+		m_lightController.Update();
+
+		// A で次のセリフへ。全部読んだらミッションを渡す
+		if (!g_pad[0]->IsTrigger(enButtonA)) return;
+		sound::SoundManager::GetInstance()->Play(sound::EnSoundType::SE, sound::se::DECIDE);
+
+		const std::vector<std::wstring>& lineList = m_missionManager.GetBriefingLineList();
+		++m_briefingLineIndex;
+		if (m_briefingLineIndex < static_cast<int>(lineList.size()))
+		{
+			if (m_briefingMenu) m_briefingMenu->SetLine(lineList[m_briefingLineIndex]);
+			return;
+		}
+		GiveMission();
+	}
+
+
+	void InGameScene::GiveMission()
+	{
+		m_isMissionGiven = true;
+		m_playMode = PlayMode::Playing;
+		// 主人公の入力を戻す
+		if (m_boy) m_boy->SetIsInputLocked(false);
+		// 警備員は、今の向きのまま止まる(主人公を追って向き続けない)
+		if (actor::Guard* guard = m_guardController.GetBriefingGuard()) guard->ClearFaceDirection();
+
+		// セリフの枠と「A 話す」を消して、ミッションの欄を出す
+		if (m_briefingMenu)
+		{
+			m_briefingMenu->CloseTalk();
+			m_briefingMenu->SetPromptVisible(false);
+		}
+		if (m_missionMenu) m_missionMenu->SetMissionVisible(true);
 	}
 
 

@@ -60,11 +60,22 @@ namespace app
 			m_missionList.clear();
 			m_countedStealList.clear();
 			m_shotRecordList.clear();
+			m_briefingLineList.clear();
 
 			// 全部のミッションに共通の許容値
 			m_commonTolerance = ReadTolerance(json, MatchTolerance());
 			// 制限時間(書いていなければ、決めておいた時間)
 			m_timeLimit = util::JsonConverter::ToFloat(json, "timeLimit", DEFAULT_TIME_LIMIT);
+
+			// 警備員がミッションを渡す時のセリフ(上から順に出す。無ければセリフを出さずに渡す)
+			if (json.contains("briefing") && json["briefing"].is_array())
+			{
+				for (const nlohmann::json& item : json["briefing"])
+				{
+					const std::wstring line = util::JsonConverter::ToWString(item, "text");
+					if (!line.empty()) m_briefingLineList.push_back(line);
+				}
+			}
 
 			// ないなら読まない
 			if (!json.contains("missions") || !json["missions"].is_array()) return;

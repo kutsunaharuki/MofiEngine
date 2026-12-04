@@ -49,6 +49,15 @@ namespace app
 
 		core::IState* BoyStateMachine::GetChangeState()
 		{
+			// 入力を止めている間(警備員と話している間)は、歩く・走るのをやめて、その場で止まる
+			// ※ 走るのもやめておく(話し終わった後に、スティックを倒しただけで走り出さないように)
+			if (m_boy->IsInputLocked())
+			{
+				m_isRunning = false;
+				if (m_isCrouching) return FindState(BoyCrouchIdleState::ID());
+				return FindState(BoyIdleState::ID());
+			}
+
 			// ファインダー状態かを見る
 			const bool isFinderActive = m_boy->IsFinderActive();
 			// ステートを選ぶ前に、走るか・しゃがむかを決める
@@ -227,6 +236,9 @@ namespace app
 
 		Vector3 BoyStateMachine::CalcMoveDirection() const
 		{
+			// 入力を止めている間は、スティックを倒していても動かない
+			if (m_boy->IsInputLocked()) return Vector3::Zero;
+
 			const float stickX = g_pad[0]->GetLStickXF();
 			const float stickY = g_pad[0]->GetLStickYF();
 			if (stickX * stickX + stickY * stickY < MOVE_INPUT_THRESHOLD * MOVE_INPUT_THRESHOLD)

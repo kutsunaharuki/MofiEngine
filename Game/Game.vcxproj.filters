@@ -112,6 +112,9 @@
     <Filter Include="Source\UI\PauseMenu">
       <UniqueIdentifier>{9b69e84d-653b-4d11-ac2f-3710ee7d9a2f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\UI\BriefingMenu">
+      <UniqueIdentifier>{dbe64438-48c6-4bf1-9484-146c24861d8d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\UI\FoundMenu">
       <UniqueIdentifier>{e9602187-cf60-43d7-9d8c-554b82fb0efc}</UniqueIdentifier>
     </Filter>
@@ -362,6 +365,9 @@
     </ClCompile>
     <ClCompile Include="Source\UI\PauseMenu\PauseMenu.cpp">
       <Filter>Source\UI\PauseMenu</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\UI\BriefingMenu\BriefingMenu.cpp">
+      <Filter>Source\UI\BriefingMenu</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\FoundMenu\FoundMenu.cpp">
       <Filter>Source\UI\FoundMenu</Filter>
@@ -640,6 +646,9 @@
     </ClInclude>
     <ClInclude Include="Source\UI\PauseMenu\PauseMenu.h">
       <Filter>Source\UI\PauseMenu</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\UI\BriefingMenu\BriefingMenu.h">
+      <Filter>Source\UI\BriefingMenu</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\FoundMenu\FoundMenu.h">
       <Filter>Source\UI\FoundMenu</Filter>

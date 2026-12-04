@@ -12,6 +12,8 @@ namespace app
 	{
 		namespace
 		{
+			/** 背景の名前(JSON の "name") */
+			constexpr const char* MISSION_BACK_GROUND_NAME = "MissionBackGround";
 			/** タイトルの名前(JSON の "name") */
 			constexpr const char* MISSION_TITLE_NAME = "MissionTitle";
 			/** 下線の名前(JSON の "name") */
@@ -69,8 +71,10 @@ namespace app
 
 
 		MissionMenu::MissionMenu()
-			: m_mainUnderLine(nullptr)
+			: m_backGround(nullptr)
+			, m_mainUnderLine(nullptr)
 			, m_titleText(nullptr)
+			, m_isMissionVisible(true)
 		{}
 
 
@@ -82,6 +86,8 @@ namespace app
 		{
 			// ホットリロードでキャンバスが作り直されると、持っていた行は消えている(ポインタも使えない)
 			m_missionTextList.clear();
+			// 背景を探す
+			m_backGround = FindUI<UIIcon>(MISSION_BACK_GROUND_NAME);
 			// タイトルのテキストを探す
 			m_titleText = FindUI<UIText>(MISSION_TITLE_NAME);
 			// 下線を探す
@@ -91,6 +97,15 @@ namespace app
 
 			// 行を設定した後(ホットリロード)なら、ここで作り直す
 			CreateMissionTexts();
+			// 作り直した UI は出ているので、出すかを合わせ直す
+			ApplyMissionVisible();
+		}
+
+
+		void MissionMenu::SetMissionVisible(const bool isVisible)
+		{
+			m_isMissionVisible = isVisible;
+			ApplyMissionVisible();
 		}
 
 
@@ -141,6 +156,9 @@ namespace app
 				// 一覧に入れる(達成・失敗の色を変えるときに使う)
 				m_missionTextList.push_back(text);
 			}
+
+			// 作った行は出ているので、出すかを合わせる
+			ApplyMissionVisible();
 		}
 
 
@@ -176,6 +194,18 @@ namespace app
 			// 画像の横幅を 1 にしているので、スケールの x がそのまま線の長さになる
 			const Vector3 lineScale = m_mainUnderLine->GetScale();
 			m_mainUnderLine->SetScale(Vector3(titleWidth, lineScale.y, lineScale.z));
+		}
+
+
+		void MissionMenu::ApplyMissionVisible()
+		{
+			if (m_backGround) m_backGround->SetIsDraw(m_isMissionVisible);
+			if (m_titleText) m_titleText->SetIsDraw(m_isMissionVisible);
+			if (m_mainUnderLine) m_mainUnderLine->SetIsDraw(m_isMissionVisible);
+			for (UIText* text : m_missionTextList)
+			{
+				text->SetIsDraw(m_isMissionVisible);
+			}
 		}
 	}
 }

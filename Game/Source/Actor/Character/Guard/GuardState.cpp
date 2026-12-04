@@ -19,8 +19,9 @@ namespace app
 
 		void GuardIdleState::Update()
 		{
-			// 立ち止まって、今の向きのまま
+			// 立ち止まる。向く方向があれば、その方へ向く(主人公と話している間など)
 			m_stateMachine.StopMove();
+			m_stateMachine.FaceToward();
 		}
 
 
@@ -43,6 +44,9 @@ namespace app
 		{
 			// 差し出している間は動かない
 			m_stateMachine.StopMove();
+
+			// 渡す相手(主人公)の方へ、少しずつ向く
+			m_stateMachine.FaceToward();
 
 			// 1 回だけのアニメーションは、終わると再生中でなくなる → 待機に戻す
 			if (!m_stateMachine.IsPlayingAnimation())

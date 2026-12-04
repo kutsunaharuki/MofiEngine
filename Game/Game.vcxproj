@@ -322,6 +322,7 @@
     <ClCompile Include="Source\Scene\SceneManager.cpp" />
     <ClCompile Include="Source\Scene\TitleScene.cpp" />
     <ClCompile Include="Source\UI\Animation\UIAnimation.cpp" />
+    <ClCompile Include="Source\UI\BriefingMenu\BriefingMenu.cpp" />
     <ClCompile Include="Source\UI\FoundMenu\FoundMenu.cpp" />
     <ClCompile Include="Source\UI\JudgeMenu\JudgeMenu.cpp" />
     <ClCompile Include="Source\UI\LoadingMenu\LoadingMenu.cpp" />
@@ -418,6 +419,7 @@
     <ClInclude Include="Source\UI\Animation\UIAnimationTypes.h" />
     <ClInclude Include="Source\UI\Animation\UIAnimationFactory.h" />
     <ClInclude Include="Source\UI\Animation\UIAnimationParameter.h" />
+    <ClInclude Include="Source\UI\BriefingMenu\BriefingMenu.h" />
     <ClInclude Include="Source\UI\FoundMenu\FoundMenu.h" />
     <ClInclude Include="Source\UI\JudgeMenu\JudgeMenu.h" />
     <ClInclude Include="Source\UI\LoadingMenu\LoadingMenu.h" />

@@ -27,6 +27,8 @@ namespace app
 			float rotateSpeed;
 			/** アニメーションを切り替える時に混ぜる時間(秒) */
 			float animationBlendTime;
+			/** 主人公が話しかけられる距離(横の距離。ミッションを出す警備員だけが使う) */
+			float talkDistance;
 
 
 			GuardParameter()
@@ -34,6 +36,7 @@ namespace app
 				, runSpeed(400.0f)
 				, rotateSpeed(8.0f)
 				, animationBlendTime(0.2f)
+				, talkDistance(200.0f)
 			{}
 
 
@@ -47,6 +50,7 @@ namespace app
 				runSpeed = file.GetFloat("runSpeed", runSpeed);
 				rotateSpeed = file.GetFloat("rotateSpeed", rotateSpeed);
 				animationBlendTime = file.GetFloat("animationBlendTime", animationBlendTime);
+				talkDistance = file.GetFloat("talkDistance", talkDistance);
 			}
 		};
 	}

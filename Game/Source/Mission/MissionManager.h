@@ -106,6 +106,11 @@ namespace app
 			 * @return 制限時間(秒。JSON の "timeLimit")
 			 */
 			float GetTimeLimit() const { return m_timeLimit; }
+			/**
+			 * @brief 警備員がミッションを渡す時のセリフを取得
+			 * @return セリフの一覧(上から順に出す。JSON の "briefing")
+			 */
+			const std::vector<std::wstring>& GetBriefingLineList() const { return m_briefingLineList; }
 
 			/**
 			 * @brief 状態ごとのミッションの一覧を取得
@@ -168,6 +173,8 @@ namespace app
 			MatchResult m_lastMatchResult;
 			/** 照合の許容値をまとめた情報 */
 			MatchTolerance m_commonTolerance;
+			/** 警備員がミッションを渡す時のセリフ(上から順) */
+			std::vector<std::wstring> m_briefingLineList;
 			/** 制限時間(秒) */
 			float m_timeLimit;
 			/** 最後に撮った写真の照合結果があるか */

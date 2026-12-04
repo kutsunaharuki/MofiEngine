@@ -39,6 +39,7 @@ namespace app
 
 		Guard::Guard()
 			: m_moveDirection(Vector3::Zero)
+			, m_faceDirection(Vector3::Zero)
 			, m_isOffering(false)
 		{}
 

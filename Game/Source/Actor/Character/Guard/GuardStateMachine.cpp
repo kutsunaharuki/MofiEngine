@@ -89,6 +89,17 @@ namespace app
 		}
 
 
+		void GuardStateMachine::FaceToward()
+		{
+			Vector3 direction = m_guardOwner->GetFaceDirection();
+			direction.y = 0.0f;
+			if (direction.LengthSq() <= 0.0f) return;
+
+			direction.Normalize();
+			RotateToward(direction);
+		}
+
+
 		bool GuardStateMachine::IsMoveInput() const
 		{
 			Vector3 direction = m_guardOwner->GetMoveDirection();

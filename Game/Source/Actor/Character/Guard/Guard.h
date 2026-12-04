@@ -48,6 +48,21 @@ namespace app
 			 */
 			void PlayOffer() { m_isOffering = true; }
 			/**
+			 * @brief 向く方向を設定(待機・差し出している間、この方向へ少しずつ向く)
+			 * @param direction 向く方向(主人公の方など)
+			 * @details ClearFaceDirection を呼ぶまで向き続ける
+			 */
+			void SetFaceDirection(const Vector3& direction) { m_faceDirection = direction; }
+			/**
+			 * @brief 向く方向を消す(今の向きのまま止まる)
+			 */
+			void ClearFaceDirection() { m_faceDirection = Vector3::Zero; }
+			/**
+			 * @brief 向く方向を取得
+			 * @return 向く方向(長さ 0 なら今の向きのまま)
+			 */
+			const Vector3& GetFaceDirection() const { return m_faceDirection; }
+			/**
 			 * @brief 右手を差し出し終わったことにする
 			 * @details 差し出すステートが、アニメーションが終わった時に呼ぶ
 			 */
@@ -86,6 +101,8 @@ namespace app
 			util::Parameter<GuardParameter> m_parameter;
 			/** 走る方向(長さ 0 なら止まる) */
 			Vector3 m_moveDirection;
+			/** 向く方向(長さ 0 なら今の向きのまま) */
+			Vector3 m_faceDirection;
 			/** 右手を差し出している途中か */
 			bool m_isOffering;
 		};

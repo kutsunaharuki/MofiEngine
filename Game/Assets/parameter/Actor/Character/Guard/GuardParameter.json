@@ -3,5 +3,7 @@
   "scale":[10,10,10],
   "runSpeed":400.0,
   "rotateSpeed":8.0,
-  "animationBlendTime":0.2
+  "animationBlendTime":0.2,
+  "comment_talkDistance":"主人公が話しかけられる距離(横の距離)。ミッションを出す警備員だけが使う",
+  "talkDistance":200.0
 }

@@ -64,6 +64,12 @@ namespace app
 			 *          ホットリロードでも出し直せるように、コピーして持つ
 			 */
 			void SetMissionRows(const std::vector<MissionRowData>& rowList);
+			/**
+			 * @brief ミッションの欄(背景・タイトル・行)を出すかを設定する
+			 * @param isVisible 出すなら true
+			 * @details ボタンの案内は、いつも出す。警備員からミッションを受け取るまでは false にする
+			 */
+			void SetMissionVisible(const bool isVisible);
 
 
 		private:
@@ -81,9 +87,15 @@ namespace app
 			 * @details 線の画像は横幅 1 にしておき、スケールの x で長さを決める
 			 */
 			void FitTitleLine();
+			/**
+			 * @brief ミッションの欄(背景・タイトル・下線・行)を、出すかに合わせる
+			 */
+			void ApplyMissionVisible();
 
 
 		private:
+			/** ミッションの背景 */
+			UIIcon* m_backGround;
 			/** ミッションタイトルの下線 */
 			UIIcon* m_mainUnderLine;
 			/** ミッションタイトルテキスト(目次になる) */
@@ -92,6 +104,8 @@ namespace app
 			std::vector<UIText*> m_missionTextList;
 			/** 出す行 */
 			std::vector<MissionRowData> m_rowDataList;
+			/** ミッションの欄を出すか */
+			bool m_isMissionVisible;
 		};
 	}
 }

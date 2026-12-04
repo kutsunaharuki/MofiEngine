@@ -92,6 +92,8 @@ namespace app
 		class PauseMenu;
 		/** 悪党に見つかった時の表示 */
 		class FoundMenu;
+		/** 警備員からミッションを受け取る時の表示 */
+		class BriefingMenu;
 	}
 
 
@@ -191,7 +193,7 @@ namespace app
 		void UpdateMissionMenu();
 		/**
 		 * @brief のこり時間を減らして、UI に渡す(0 になったら、次の RequestScene でリザルトへ)
-		 * @details MVP の Presenter の役目。ゲームの時間が動いている時だけ呼ぶ(ジャッジ・サウンドオプションの間は止まる)
+		 * @details MVP の Presenter の役目。ゲームの時間が動いている時だけ呼ぶ(ジャッジ・ポーズ・サウンドオプション・警備員と話している間は止まる)
 		 */
 		void UpdateTimeLimit();
 		/**
@@ -224,6 +226,26 @@ namespace app
 		 *          (見つかって追いかけられている間は、いつも通り動ける。UpdateFoundMark を見る)
 		 */
 		void UpdateFound();
+		/**
+		 * @brief ミッションを受け取る前に、警備員の近くで「A 話す」を出す
+		 * @return A で話しかけたら true(このフレームは、主人公を動かさない)
+		 * @details MVP の Presenter の役目。ミッションを出す警備員の近く(同じ階・talkDistance の中)にいる時だけ出す
+		 */
+		bool UpdateBriefingPrompt();
+		/**
+		 * @brief 警備員と話している間の更新(A でセリフを進めて、全部読んだらミッションを渡す)
+		 * @details MVP の Presenter の役目。主人公は入力を止めて待機させる。カメラは動かさない。悪党・一般客・警備員は動かし続ける
+		 */
+		void UpdateBriefing();
+		/**
+		 * @brief ミッションを渡す(ミッションの欄と制限時間を出して、時間を減らし始める)
+		 */
+		void GiveMission();
+		/**
+		 * @brief 主人公が、ミッションを出す警備員の近くにいるか
+		 * @return 同じ階で、横の距離が talkDistance の中なら true
+		 */
+		bool IsNearBriefingGuard();
 
 
 	private:
@@ -250,6 +272,7 @@ namespace app
 		enum class PlayMode : uint8_t
 		{
 			Playing,		// ふつうに遊んでいる(見つかって追いかけられている間もこれ)
+			Briefing,		// 警備員と話している(ミッションを受け取る。主人公は止まる)
 			Judge,			// 照合ジャッジを開いている(時間が止まる)
 			Pause,			// ポーズ画面を開いている(時間が止まる)
 			Caught			// 悪党につかまった(ゲームオーバーの演出だけ進める)
@@ -324,6 +347,14 @@ namespace app
 		float m_remainTime;
 		/** 時間切れになったか */
 		bool m_isTimeUp;
+		/** 警備員からミッションを受け取る時のUIレイアウト */
+		ui::UILayout m_briefingLayout;
+		/** 警備員からミッションを受け取る時のメニュー */
+		ui::BriefingMenu* m_briefingMenu;
+		/** 今出している警備員のセリフの番号 */
+		int m_briefingLineIndex;
+		/** ミッションを受け取ったか(受け取るまでは、ミッションの欄を出さず、ファインダーも使えない。時間は始まった時から減る) */
+		bool m_isMissionGiven;
 		/** ポーズ画面のUIレイアウト */
 		ui::UILayout m_pauseLayout;
 		/** ポーズ画面のメニュー */

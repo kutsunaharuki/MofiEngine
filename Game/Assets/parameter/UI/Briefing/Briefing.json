@@ -1,0 +1,72 @@
+{
+  "canvas": {
+    "elements": [
+      {
+        "comment":"「A 話す」の A ボタンの絵(警備員の近くにいる間だけ出る)",
+        "type":"UIIcon",
+        "name":"BriefingPromptIcon",
+        "asset":"Assets/spriteData/UI/Button/Abutton.DDS",
+        "width":56,
+        "height":56,
+        "position":[-40,-260,0],
+        "color":[1,1,1,1],
+        "pivot":[0.5,0.5]
+      },
+      {
+        "comment":"「A 話す」の文字",
+        "type":"UIText",
+        "name":"BriefingPromptText",
+        "text":"話す",
+        "position":[-6,-260,0],
+        "scale":[0.8,0.8,1],
+        "color":[1,1,1,1],
+        "pivot":[0,0.5],
+        "shadow":true,
+        "shadowOffset":2,
+        "shadowColor":[0,0,0,1]
+      },
+      {
+        "comment":"セリフの枠(画面の下。話している間だけ出る)",
+        "type":"UIFrame",
+        "name":"BriefingBack",
+        "width":1400,
+        "height":230,
+        "position":[0,-385,0],
+        "fillColor":[0,0,0,0.75],
+        "borderColor":[1,1,1,0.9],
+        "borderWidth":3
+      },
+      {
+        "comment":"話している人の名前(枠の左上)",
+        "type":"UIText",
+        "name":"BriefingName",
+        "text":"警備員",
+        "position":[-670,-300,0],
+        "scale":[0.7,0.7,1],
+        "color":[1,0.85,0.2,1],
+        "pivot":[0,0.5]
+      },
+      {
+        "comment":"セリフ(左上を基準にする。文は MissionList.json の briefing から入る)",
+        "type":"UIText",
+        "name":"BriefingLine",
+        "text":"",
+        "position":[-650,-335,0],
+        "scale":[0.8,0.8,1],
+        "color":[1,1,1,1],
+        "pivot":[0,1]
+      },
+      {
+        "comment":"「次へ」の A ボタンの絵(枠の右下で点滅する)",
+        "type":"UIIcon",
+        "name":"BriefingNext",
+        "asset":"Assets/spriteData/UI/Button/Abutton.DDS",
+        "width":44,
+        "height":44,
+        "position":[650,-465,0],
+        "color":[1,1,1,1],
+        "pivot":[0.5,0.5]
+      }
+    ]
+  }
+}
