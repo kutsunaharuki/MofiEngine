@@ -69,12 +69,20 @@ namespace app
 		constexpr const char* STAGE_MODEL_DIRECTORY = "Assets/modelData/Stage/";
 		/** ステージの構造(階・区画・階段) */
 		constexpr const char* STAGE_LAYOUT_PATH = "Assets/stage/MuseumLayout.json";
-		/** 一般客を何組出すか */
+		/** 一般客を何組出すか(1 階) */
 		constexpr const char* VISITOR_SPAWN_PATH = "Assets/parameter/Actor/Character/Visitor/VisitorSpawn.json";
+		/** 一般客を何組出すか(2 階) */
+		constexpr const char* VISITOR_SPAWN_2F_PATH = "Assets/parameter/Actor/Character/Visitor/VisitorSpawn2F.json";
 		/** 警備員を置く場所 */
 		constexpr const char* GUARD_SPAWN_PATH = "Assets/parameter/Actor/Character/Guard/GuardSpawn.json";
-		/** 経路探索の地図を保存しておくファイル */
-		constexpr const char* NAV_GRID_CACHE_PATH = "Assets/stage/Museum.navgrid";
+		/** 経路探索の地図を保存しておくファイル(1 階) */
+		constexpr const char* NAV_GRID_1F_CACHE_PATH = "Assets/stage/Museum1F.navgrid";
+		/** 経路探索の地図を保存しておくファイル(2 階) */
+		constexpr const char* NAV_GRID_2F_CACHE_PATH = "Assets/stage/Museum2F.navgrid";
+		/** 2 階の床の高さ(MuseumLayout.json の 2F の height と同じにする) */
+		constexpr float SECOND_FLOOR_HEIGHT = 710.0f;
+		/** 2 階の階の番号(美術品を階で分ける時の番号) */
+		constexpr int SECOND_FLOOR_INDEX = 1;
 	}
 
 
@@ -213,14 +221,27 @@ namespace app
 			// 無いまたはステ―ジを変えた場合は設定を変えた時だけ作り直して次からすぐ読めるように保存する
 			const int64_t stageStamp = static_cast<int64_t>(util::JsonConverter::GetFileLastWriteTime(STAGE_FILE_PATH));
 			const ai::NavGridSetting navGridSetting;
-			if (!m_navGrid->Load(NAV_GRID_CACHE_PATH, stageStamp, navGridSetting))
+			if (!m_navGrid->Load(NAV_GRID_1F_CACHE_PATH, stageStamp, navGridSetting))
 			{
 				m_navGrid->Build(*m_stage, navGridSetting);
-				m_navGrid->Save(NAV_GRID_CACHE_PATH, stageStamp);
+				m_navGrid->Save(NAV_GRID_1F_CACHE_PATH, stageStamp);
 			}
 
 			// 経路探索の地図ができてから作る
 			m_pathfinder = std::make_unique<ai::Pathfinder>(*m_navGrid);
+
+			// 2 階の地図(2 階の一般客が使う)。床の高さを 2 階にして、床がある所だけ通れるようにする
+			// ※ 1 階と同じ作り方だと、吹き抜けや建物の外まで「通れる」になってしまうため
+			m_navGrid2F = std::make_unique<ai::NavGrid>();
+			ai::NavGridSetting navGridSetting2F;
+			navGridSetting2F.floorHeight = SECOND_FLOOR_HEIGHT;
+			navGridSetting2F.isFloorRequired = true;
+			if (!m_navGrid2F->Load(NAV_GRID_2F_CACHE_PATH, stageStamp, navGridSetting2F))
+			{
+				m_navGrid2F->Build(*m_stage, navGridSetting2F);
+				m_navGrid2F->Save(NAV_GRID_2F_CACHE_PATH, stageStamp);
+			}
+			m_pathfinder2F = std::make_unique<ai::Pathfinder>(*m_navGrid2F);
 			m_loadTimeWindow.Mark("NavGrid Build");
 			break;
 		}
@@ -326,6 +347,8 @@ namespace app
 			// 主人公に追従するカメラを作成
 			m_gameCamera = std::make_unique<app::camera::GameCamera>();
 			m_gameCamera->Start();
+			// 主人公と同じ方向を向いて始める(踊り場から、1F と 2F のフロアが見える向き)
+			m_gameCamera->SetYawDeg(m_boy->GetParameter().initialYawDeg);
 
 			// カメラは主人公を追いかけて、主人公はカメラの向きを基準に動く
 			m_gameCamera->SetTarget(&m_boy->GetTransform());
@@ -370,29 +393,61 @@ namespace app
 		// 1 回目 : 読み込みのスレッドを始める
 		if (!m_loadThread.joinable())
 		{
-			// 一般客(1 人の客とグループ)を、JSON の数だけ作って並べる
-			m_visitorManager = std::make_unique<actor::VisitorManager>();
-			// 階で分けて描くのに使う(吹き抜け・階段からは、ほかの階も描く)
-			m_visitorManager->SetLayout(m_stageLayout.get());
+			// 一般客(1 人の客とグループ)を、階ごとに JSON の数だけ作って並べる
+			// ※ 階ごとに、地図・見に行く美術品・何組出すかが違う。一般客は自分の階の中だけを歩く
+			struct FloorVisitorSetting
+			{
+				const char* spawnFilePath;
+				const ai::Pathfinder* pathfinder;
+				const ai::NavGrid* navGrid;
+				int floorIndex;
+			};
+			const FloorVisitorSetting floorSettingList[] =
+			{
+				{ VISITOR_SPAWN_PATH,    m_pathfinder.get(),   m_navGrid.get(),   0 },
+				{ VISITOR_SPAWN_2F_PATH, m_pathfinder2F.get(), m_navGrid2F.get(), SECOND_FLOOR_INDEX },
+			};
 
 			// スレッドに渡す物は、ここ(メインスレッド)で先に用意する
-			// ※ 見に行く美術品は 1 階の分だけ(経路探索の地図が 1 階の分しか無いため)
 			// ※ 敵の管理(m_enemyController)を、スレッドから触らないようにするため
-			std::vector<Vector3> targetList = m_enemyController.MakeFloorTargetList(0);
-			actor::VisitorManager* visitorManager = m_visitorManager.get();
-			const ai::Pathfinder* pathfinder = m_pathfinder.get();
-			const ai::NavGrid* navGrid = m_navGrid.get();
+			struct FloorVisitorJob
+			{
+				actor::VisitorManager* visitorManager;
+				const char* spawnFilePath;
+				const ai::Pathfinder* pathfinder;
+				const ai::NavGrid* navGrid;
+				std::vector<Vector3> targetList;
+			};
+			std::vector<FloorVisitorJob> jobList;
+			m_visitorManagerList.clear();
+			for (const FloorVisitorSetting& setting : floorSettingList)
+			{
+				auto visitorManager = std::make_unique<actor::VisitorManager>();
+				// 階で分けて描くのに使う(吹き抜け・階段からは、ほかの階も描く)
+				visitorManager->SetLayout(m_stageLayout.get());
+
+				jobList.push_back({
+					visitorManager.get(),
+					setting.spawnFilePath,
+					setting.pathfinder,
+					setting.navGrid,
+					m_enemyController.MakeFloorTargetList(setting.floorIndex) });
+				m_visitorManagerList.push_back(std::move(visitorManager));
+			}
 
 			m_isLoadThreadDone = false;
 			m_isLoadThreadFailed = false;
 			m_loadThreadError.clear();
-			m_loadThread = std::thread([this, visitorManager, pathfinder, navGrid, targetList = std::move(targetList)]()
+			m_loadThread = std::thread([this, jobList = std::move(jobList)]()
 			{
 				// ※ スレッドの外へ例外が漏れると、std::terminate でゲームごと止まるので、ここで全部受け止める
 				try
 				{
-					// モデル・アニメーション・パラメーターを作る(物理の世界への登録はしない)
-					visitorManager->Initialize(VISITOR_SPAWN_PATH, pathfinder, navGrid, targetList);
+					// モデル・アニメーション・パラメーターを作る(物理の世界への登録はしない)。階ごとに順番に作る
+					for (const FloorVisitorJob& job : jobList)
+					{
+						job.visitorManager->Initialize(job.spawnFilePath, job.pathfinder, job.navGrid, job.targetList);
+					}
 				}
 				catch (const std::exception& e)
 				{
@@ -427,8 +482,20 @@ namespace app
 		}
 
 		// 物理の世界への登録はメインスレッドで行う
-		m_visitorManager->InitializePhysics();
+		for (auto& visitorManager : m_visitorManagerList)
+		{
+			visitorManager->InitializePhysics();
+		}
 		return true;
+	}
+
+
+	void InGameScene::UpdateVisitors()
+	{
+		for (auto& visitorManager : m_visitorManagerList)
+		{
+			visitorManager->Update();
+		}
 	}
 
 
@@ -580,7 +647,7 @@ namespace app
 		// 一般客の更新(全部の組)
 		{
 			K2_PROFILE_CPU("Visitor Update");
-			m_visitorManager->Update();
+			UpdateVisitors();
 		}
 
 		// 警備員の更新(全員)
@@ -705,7 +772,11 @@ namespace app
 		// 一般客の描画(主人公と同じ階で、カメラに映っている人だけ)
 		{
 			K2_PROFILE_CPU("Visitor Render (register)");
-			m_visitorManager->Render(rc, m_boy->GetTransform().GetWorldPosition());
+			const Vector3& viewerPosition = m_boy->GetTransform().GetWorldPosition();
+			for (auto& visitorManager : m_visitorManagerList)
+			{
+				visitorManager->Render(rc, viewerPosition);
+			}
 		}
 	}
 	
@@ -1019,7 +1090,7 @@ namespace app
 		{
 			enemy->Update();
 		}
-		m_visitorManager->Update();
+		UpdateVisitors();
 		m_guardController.Update();
 		m_lightController.Update();
 
@@ -1134,7 +1205,7 @@ namespace app
 		{
 			enemy->Update();
 		}
-		m_visitorManager->Update();
+		UpdateVisitors();
 		m_guardController.Update();
 		m_lightController.Update();
 

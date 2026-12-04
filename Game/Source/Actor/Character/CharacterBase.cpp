@@ -99,12 +99,19 @@ namespace app
 
 			// 時間の倍率(スローモーション。主人公は 1.0)
 			const float timeScale = GetTimeScale();
+			const float deltaTime = g_gameTime->GetFrameDeltaTime() * timeScale;
+
+			// 重力(主人公・悪党・一般客・警備員、みんな同じ)
+			// ※ ステートの Move / StopMove は横(XZ)しか変えないので、縦(y)はここで決める
+			// ※ 地面にいる時は落ちる速さを 0 に戻す。戻さないと、たまり続けて、段差から落ちた瞬間に一気に落ちる
+			if (m_characterController.IsOnGround()) m_moveSpeed.y = 0.0f;
+			m_moveSpeed.y -= GetGravity() * deltaTime;
 
 			// 足音のために、動く前の位置を覚えておく
 			const Vector3 prevPosition = m_characterController.GetPosition();
 
 			// キャラクターコントローラーを実行して、移動量を反映する
-			m_characterController.Execute(m_moveSpeed, g_gameTime->GetFrameDeltaTime() * timeScale);
+			m_characterController.Execute(m_moveSpeed, deltaTime);
 
 			// 歩いた長さで足音を鳴らす
 			UpdateFootstep(prevPosition);

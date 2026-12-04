@@ -7,6 +7,7 @@
 #include "BoyStateMachine.h"
 #include "BoyState.h"
 #include "Source/Camera/GameCamera.h"
+#include <cmath>
 
 
 namespace app
@@ -85,6 +86,21 @@ namespace app
 
 			/** 調整用パラメーターの JSON */
 			constexpr const char* BOY_PARAMETER_PATH = "Assets/parameter/Actor/Character/Boy/Boy.json";
+
+
+			/**
+			 * @brief 左右の角度から、その方向を向く回転を作る
+			 * @param yawDeg 左右の角度(度。0 で +Z、-90 で -X。GameCamera の角度と同じ決め方)
+			 * @return その方向を向く回転(歩く時に向きを変えるのと同じ作り方)
+			 */
+			Quaternion MakeYawRotation(const float yawDeg)
+			{
+				const float yawRad = Math::DegToRad(yawDeg);
+				const Vector3 direction(std::sin(yawRad), 0.0f, std::cos(yawRad));
+				Quaternion rotation;
+				rotation.SetRotationYFromDirectionXZ(direction);
+				return rotation;
+			}
 		}
 
 
@@ -96,6 +112,7 @@ namespace app
 			, m_leanSide(EnLeanSide::None)
 			, m_eyeOffset(Vector3::Zero)
 			, m_crouchVisionHeight(0.0f)
+			, m_gravity(DEFAULT_GRAVITY)
 			, m_handBoneNo(-1)
 			, m_palmBoneNo(-1)
 		{}
@@ -112,8 +129,10 @@ namespace app
 
 			// 調整パラメーターを取得
 			const BoyParameter& parameter = m_parameter.Get();
-			// 初期位置だけ設定
+			// 初期位置と、最初に向く方向を設定
 			SetPosition(parameter.initialPosition);
+			SetRotation(MakeYawRotation(parameter.initialYawDeg));
+			m_gravity = parameter.gravity;
 
 			// モデルとアニメーションの読み込み
 			Init(BOY_MODEL_DATA);
@@ -137,15 +156,8 @@ namespace app
 
 			SetScale(parameter.updateScale);
 
-			// 重力
-			// ※ ステートの Move / StopMove は横(XZ)しか変えないので、縦(y)はここで決める
-			// ※ 地面にいる時は落ちる速さを 0 に戻す。戻さないと、たまり続けて、段差から落ちた瞬間に一気に落ちる
-			Vector3 moveSpeed = GetMoveSpeed();
-			if (IsOnGround()) moveSpeed.y = 0.0f;
-			
-			moveSpeed.y -= parameter.gravity * g_gameTime->GetFrameDeltaTime();
-			// 移動速度を設定
-			SetMoveSpeed(moveSpeed);
+			// 重力の強さ(かけるのは CharacterBase::Update。GetGravity で渡す)
+			m_gravity = parameter.gravity;
 
 			// ステートマシン → キャラクターコントローラー(床に当たったら止まる)→ モデルの順に更新する
 			CharacterBase::Update();

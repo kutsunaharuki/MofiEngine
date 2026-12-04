@@ -385,6 +385,7 @@
     <ClInclude Include="Source\Actor\Character\Guard\GuardController.h" />
     <ClInclude Include="Source\Actor\Character\Guard\GuardState.h" />
     <ClInclude Include="Source\Actor\Character\Guard\GuardStateMachine.h" />
+    <ClInclude Include="Source\Actor\Character\Guard\Object\GuardParameter.h" />
     <ClInclude Include="Source\Actor\Character\Visitor\Object\VisitorParameter.h" />
     <ClInclude Include="Source\Actor\Character\Visitor\Visitor.h" />
     <ClInclude Include="Source\Actor\Character\Visitor\VisitorManager.h" />

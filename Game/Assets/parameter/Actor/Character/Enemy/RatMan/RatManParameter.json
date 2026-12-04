@@ -3,7 +3,8 @@
   "moveSpeed":100.0,
   "alertSpeed":120.0,
   "focusHeight":100.0,
-  "initialPosition":[0,0,0],
+  "comment_initialPosition":"最初に出てくる場所。階段の下の非常口(2205, 0, 17)の南の廊下(ドアの前は階段の下で通れないため)",
+  "initialPosition":[2205,0,-250],
   "initialScale":[1,1,1],
 
   "comment2":"目的地モードのパラメーター",

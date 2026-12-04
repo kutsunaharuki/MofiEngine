@@ -7,6 +7,7 @@
 #include "Visitor.h"
 #include "Source/AI/Navigation/Pathfinder.h"
 #include "Source/AI/Navigation/PathFollower.h"
+#include "Source/AI/Navigation/NavGrid.h"
 #include "Source/Stage/StageLayout.h"
 #include "Source/DebugTool/LoadTimeWindow.h"
 #include <algorithm>
@@ -45,6 +46,8 @@ namespace app
 			constexpr float FOLLOW_AMOUNT_MIN = 0.3f;
 			/** ついていく時の移動量の上限(離れていたら少し早足で追いつく) */
 			constexpr float FOLLOW_AMOUNT_MAX = 1.2f;
+			/** ついていく人が、通れないマスかを調べる先の距離(この先が通れなければ止まる) */
+			constexpr float FOLLOW_EDGE_LOOKAHEAD = 40.0f;
 			/** 道順が見つからなかった時に、もう一度探すまでの時間(秒) */
 			constexpr float RETRY_MOVE_TIME = 1.0f;
 
@@ -95,6 +98,7 @@ namespace app
 			: m_leaderIndex(0)
 			, m_random(std::random_device{}())
 			, m_pathfinder(nullptr)
+			, m_navGrid(nullptr)
 			, m_pathFollower(std::make_unique<ai::PathFollower>())
 			, m_targetIndex(-1)
 			, m_groupState(GroupState::Look)
@@ -242,6 +246,7 @@ namespace app
 		void VisitorGroup::SetNavigation(const ai::Pathfinder* pathfinder, const ai::NavGrid* navGrid)
 		{
 			m_pathfinder = pathfinder;
+			m_navGrid = navGrid;
 			// 地図はふらつきの壁チェックに使う(今はふらつかせていない)
 			m_pathFollower->SetNavGrid(navGrid);
 		}
@@ -333,7 +338,12 @@ namespace app
 
 			for (size_t i = 0; i < m_memberList.size(); ++i)
 			{
-				const Vector3 position = center + m_slotList[i];
+				Vector3 position = center + m_slotList[i];
+				// 立ち位置が通れないマス(吹き抜けの上・壁の中)なら、親と同じ所に出す(当たり判定で押し合ってずれる)
+				if (m_navGrid != nullptr && m_navGrid->IsBuilt() && m_navGrid->IsBlockedAt(position))
+				{
+					position = center;
+				}
 
 				// Start の後は Warp(キャラクターコントローラーの位置も一緒に動かす)
 				if (isStarted)
@@ -470,7 +480,7 @@ namespace app
 				// 近いほどゆっくり、離れていたら少し早足(ぴったり止まれるように、追いつけるように)
 				const float amount = TClamp<float>::Clamp(distance / FOLLOW_SLOW_RADIUS, FOLLOW_AMOUNT_MIN, FOLLOW_AMOUNT_MAX);
 				toSlot.Normalize();
-				member.SetMoveInput(toSlot, amount);
+				SetFollowerMove(member, toSlot, amount);
 			}
 		}
 
@@ -645,7 +655,24 @@ namespace app
 			}
 
 			move.Normalize();
-			member.SetMoveInput(move, amount);
+			SetFollowerMove(member, move, amount);
+		}
+
+
+		void VisitorGroup::SetFollowerMove(Visitor& member, const Vector3& direction, const float amount) const
+		{
+			if (m_navGrid != nullptr && m_navGrid->IsBuilt())
+			{
+				const Vector3& position = member.GetTransform().GetWorldPosition();
+				const Vector3 ahead = position + direction * FOLLOW_EDGE_LOOKAHEAD;
+				// 今は通れるマスにいて、少し先が通れないマスなら、そこで止まる
+				if (!m_navGrid->IsBlockedAt(position) && m_navGrid->IsBlockedAt(ahead))
+				{
+					member.SetMoveInput(Vector3::Zero, 0.0f);
+					return;
+				}
+			}
+			member.SetMoveInput(direction, amount);
 		}
 	}
 }

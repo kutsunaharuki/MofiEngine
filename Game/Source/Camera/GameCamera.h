@@ -71,6 +71,11 @@ namespace app
 			 * @param zoomRatio 今の画角 ÷ いちばん広い画角(ズームなしで 1、寄るほど小さい)
 			 */
 			void SetZoomRatio(const float zoomRatio) { m_zoomRatio = zoomRatio; }
+			/**
+			 * @brief 左右の向きを設定する(始まった時に、主人公と同じ方向を向かせる)
+			 * @param yawDeg 左右の角度(度。0 で +Z、-90 で -X)
+			 */
+			void SetYawDeg(const float yawDeg) { m_yawDeg = yawDeg; }
 
 			/**
 			 * @brie 水平方向(XZ平面)の前方向を取得

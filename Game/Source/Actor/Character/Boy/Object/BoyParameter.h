@@ -45,6 +45,8 @@ namespace app
 			float eyeMoveSpeed;
 			/** 初期位置 */
 			Vector3 initialPosition;
+			/** 最初に向く方向(度。0 で +Z、-90 で -X。カメラも同じ方向を向く) */
+			float initialYawDeg;
 			/** 更新されるスケール */
 			Vector3 updateScale;
 			/** 走っている時の目立ちやすさの倍率 */
@@ -77,6 +79,7 @@ namespace app
 				, leanPillarCooldown(15.0f)
 				, eyeMoveSpeed(8.0f)
 				, initialPosition(Vector3::Zero)
+				, initialYawDeg(0.0f)
 				, updateScale(Vector3::One)
 				, runNoticeScale(1.0f)
 				, cameraHandBone("mixamorig:RightHand")
@@ -108,6 +111,7 @@ namespace app
 				leanPillarCooldown = file.GetFloat("leanPillarCooldown", leanPillarCooldown);
 				eyeMoveSpeed = file.GetFloat("eyeMoveSpeed", eyeMoveSpeed);
 				initialPosition = file.GetVector3("initialPosition", initialPosition);
+				initialYawDeg = file.GetFloat("initialYawDeg", initialYawDeg);
 				updateScale = file.GetVector3("updateScale", updateScale);
 				runNoticeScale = file.GetFloat("runNoticeScale", runNoticeScale);
 				cameraHandBone = file.GetString("cameraHandBone", cameraHandBone);

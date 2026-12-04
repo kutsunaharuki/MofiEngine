@@ -6,6 +6,7 @@
 #include "NavGrid.h"
 #include "Source/Stage/Stage.h"
 #include "Source/Actor/StageObject/StageObject.h"
+#include "Source/Util/RayCast.h"
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -20,8 +21,10 @@ namespace app
 		{
 			/** 地図のファイルの目印(違うファイルを読まないようにするため) */
 			constexpr char NAV_FILE_MAGIC[4] = { 'N','A','V','G' };
-			/** 地図のファイルの形の番号 */
-			constexpr int32_t NAV_FILE_VERSION = 1;
+			/** 地図のファイルの形の番号(床の調べ方をレイに変えたので 3。古いファイルは作り直す) */
+			constexpr int32_t NAV_FILE_VERSION = 3;
+			/** 床とみなす置物の上の面の、床の高さからの下の許し(床のタイルの上の面が、少し下にあっても床とみなす) */
+			constexpr float FLOOR_TOP_TOLERANCE = 30.0f;
 
 			/**
 			 * @brief ファイルに値を1つ書く
@@ -59,7 +62,8 @@ namespace app
 					&& settingA.agentRadius == settingB.agentRadius
 					&& settingA.agentHeight == settingB.agentHeight
 					&& settingA.stepHeight  == settingB.stepHeight
-					&& settingA.floorHeight == settingB.floorHeight;
+					&& settingA.floorHeight == settingB.floorHeight
+					&& settingA.isFloorRequired == settingB.isFloorRequired;
 			}
 		}
 
@@ -148,6 +152,53 @@ namespace app
 
 				// 箱に重なるマスを全部塞ぐ
 				BlockBox(boxMin, boxMax);
+			}
+
+
+			/** 3.床が無い所を塞ぐ(床がある所だけ通れるようにする時だけ) */
+			if (!m_setting.isFloorRequired) return;
+
+			// マスの真ん中と、そこから敵の半径だけ離れた 4 点の、全部の真下に床がある時だけ、床があるとする
+			// ※ 置物の箱で調べると、穴(吹き抜け)の開いた床も箱の中は全部床になるので、本当の当たりにレイを撃つ
+			// ※ 端が穴の上に出ているマスも塞ぐので、穴の縁から少し離れて歩く
+			const float rayTop = m_setting.floorHeight + m_setting.stepHeight;
+			const float rayBottom = m_setting.floorHeight - FLOOR_TOP_TOLERANCE;
+			const float radius = m_setting.agentRadius;
+			const Vector3 sampleOffsetList[] = {
+				Vector3::Zero,
+				Vector3(radius, 0.0f, 0.0f),
+				Vector3(-radius, 0.0f, 0.0f),
+				Vector3(0.0f, 0.0f, radius),
+				Vector3(0.0f, 0.0f, -radius),
+			};
+			std::vector<uint8_t> hasFloor(m_blocked.size(), 0);
+
+			for (int z = 0; z < m_height; ++z)
+			{
+				for (int x = 0; x < m_width; ++x)
+				{
+					// 置物で塞がれているマスは調べなくてよい
+					if (m_blocked[ToIndex(x, z)] != 0) continue;
+
+					const Vector3 center = CellToWorld(x, z);
+					bool isAllHit = true;
+					for (const Vector3& offset : sampleOffsetList)
+					{
+						const Vector3 start(center.x + offset.x, rayTop, center.z + offset.z);
+						const Vector3 end(center.x + offset.x, rayBottom, center.z + offset.z);
+						if (!util::RayCastClosest(start, end, nullptr, util::RayFilter::IgnoreCharacter).isHit)
+						{
+							isAllHit = false;
+							break;
+						}
+					}
+					if (isAllHit) hasFloor[ToIndex(x, z)] = 1;
+				}
+			}
+
+			for (size_t i = 0; i < m_blocked.size(); ++i)
+			{
+				if (hasFloor[i] == 0) m_blocked[i] = 1;
 			}
 		}
 		

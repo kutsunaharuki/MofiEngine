@@ -249,6 +249,16 @@ namespace app
 			 */
 			void UpdateHoldHandsFollower(Visitor& member);
 			/**
+			 * @brief ついていく人の動きを入れる(通れないマスへは出ない)
+			 * @param member ついていく人
+			 * @param direction 動く向き
+			 * @param amount 動く量
+			 * @details ついていく人は道順を使わずに、まっすぐ立ち位置へ向かうので、
+			 *          立ち位置が吹き抜けの上や壁の中にあると落ちたり埋まったりする。
+			 *          少し先が通れないマスなら止める(今いるマスが通れない時は、出られるように止めない)
+			 */
+			void SetFollowerMove(Visitor& member, const Vector3& direction, const float amount) const;
+			/**
 			 * @brief 親を取得
 			 * @return 親
 			 */
@@ -271,6 +281,8 @@ namespace app
 
 			/** 道順を求める(シーンのものを借りる) */
 			const ai::Pathfinder* m_pathfinder;
+			/** 地図(ついていく人が、通れないマスへ出ないように使う。シーンのものを借りる) */
+			const ai::NavGrid* m_navGrid;
 			/** 親の道順を辿る */
 			std::unique_ptr<ai::PathFollower> m_pathFollower;
 			/** 見に行く美術品の位置の一覧 */

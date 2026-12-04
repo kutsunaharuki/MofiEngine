@@ -147,6 +147,11 @@ namespace app
 			 */
 			float GetNoticeScale() const override { return m_noticeScale; }
 			/**
+			 * @brief 重力の強さ
+			 * @return JSON の gravity
+			 */
+			float GetGravity() const override { return m_gravity; }
+			/**
 			 * @brief 悪党が見る高さ(足元から)
 			 * @param defaultHeight ふつうの高さ
 			 * @return しゃがんでいれば crouchVisionHeight(ふつうより低ければ)、それ以外は defaultHeight
@@ -196,6 +201,8 @@ namespace app
 			Vector3 m_eyeOffset;
 			/** しゃがんだ時に、悪党が見る高さ(パラメーターの値を Update で覚える) */
 			float m_crouchVisionHeight;
+			/** 重力の強さ(パラメーターの値を Update で覚える。GetGravity で返す) */
+			float m_gravity;
 			/** 手に持つカメラのモデル */
 			ModelRender m_handCamera;
 			/** カメラを持つ手のボーンの番号(見つからなければ -1) */

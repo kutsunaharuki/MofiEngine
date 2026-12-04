@@ -8,18 +8,18 @@
       "briefing":true
     },
     {
-      "comment":"1F 東",
-      "position":[2500,0,1000],
+      "comment":"1F 東(階段の手前。階段の下は通れないので、館内側に置く)",
+      "position":[1700,0,450],
       "rotationDegY":-90
     },
     {
-      "comment":"2F 北",
-      "position":[-1000,710,1500],
+      "comment":"2F 北(真ん中の部屋の北側)",
+      "position":[500,710,1000],
       "rotationDegY":180
     },
     {
-      "comment":"2F 南",
-      "position":[1500,710,-600],
+      "comment":"2F 南(真ん中の部屋の南側)",
+      "position":[500,710,-350],
       "rotationDegY":0
     }
   ]

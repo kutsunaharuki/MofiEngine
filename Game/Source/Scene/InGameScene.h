@@ -216,6 +216,10 @@ namespace app
 		 */
 		bool UpdateVisitorLoading();
 		/**
+		 * @brief 一般客の更新(全部の階)
+		 */
+		void UpdateVisitors();
+		/**
 		 * @brief 主人公を見つけた悪党を探す(見つけていたら「！」を出す)
 		 * @details 悪党の更新の後に呼ぶ
 		 */
@@ -297,8 +301,8 @@ namespace app
 
 		/** 敵の一覧 */
 		std::vector<std::unique_ptr<actor::EnemyBase>> m_enemyList;
-		/** 一般客の管理場所(1 人の客とグループを、何組も持つ) */
-		std::unique_ptr<actor::VisitorManager> m_visitorManager;
+		/** 一般客の管理場所(階ごとに 1 つ。[0] が 1 階、[1] が 2 階。1 人の客とグループを、何組も持つ) */
+		std::vector<std::unique_ptr<actor::VisitorManager>> m_visitorManagerList;
 		/** 経路探索のデバッグ表示 */
 		debug::NavigationDebugWindow m_navigationDebugWindow;
 		/** 読み込み時間の計測と表示 */
@@ -306,10 +310,14 @@ namespace app
 		/** 照合のデバッグ表示(今の写り方を出して、見本の数値を決める道具。Debug の時だけ) */
 		debug::PhotoMatchDebugWindow m_photoMatchDebugWindow;
 
-		/** 経路探索の地図 */
+		/** 経路探索の地図(1 階。悪党と 1 階の一般客が使う) */
 		std::unique_ptr<app::ai::NavGrid> m_navGrid;
-		/** 道順を求める */
+		/** 道順を求める(1 階) */
 		std::unique_ptr<app::ai::Pathfinder> m_pathfinder;
+		/** 経路探索の地図(2 階。2 階の一般客が使う。床がある所だけ通れる) */
+		std::unique_ptr<app::ai::NavGrid> m_navGrid2F;
+		/** 道順を求める(2 階) */
+		std::unique_ptr<app::ai::Pathfinder> m_pathfinder2F;
 
 		/** ゲームカメラ */
 		std::unique_ptr<app::camera::GameCamera> m_gameCamera;

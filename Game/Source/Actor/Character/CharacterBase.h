@@ -151,6 +151,16 @@ namespace app
 			 * @details 悪党・客は util::WorldTime の倍率を返す。移動とアニメーションの速さにかける
 			 */
 			virtual float GetTimeScale() const { return 1.0f; }
+			/**
+			 * @brief 重力の強さ(1 秒に、落ちる速さがどれだけ増えるか)
+			 * @return 普段は DEFAULT_GRAVITY(主人公は JSON の gravity)
+			 */
+			virtual float GetGravity() const { return DEFAULT_GRAVITY; }
+
+
+		public:
+			/** 重力の強さ(主人公の gravity の初期値と同じ) */
+			static constexpr float DEFAULT_GRAVITY = 1500.0f;
 
 
 		protected:

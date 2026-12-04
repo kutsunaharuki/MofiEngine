@@ -674,6 +674,9 @@
     <ClInclude Include="Source\Actor\Character\Guard\GuardController.h">
       <Filter>Source\Actor\Character\Guard</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Actor\Character\Guard\Object\GuardParameter.h">
+      <Filter>Source\Actor\Character\Guard\Object</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Game.rc" />

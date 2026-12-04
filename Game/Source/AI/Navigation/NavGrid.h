@@ -36,6 +36,11 @@ namespace app
 			float stepHeight;
 			/** 床の高さ */
 			float floorHeight;
+			/**
+			 * 床がある所だけ通れるようにするか(2 階など、吹き抜けや外がある階で true にする)
+			 * false なら、置物が無い所は全部通れる(1 階は地面があるので false でよい)
+			 */
+			bool isFloorRequired;
 
 
 			NavGridSetting()
@@ -44,6 +49,7 @@ namespace app
 				, agentHeight(150.0f)
 				, stepHeight(20.0f)
 				, floorHeight(0.0f)
+				, isFloorRequired(false)
 			{}
 		};
 
@@ -98,6 +104,18 @@ namespace app
 			 * @return 地図の範囲内なら true、範囲外なら false
 			 */
 			bool WorldToCell(const Vector3& pos, int& outX, int& outZ) const;
+			/**
+			 * @brief 座標のマスが通れないか
+			 * @param pos 座標(Y は見ない)
+			 * @return 通れないなら true(範囲外なら通れないとして true)
+			 */
+			bool IsBlockedAt(const Vector3& pos) const
+			{
+				int x = 0;
+				int z = 0;
+				if (!WorldToCell(pos, x, z)) return true;
+				return IsBlocked(x, z);
+			}
 			/**
 			 * @brief マスの中心の座標を求める
 			 * @param x 横のマス番号
