@@ -244,6 +244,32 @@ namespace app
 		}
 
 
+		bool EnemyBase::StolenTarget(Vector3& outPosition)
+		{
+			// 目的地モードが無い(Start の前)なら、まだ盗んでいない
+			if (!m_destinationMode) return false;
+
+			return m_destinationMode->StolenTarget(outPosition);
+		}
+
+
+		void EnemyBase::RemoveTarget(const Vector3& position)
+		{
+			// 預かっている一覧からも消す(Start の前に呼ばれた時のため)
+			for (auto it = m_targetList.begin(); it != m_targetList.end(); ++it)
+			{
+				// 位置はコピーなので、ほぼ同じ値なら同じ美術品
+				if ((*it - position).LengthSq() < 1.0f)
+				{
+					m_targetList.erase(it);
+					break;
+				}
+			}
+			// 目的地モードの一覧からも外す(向かっていた絵なら、選び直す)
+			if (m_destinationMode) m_destinationMode->RemoveTarget(position);
+		}
+
+
 		void EnemyBase::SetHidePointList(const std::vector<stage::HidePoint>& hidePointList)
 		{
 			// 警戒モードが出来るまで保持

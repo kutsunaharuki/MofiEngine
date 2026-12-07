@@ -28,6 +28,7 @@ namespace app
 	{
 		/** 前方宣言 */
 		class EnemyBase;
+		class StageObject;
 
 
 		/**
@@ -69,7 +70,13 @@ namespace app
 			 * @return 見つかった美術品の数(全部の階)
 			 * @details エディタで置物を動かした後にも呼ぶ
 			 */
-			int CollectArtTargets(const stage::Stage& stage);
+			int CollectArtTargets(stage::Stage& stage);
+			/**
+			 * @brief 盗まれた絵の数を取得
+			 * @return 盗まれた絵の数
+			 * @details あとで GameManager の「盗まれた数で失敗」に使う
+			 */
+			int GetStolenCount() const { return m_stolenCount; }
 			/**
 			 * @brief 美術品の位置を1つ足す(デバッグ用)
 			 * @param position 美術品の位置(高さで階を決める)
@@ -160,6 +167,10 @@ namespace app
 				Vector3 position;
 				/** 階の番号 */
 				int floor;
+				/** 置物(盗まれた時に消す。デバッグで足した物は nullptr) */
+				StageObject* object;
+				/** 盗まれたか(盗まれた絵は、悪党に渡さない) */
+				bool isStolen;
 			};
 
 			/** 登録された敵 */
@@ -188,6 +199,12 @@ namespace app
 			 * @brief 登録された敵全員に、今いる階の美術品の一覧を渡す
 			 */
 			void ApplyAllTargetList();
+			/**
+			 * @brief 絵が盗まれた時の処理(置物を消して他の悪党の一覧から外す)
+			 * @param position 盗まれた絵の位置
+			 * @param thief 盗んだ悪党(この悪党の一覧は自分で外すので触らない)
+			 */
+			void OnStolen(const Vector3& position, const EnemyBase* thief);
 
 
 		private:
@@ -199,6 +216,8 @@ namespace app
 			std::vector<ArtTarget> m_targetList;
 			/** 隠れ場所の一覧(全部の階) */
 			std::vector<stage::HidePoint> m_hidePointList;
+			/** 盗まれた絵の数 */
+			int m_stolenCount;
 		};
 	}
 }

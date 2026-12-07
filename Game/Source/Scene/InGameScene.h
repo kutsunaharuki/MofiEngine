@@ -216,9 +216,17 @@ namespace app
 		 */
 		bool UpdateVisitorLoading();
 		/**
-		 * @brief 一般客の更新(全部の階)
+		 * @brief 一般客の更新(主人公がいる階の分だけ)
 		 */
 		void UpdateVisitors();
+		/**
+		 * @brief その階の一般客を、動かす・描くか
+		 * @param visitorManager 一般客(階ごと)
+		 * @return 動かす・描くなら true
+		 * @details 主人公がいる階の一般客だけ動かす・描く(ほかの階の人は止めて描かない。一般客が多いので軽くするため)
+		 *          主人公が階段・踊り場・吹き抜けにいる時は、ほかの階も見えるので、全部の階を動かす・描く
+		 */
+		bool IsVisitorFloorActive(const actor::VisitorManager& visitorManager) const;
 		/**
 		 * @brief 主人公を見つけた悪党を探す(見つけていたら「！」を出す)
 		 * @details 悪党の更新の後に呼ぶ

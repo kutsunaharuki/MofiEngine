@@ -83,6 +83,9 @@ namespace app
 			int visibleCount = 0;
 			for (const auto& object : objectList)
 			{
+				// 盗まれたものは描かない
+				if (object->IsStolen()) continue;
+
 				// 映る範囲外なら追加しない(G-Buffer にもファインダーにも描かれない)
 				if (!frustum.IsInside(object->GetBoundingCenter(), object->GetBoundingRadius())) continue;
 
@@ -96,6 +99,8 @@ namespace app
 			{
 				for (const auto& object : objectList)
 				{
+					// 盗まれたものは描かない(エディタの画面でも消す)
+					if (object->IsStolen()) continue;
 					object->GetInstancedRender()->AddSubViewInstance(object->GetWorldMatrix());
 				}
 			}

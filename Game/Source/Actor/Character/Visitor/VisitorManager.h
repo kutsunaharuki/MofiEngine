@@ -72,14 +72,26 @@ namespace app
 			 * @brief 描画処理(映っている人だけ)
 			 * @param rc レンダーコンテキスト
 			 * @param viewerPosition 見ている人(主人公)の足の位置(どの階を描くかを決める)
+			 * @return 描いた人数
 			 * @details ちがう階の人と、カメラに映る範囲の外の人は描かない
 			 */
-			void Render(RenderContext& rc, const Vector3& viewerPosition);
+			int Render(RenderContext& rc, const Vector3& viewerPosition);
 			/**
 			 * @brief ステージの構造を設定(階で分けて描くのに使う)
 			 * @param layout ステージの構造(シーンのものを借りる。nullptr なら階で分けない)
 			 */
 			void SetLayout(const stage::StageLayout* layout) { m_layout = layout; }
+			/**
+			 * @brief この一般客がいる階を設定
+			 * @param floorIndex 階の番号(1F が 0)
+			 * @details シーンが、主人公のいる階の一般客だけを動かす・描くのに使う
+			 */
+			void SetFloorIndex(const int floorIndex) { m_floorIndex = floorIndex; }
+			/**
+			 * @brief この一般客がいる階を取得
+			 * @return 階の番号(1F が 0)
+			 */
+			int GetFloorIndex() const { return m_floorIndex; }
 
 
 		public:
@@ -224,6 +236,8 @@ namespace app
 			const ai::NavGrid* m_navGrid;
 			/** ステージの構造(シーンのものを借りる) */
 			const stage::StageLayout* m_layout;
+			/** この一般客がいる階(1F が 0) */
+			int m_floorIndex;
 			/** 見に行く美術品の位置の一覧 */
 			std::vector<Vector3> m_targetList;
 			/** もう出した場所(組どうしが重ならないように) */

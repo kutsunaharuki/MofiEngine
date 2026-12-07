@@ -52,6 +52,7 @@ namespace app
 		StageObject::StageObject()
 			: m_rotationDeg(Vector3::Zero)
 			, m_isCollision(false)
+			, m_isStolen(false)
 			, m_triangleCount(0)
 			, m_boundingCenter(Vector3::Zero)
 			, m_physicsObject(nullptr)

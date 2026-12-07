@@ -425,6 +425,8 @@ namespace app
 				auto visitorManager = std::make_unique<actor::VisitorManager>();
 				// 階で分けて描くのに使う(吹き抜け・階段からは、ほかの階も描く)
 				visitorManager->SetLayout(m_stageLayout.get());
+				// 主人公のいる階の一般客だけ動かす・描くのに使う
+				visitorManager->SetFloorIndex(setting.floorIndex);
 
 				jobList.push_back({
 					visitorManager.get(),
@@ -494,8 +496,23 @@ namespace app
 	{
 		for (auto& visitorManager : m_visitorManagerList)
 		{
+			// ほかの階の人は止める(その場で止まり、戻ってきたら続きから動く)
+			if (!IsVisitorFloorActive(*visitorManager)) continue;
 			visitorManager->Update();
 		}
+	}
+
+
+	bool InGameScene::IsVisitorFloorActive(const actor::VisitorManager& visitorManager) const
+	{
+		// 主人公か階の情報が無ければ、分けない(全部動かす)
+		if (m_boy == nullptr || m_stageLayout == nullptr || m_stageLayout->GetFloorCount() == 0) return true;
+
+		const Vector3& boyPosition = m_boy->GetTransform().GetWorldPosition();
+		// 階段・踊り場・吹き抜けからは、上と下の階が見えるので、全部の階を動かす
+		if (m_stageLayout->IsSeeThrough(boyPosition)) return true;
+
+		return visitorManager.GetFloorIndex() == m_stageLayout->FindFloorIndex(boyPosition.y);
 	}
 
 
@@ -773,10 +790,15 @@ namespace app
 		{
 			K2_PROFILE_CPU("Visitor Render (register)");
 			const Vector3& viewerPosition = m_boy->GetTransform().GetWorldPosition();
+			int drawCount = 0;
 			for (auto& visitorManager : m_visitorManagerList)
 			{
-				visitorManager->Render(rc, viewerPosition);
+				// 止めている階の人は描かない
+				if (!IsVisitorFloorActive(*visitorManager)) continue;
+				drawCount += visitorManager->Render(rc, viewerPosition);
 			}
+			// Profiler に、全部の階で描いた人数を出す
+			K2_PROFILE_COUNTER("Visitors drawn", drawCount);
 		}
 	}
 	

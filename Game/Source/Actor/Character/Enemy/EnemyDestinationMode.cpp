@@ -27,6 +27,8 @@ namespace app
 			constexpr float FACE_DONE_DEG = 10.0f;
 			/** 向きが決まらないくらい短い長さ(の 2 乗) */
 			constexpr float MIN_LENGTH_SQ = 0.0001f;
+			/** 同じ美術品とみなす距離(の 2 乗)。位置はコピーなので、ほぼ同じ値になる */
+			constexpr float SAME_TARGET_DISTANCE_SQ = 1.0f;
 		}
 
 
@@ -38,6 +40,9 @@ namespace app
 			, m_detourTimer(0.0f)
 			, m_detourCount(0)
 			, m_wasAlert(false)
+			, m_isHolding(false)
+			, m_hasStolenNotice(false)
+			, m_stolenPosition(Vector3::Zero)
 			, m_random(std::random_device{}())
 		{}
 
@@ -147,6 +152,16 @@ namespace app
 				if (m_phaseTimer >= m_setting.stealGrabTime)
 				{
 					m_stateMachine->SetAnimationSpeed(0.0f);
+
+					// ここで壁から絵がなくなる(EnemyController が知らせを受け取って、置物を消す)
+					// ※ 段階 2 では、ここから絵を両手へ動かす
+					if (m_targetIndex != NO_TARGET)
+					{
+						m_isHolding = true;
+						m_hasStolenNotice = true;
+						m_stolenPosition = m_targetList[m_targetIndex];
+					}
+
 					ChangePhase(Phase::StealTurn);
 				}
 				break;
@@ -172,6 +187,9 @@ namespace app
 				if (m_phaseTimer >= m_setting.stealShowTime)
 				{
 					m_stateMachine->SetStealing(false);
+
+					// 盗んだ絵はもうないので一覧から消す
+					EraseCurrentTarget();
 					ChooseNextTarget();
 					StartMoveToTarget();
 				}
@@ -185,6 +203,8 @@ namespace app
 		{
 			m_targetList = targetList;
 			m_targetIndex = NO_TARGET;
+			// 一覧を入れ直すので、持っている絵も無かったことにする
+			m_isHolding = false;
 
 			// 今の動きをやめて、最初からやり直す(次の Update で美術品を選び直す)
 			m_stateMachine->StopPathFollow();
@@ -206,6 +226,57 @@ namespace app
 			case Phase::StealShow:    return "StealShow";
 			}
 			return "Unknown";
+		}
+
+
+		bool EnemyDestinationMode::StolenTarget(Vector3& outPosition)
+		{
+			if (!m_hasStolenNotice) return false;
+
+			// 1 回渡したら消す(同じ絵を 2 回消さないように)
+			outPosition = m_stolenPosition;
+			m_hasStolenNotice = false;
+			return true;
+		}
+
+
+		void EnemyDestinationMode::RemoveTarget(const Vector3& position)
+		{
+			// 同じ位置の美術品を探す
+			int removeIndex = NO_TARGET;
+
+			for (int i = 0; i < static_cast<int>(m_targetList.size()); ++i)
+			{
+				if ((m_targetList[i] - position).LengthSq() <= SAME_TARGET_DISTANCE_SQ)
+				{
+					removeIndex = i;
+					break;
+				}
+			}
+
+			if (removeIndex == NO_TARGET) return;
+
+			const bool isCurrent = (removeIndex == m_targetIndex);
+			m_targetList.erase(m_targetList.begin() + removeIndex);
+
+			// 今のより前の番号が消えたら今の番号を1つ詰める
+			if (!isCurrent)
+			{
+				if (m_targetIndex != NO_TARGET && removeIndex <= m_targetIndex) --m_targetIndex;
+				return;
+			}
+
+			// 向かっていた絵を先に盗まれた → 選び直す
+			// ※ 盗んでいる途中だった時のために、盗むのもやめる(アニメーションの速さも戻る)
+			m_targetIndex = NO_TARGET;
+			m_stateMachine->SetStealing(false);
+
+			// 警戒中は警戒モードに任せる(解けた時に ResumeAfterAlert が NoTarget から選び直す)
+			if (m_stateMachine->IsAlert()) return;
+
+			// 今の道をやめて、次の Update で選び直す
+			m_stateMachine->StopPathFollow();
+			ChangePhase(Phase::NoTarget);
 		}
 
 
@@ -267,6 +338,9 @@ namespace app
 		{
 			// 警戒で盗むのをやめているので、念のため戻しておく
 			m_stateMachine->SetStealing(false);
+
+			// 絵を持ったまま警戒した時は、盗み終わったことにする(壁にはもう無いので、盗み直さない)
+			if (m_isHolding) EraseCurrentTarget();
 
 			// 美術品が決まっていなければ、選ぶところから
 			if (m_targetIndex == NO_TARGET)
@@ -349,6 +423,18 @@ namespace app
 			if (forward.LengthSq() < MIN_LENGTH_SQ) return false;
 			forward.Normalize();
 			return forward.Dot(direction) >= std::cos(Math::DegToRad(FACE_DONE_DEG));
+		}
+
+
+		void EnemyDestinationMode::EraseCurrentTarget()
+		{
+			// もう持っていない
+			m_isHolding = false;
+			if (m_targetIndex == NO_TARGET) return;
+
+			// 一覧から消して、番号を「決まっていない」に戻す(次は ChooseNextTarget で選ぶ)
+			m_targetList.erase(m_targetList.begin() + m_targetIndex);
+			m_targetIndex = NO_TARGET;
 		}
 	}
 }

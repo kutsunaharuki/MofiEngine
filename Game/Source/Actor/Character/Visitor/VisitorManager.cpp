@@ -83,6 +83,7 @@ namespace app
 			: m_pathfinder(nullptr)
 			, m_navGrid(nullptr)
 			, m_layout(nullptr)
+			, m_floorIndex(0)
 			, m_spawnMinDistance(SPAWN_MIN_DISTANCE)
 			, m_spawnSearchCell(SPAWN_SEARCH_CELL)
 			, m_fallbackPosition(FALLBACK_POSITION)
@@ -164,7 +165,7 @@ namespace app
 		}
 
 
-		void VisitorManager::Render(RenderContext& rc, const Vector3& viewerPosition)
+		int VisitorManager::Render(RenderContext& rc, const Vector3& viewerPosition)
 		{
 			// 描くかどうかを決めるものを、このフレームの分だけ 1 回作る
 			VisitorCulling culling;
@@ -188,8 +189,8 @@ namespace app
 				drawCount += group->Render(rc, culling);
 			}
 
-			// Profiler に描いた人数を出す
-			K2_PROFILE_COUNTER("Visitors drawn", drawCount);
+			// Profiler の「Visitors drawn」は、シーンが全部の階の分を足して出す
+			return drawCount;
 		}
 
 

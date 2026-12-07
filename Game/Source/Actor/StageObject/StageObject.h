@@ -129,7 +129,16 @@ namespace app
 			 * @return 付けるなら true
 			 */
 			bool IsCollision() const { return m_isCollision; }
-
+			/**
+			 * @brief 盗まれたかを設定
+			 * @param isStolen 盗まれたら true(描かなくなる。当たり判定は残す)
+			 */
+			void SetIsStolen(const bool isStolen) { m_isStolen = isStolen; }
+			/**
+			 * @brief 盗まれたかを取得
+			 * @return 盗まれたら true
+			 */
+			bool IsStolen() const { return m_isStolen; }
 			/**
 			 * @brief モデルのポリゴン(三角形)の数を取得
 			 * @return 三角形の数
@@ -242,6 +251,8 @@ namespace app
 			std::unique_ptr<PhysicsStaticObject> m_physicsObject;
 			/** コリジョンを付けるか */
 			bool m_isCollision;
+			/** 盗まれたか(盗まれた絵は描かない。JSON には書かない) */
+			bool m_isStolen;
 			/** モデルのポリゴン(三角形)の数 */
 			int m_triangleCount;
 

@@ -45,6 +45,7 @@ namespace app
 
 		EnemyController::EnemyController()
 			: m_layout(nullptr)
+			, m_stolenCount(0)
 		{}
 
 
@@ -63,6 +64,15 @@ namespace app
 					ApplyTargetList(entry);
 				}
 			}
+
+			// 盗んだ悪党がいたらその絵を壁から消す
+			// ※ 悪党の Update より先に呼ぶので、知らせを受け取るのは盗んだ次のフレーム
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				Vector3 stolenPosition;
+				if (!entry.enemy->StolenTarget(stolenPosition)) continue;
+				OnStolen(stolenPosition, entry.enemy);
+			}
 		}
 
 
@@ -75,20 +85,24 @@ namespace app
 		}
 
 
-		int EnemyController::CollectArtTargets(const stage::Stage& stage)
+		int EnemyController::CollectArtTargets(stage::Stage& stage)
 		{
 			m_targetList.clear();
 
 			for (int i = 0; i < stage.GetObjectCount(); ++i)
 			{
-				const StageObject* object = stage.GetStageObject(i);
+				// 置物に印をつけるために const は外す
+				StageObject* object = stage.GetStageObject(i);
 				if (object == nullptr || !IsArt(object->GetName())) continue;
+				
+				// もう盗まれた絵は行き先にしない(エディタで作り直した時の為に)
+				if (object->IsStolen()) continue;
 
 				// 行き先は囲む球の中心(モデルの原点が端にある物もあるため)
 				// ※ 壁に掛かった絵は通れないマスにあるが、Pathfinder が一番近い通れるマスに置き換える
 				// 階は箱の下の端で決める(中心だと、背の高い絵が上の階に入ってしまう)
 				const int floor = ToFloorIndex(object->GetWorldAABBMin().y);
-				m_targetList.push_back({ object->GetBoundingCenter(), floor });
+				m_targetList.push_back({ object->GetBoundingCenter(), floor, object, false });
 			}
 
 			ApplyAllTargetList();
@@ -108,7 +122,8 @@ namespace app
 
 		void EnemyController::AddTarget(const Vector3& position)
 		{
-			m_targetList.push_back({ position, ToFloorIndex(position.y) });
+			// デバッグで足した物は置物が無いので nullptr
+			m_targetList.push_back({ position, ToFloorIndex(position.y), nullptr, false  });
 			ApplyAllTargetList();
 		}
 
@@ -126,6 +141,9 @@ namespace app
 			for (const ArtTarget& target : m_targetList)
 			{
 				if (target.floor != floor) continue;
+				// 盗まれた絵は渡さない
+				if (target.isStolen) continue;
+
 				floorTargetList.push_back(target.position);
 			}
 			return floorTargetList;
@@ -230,6 +248,44 @@ namespace app
 			for (EnemyEntry& entry : m_enemyList)
 			{
 				ApplyTargetList(entry);
+			}
+		}
+
+
+		void EnemyController::OnStolen(const Vector3& position, const EnemyBase* thief)
+		{
+			// 一番近いまだ盗まれていない美術品を探す
+			// ※ 悪党に渡した位置はコピーなので、ほぼ同じ値になる。距離の 2 乗が 1 以内なら同じ絵
+			ArtTarget* stolenTarget = nullptr;
+			float nearestDistanceSq = 1.0f;
+			
+			for (ArtTarget& target : m_targetList)
+			{
+				if (target.isStolen) continue;
+
+				const float distanceSq = (target.position - position).LengthSq();
+				if (distanceSq <= nearestDistanceSq)
+				{
+					nearestDistanceSq = distanceSq;
+					stolenTarget = &target;
+				}
+			}
+			// 見つからない(もう盗まれた・一覧を作り直した)なら何もしない
+			if (stolenTarget == nullptr) return;
+
+			// 置物を消す(描かなくなる)
+			stolenTarget->isStolen = true;
+
+			// デバッグで足した物は置物が無いので、印だけ付ける
+			if (stolenTarget->object != nullptr) stolenTarget->object->SetIsStolen(true);
+			// 盗まれた数を数える(あとで「盗まれた数で失敗」に使う)
+			++m_stolenCount;
+
+			// 他の悪党の一覧から外す(盗んだ本人は、見せ終わった時に自分で外す)
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy == thief) continue;
+				entry.enemy->RemoveTarget(stolenTarget->position);
 			}
 		}
 	}

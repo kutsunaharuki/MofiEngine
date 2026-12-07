@@ -127,6 +127,19 @@ namespace app
 			 */
 			void SetTargetList(const std::vector<Vector3>& targetList);
 			/**
+			 * @brief 盗んだ絵の位置を受け取る
+			 * @param outPosition 盗んだ絵の位置
+			 * @return 盗んだばかりなら true
+			 * @details 1 回受け取ると消える。EnemyController が毎フレーム聞く
+			 */
+			bool StolenTarget(Vector3& outPosition);
+			/**
+			 * @brief 美術品を1つ一覧から外す(ほかの悪党が盗んだ時)
+			 * @param position 外す美術品の位置
+			 */
+			void RemoveTarget(const Vector3& position);
+
+			/**
 			 * @brief 隠れ場所の一覧を設定
 			 * @param hidePointList 隠れ場所の一覧
 			 * @details 警戒モードができるまで預かっておく。警戒モードができたらすぐ渡す

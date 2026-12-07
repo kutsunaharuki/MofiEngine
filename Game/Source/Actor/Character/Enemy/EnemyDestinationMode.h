@@ -115,6 +115,19 @@ namespace app
 			 * @return 美術品の番号(決まっていなければ -1)
 			 */
 			int GetTargetIndex() const { return m_targetIndex; }
+			/**
+			 * @brief 盗んだ絵の位置を受け取る(1回受け取ると消える)
+			 * @param outPosition 盗んだ絵の位置
+			 * @return 盗んだばかりなら true
+			 * @details つかみ終わった時に 1 回だけ true になる。EnemyController が毎フレーム聞く
+			 */
+			bool StolenTarget(Vector3& outPosition);
+			/**
+			 * @brief 美術品を1つ一覧から外す(他の悪党が盗んだ時)
+			 * @param position 外す美術品の位置
+			 * @details 今向かっていた美術品なら選び直す。それ以外なら今の動きはそのまま。
+			 */
+			void RemoveTarget(const Vector3& position);
 
 
 		private:
@@ -170,6 +183,10 @@ namespace app
 			 * @return その方を向き終わっていれば true
 			 */
 			bool FaceTarget(const bool isAway);
+			/**
+			 * @brief 今の美術品を一覧から消す(自分が盗み終わった時)
+			 */
+			void EraseCurrentTarget();
 
 
 		private:
@@ -192,6 +209,12 @@ namespace app
 			int m_detourCount;
 			/** 前のフレームまで警戒中だったか(警戒が解けた瞬間を知るため) */
 			bool m_wasAlert;
+			/** 盗んだ絵を持っているか(つかんでから、見せ終わるまで) */
+			bool m_isHolding;
+			/** 盗んだ知らせがまだ受け取られていないか */
+			bool m_hasStolenNotice;
+			/** 盗んだ絵の位置 */
+			Vector3 m_stolenPosition;
 
 			/** 乱数(美術品の選び方と、寄り道) */
 			std::mt19937 m_random;
