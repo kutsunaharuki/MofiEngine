@@ -140,6 +140,25 @@ namespace app
 			 */
 			bool IsStolen() const { return m_isStolen; }
 			/**
+			 * @brief 持たれている時の行列を設定(悪党が両手で持っている時)
+			 * @param heldMatrix 持たれている時の行列
+			 */
+			void SetHeldMatrix(const Matrix& heldMatrix) { m_heldMatrix = heldMatrix; m_isHeld = true; }
+			/**
+			 * @brief 持たれているのをやめる(盗まれた印は残るので描かれなくなる)
+			 */
+			void ClearHeld() { m_isHeld = false; }
+			/**
+			 * @brief 持たれているかの取得
+			 * @return 持たれているなら true
+			 */
+			bool IsHeld() const { return m_isHeld; }
+			/**
+			 * @brief 描く行列を取得(持たれている時は手の所で祖霊画は置いたところ)
+			 * @return 描く行列
+			 */
+			const Matrix& GetDrawMatrix() const { return m_isHeld ? m_heldMatrix : m_worldMatrix; }
+			/**
 			 * @brief モデルのポリゴン(三角形)の数を取得
 			 * @return 三角形の数
 			 * @details 読み込んだ時に1回だけ数えて覚えておく
@@ -231,6 +250,8 @@ namespace app
 			Vector3 m_worldAABBMax;
 			/** ワールド行列(Z-upの補正込み。StageRenderer がインスタンスの行列として使う) */
 			Matrix m_worldMatrix;
+			/** 持たれている時に描く行列 */
+			Matrix m_heldMatrix;
 			/**
 			 * 入っているグループの描画(持ち主は StageRenderer)
 			 * ※ Model ではなくこちらを持つ。グループが大きく作り直されると Model は新しくなるが、これのアドレスは変わらないため
@@ -253,6 +274,8 @@ namespace app
 			bool m_isCollision;
 			/** 盗まれたか(盗まれた絵は描かない。JSON には書かない) */
 			bool m_isStolen;
+			/** 持たれているか */
+			bool m_isHeld;
 			/** モデルのポリゴン(三角形)の数 */
 			int m_triangleCount;
 

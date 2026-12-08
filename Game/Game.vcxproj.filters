@@ -127,6 +127,9 @@
     <Filter Include="Source\Actor\Character\Guard\Object">
       <UniqueIdentifier>{114e700a-13ce-4784-b83b-896176dd86f4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Actor\Character\IK">
+      <UniqueIdentifier>{6f1d2c8a-4b7e-4e39-9a51-2d8c7e0b3f14}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp" />
@@ -287,6 +290,9 @@
     </ClCompile>
     <ClCompile Include="Source\Actor\Character\Enemy\EnemyState.cpp">
       <Filter>Source\Actor\Character\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Actor\Character\IK\TwoBoneIK.cpp">
+      <Filter>Source\Actor\Character\IK</Filter>
     </ClCompile>
     <ClCompile Include="Source\AI\Navigation\NavGrid.cpp">
       <Filter>Source\AI\Navigation</Filter>
@@ -556,6 +562,9 @@
     </ClInclude>
     <ClInclude Include="Source\Actor\Character\Enemy\Object\EnemyParameter.h">
       <Filter>Source\Actor\Character\Enemy\Object</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Actor\Character\IK\TwoBoneIK.h">
+      <Filter>Source\Actor\Character\IK</Filter>
     </ClInclude>
     <ClInclude Include="Source\Stage\HidePoint.h">
       <Filter>Source\Stage</Filter>

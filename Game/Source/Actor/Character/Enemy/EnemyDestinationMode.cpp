@@ -7,6 +7,7 @@
 #include "EnemyStateMachine.h"
 #include "Source/AI/Navigation/NavGrid.h"
 #include "Source/AI/Navigation/PathFollower.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -29,6 +30,12 @@ namespace app
 			constexpr float MIN_LENGTH_SQ = 0.0001f;
 			/** 同じ美術品とみなす距離(の 2 乗)。位置はコピーなので、ほぼ同じ値になる */
 			constexpr float SAME_TARGET_DISTANCE_SQ = 1.0f;
+			/** 立つ所に着いたとみなす距離 */
+			constexpr float STAND_ARRIVE_DISTANCE = 15.0f;
+			/** 立つ所を探す時、立つ距離よりこれだけのマス数先まで調べる(壁が厚い時のため) */
+			constexpr int STAND_SEARCH_EXTRA_CELL = 4;
+			/** 向きの近さが同じとみなす差 */
+			constexpr float SAME_DISTANCE_EPSILON = 0.01f;
 		}
 
 
@@ -43,6 +50,8 @@ namespace app
 			, m_isHolding(false)
 			, m_hasStolenNotice(false)
 			, m_stolenPosition(Vector3::Zero)
+			, m_standPosition(Vector3::Zero)
+			, m_frontDirection(Vector3::Zero)
 			, m_random(std::random_device{}())
 		{}
 
@@ -85,12 +94,11 @@ namespace app
 			// 美術品へ向かっている
 			case Phase::MoveToTarget:
 			{
-				// 着いたら盗み始める
+				// 着いたら、立つ所へまっすぐ歩いて合わせる(道順はマスの真ん中で終わるので、少しずれる)
 				if (m_stateMachine->IsArrived())
 				{
 					m_stateMachine->StopPathFollow();
-					m_stateMachine->SetStealing(true);
-					ChangePhase(Phase::Steal);
+					ChangePhase(Phase::StealApproach);
 					break;
 				}
 
@@ -143,6 +151,39 @@ namespace app
 				break;
 			}
 
+			// 盗む前に、美術品の正面の立つ所へまっすぐ歩いている(歩くステートになる)
+			case Phase::StealApproach:
+			{
+				// 美術品が無くなっていたら(念のため)、選ぶところから
+				if (m_targetIndex == NO_TARGET)
+				{
+					m_stateMachine->StopPathFollow();
+					ChangePhase(Phase::NoTarget);
+					break;
+				}
+
+				// 体 → 立つ所(横だけ見る)
+				const Vector3& position = m_stateMachine->GetTransform().GetWorldPosition();
+				Vector3 toStand = m_standPosition - position;
+				toStand.y = 0.0f;
+
+				// 立つ所に着いたら(または上限の時間が来たら)、止まって盗み始める
+				// ※ 壁などでそれ以上動けない時は、上限の時間で盗み始める
+				if (toStand.LengthSq() <= STAND_ARRIVE_DISTANCE * STAND_ARRIVE_DISTANCE || m_phaseTimer >= m_setting.stealApproachTime)
+				{
+					m_stateMachine->StopPathFollow();
+					m_stateMachine->SetStealing(true);
+					ChangePhase(Phase::Steal);
+					break;
+				}
+
+				// 道順は使わずに、立つ所へまっすぐ歩く
+				// ※ 道順が無い時は、UpdatePathFollow が向きと量を上書きしないので、ここで入れた値で歩く
+				m_stateMachine->SetMoveDirection(toStand);
+				m_stateMachine->SetMoveAmount(1.0f);
+				break;
+			}
+
 			// 美術品を盗んでいる(盗むステートになる): 美術品の方を向いて、手を伸ばしてつかむ
 			case Phase::Steal:
 			{
@@ -159,7 +200,7 @@ namespace app
 					{
 						m_isHolding = true;
 						m_hasStolenNotice = true;
-						m_stolenPosition = m_targetList[m_targetIndex];
+						m_stolenPosition = m_targetList[m_targetIndex].position;
 					}
 
 					ChangePhase(Phase::StealTurn);
@@ -199,7 +240,7 @@ namespace app
 		}
 
 
-		void EnemyDestinationMode::SetTargetList(const std::vector<Vector3>& targetList)
+		void EnemyDestinationMode::SetTargetList(const std::vector<StealTarget>& targetList)
 		{
 			m_targetList = targetList;
 			m_targetIndex = NO_TARGET;
@@ -221,6 +262,7 @@ namespace app
 			case Phase::MoveToTarget: return "MoveToTarget";
 			case Phase::Detour:       return "Detour";
 			case Phase::LookAround:   return "LookAround";
+			case Phase::StealApproach: return "StealApproach";
 			case Phase::Steal:        return "Steal";
 			case Phase::StealTurn:    return "StealTurn";
 			case Phase::StealShow:    return "StealShow";
@@ -247,7 +289,7 @@ namespace app
 
 			for (int i = 0; i < static_cast<int>(m_targetList.size()); ++i)
 			{
-				if ((m_targetList[i] - position).LengthSq() <= SAME_TARGET_DISTANCE_SQ)
+				if ((m_targetList[i].position - position).LengthSq() <= SAME_TARGET_DISTANCE_SQ)
 				{
 					removeIndex = i;
 					break;
@@ -328,8 +370,10 @@ namespace app
 			wander.frequency = m_setting.wanderFrequency;
 			m_stateMachine->SetWanderSetting(wander);
 
+			// 美術品そのものではなく、正面の少し離れた所へ向かう(近すぎると、体で絵が隠れて撮れない)
 			// 道が見つからなくても MoveToTarget にする(Update で少し待ってから次を試す)
-			m_stateMachine->MoveTo(m_targetList[m_targetIndex]);
+			m_standPosition = FindStandPosition(m_frontDirection);
+			m_stateMachine->MoveTo(m_standPosition);
 			ChangePhase(Phase::MoveToTarget);
 		}
 
@@ -408,7 +452,7 @@ namespace app
 
 			// 自分 → 美術品(水平)。振り向く時は、その反対(部屋の方)
 			const Vector3& position = m_stateMachine->GetTransform().GetWorldPosition();
-			Vector3 direction = m_targetList[m_targetIndex] - position;
+			Vector3 direction = m_targetList[m_targetIndex].position - position;
 			direction.y = 0.0f;
 			if (direction.LengthSq() < MIN_LENGTH_SQ) return true;
 			direction.Normalize();
@@ -435,6 +479,65 @@ namespace app
 			// 一覧から消して、番号を「決まっていない」に戻す(次は ChooseNextTarget で選ぶ)
 			m_targetList.erase(m_targetList.begin() + m_targetIndex);
 			m_targetIndex = NO_TARGET;
+		}
+
+
+		Vector3 EnemyDestinationMode::FindStandPosition(Vector3& outFront) const
+		{
+			// 分からない時は 0(手の向きは、体から見た向きで決める)
+			outFront = Vector3::Zero;
+			const Vector3& position = m_stateMachine->GetTransform().GetWorldPosition();
+			if (m_targetIndex == NO_TARGET) return position;
+
+			const Vector3& art = m_targetList[m_targetIndex].position;
+			const ai::NavGrid* navGrid = m_stateMachine->GetNavGrid();
+			if (navGrid == nullptr || !navGrid->IsBuilt()) return art;
+
+			// 東西南北(美術館の壁はどれもこの向き)
+			const Vector3 directionList[] = { Vector3::AxisX, Vector3::AxisX * -1.0f, Vector3::AxisZ, Vector3::AxisZ * -1.0f };
+			// 半マスずつ調べる
+			const float step = navGrid->GetCellSize() * 0.5f;
+			const float maxDistance = m_setting.stealStandDistance + navGrid->GetCellSize() * STAND_SEARCH_EXTRA_CELL;
+
+			bool isFound = false;
+			Vector3 bestStand = art;
+			float bestFreeDistance = 0.0f;
+			float bestToSelfSq = 0.0f;
+			for (const Vector3& direction : directionList)
+			{
+				// この向きで、一番近い通れる所までの距離
+				float freeDistance = -1.0f;
+				for (float distance = step; distance <= maxDistance; distance += step)
+				{
+					if (!navGrid->IsBlockedAt(art + direction * distance))
+					{
+						freeDistance = distance;
+						break;
+					}
+				}
+				// この向きは壁の中・地図の外
+				if (freeDistance < 0.0f) continue;
+
+				// 立つ所: 決めた距離だけ離れた所。そこが通れなければ、一番近い通れる所
+				const float standDistance = (std::max)(freeDistance, m_setting.stealStandDistance);
+				Vector3 stand = art + direction * standDistance;
+				if (navGrid->IsBlockedAt(stand)) stand = art + direction * freeDistance;
+				stand.y = position.y;
+
+				// 一番近くで通れる向きが正面。同じ近さなら(真ん中に置かれた彫刻など)、自分に近い方
+				const float toSelfSq = (stand - position).LengthSq();
+				const bool isNearer = freeDistance < bestFreeDistance - SAME_DISTANCE_EPSILON;
+				const bool isSame = std::fabs(freeDistance - bestFreeDistance) <= SAME_DISTANCE_EPSILON;
+				if (!isFound || isNearer || (isSame && toSelfSq < bestToSelfSq))
+				{
+					isFound = true;
+					bestStand = stand;
+					outFront = direction;
+					bestFreeDistance = freeDistance;
+					bestToSelfSq = toSelfSq;
+				}
+			}
+			return bestStand;
 		}
 	}
 }

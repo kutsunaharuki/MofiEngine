@@ -83,13 +83,13 @@ namespace app
 			int visibleCount = 0;
 			for (const auto& object : objectList)
 			{
-				// 盗まれたものは描かない
-				if (object->IsStolen()) continue;
+				// 盗まれたものは描かない(悪党がもっている間だけ手の所に描く)
+				if (object->IsStolen() && !object->IsHeld()) continue;
 
 				// 映る範囲外なら追加しない(G-Buffer にもファインダーにも描かれない)
-				if (!frustum.IsInside(object->GetBoundingCenter(), object->GetBoundingRadius())) continue;
+				if (!object->IsHeld() && !frustum.IsInside(object->GetBoundingCenter(), object->GetBoundingRadius())) continue;
 
-				object->GetInstancedRender()->AddInstance(object->GetWorldMatrix());
+				object->GetInstancedRender()->AddInstance(object->GetDrawMatrix());
 				visibleCount++;
 			}
 
@@ -100,8 +100,8 @@ namespace app
 				for (const auto& object : objectList)
 				{
 					// 盗まれたものは描かない(エディタの画面でも消す)
-					if (object->IsStolen()) continue;
-					object->GetInstancedRender()->AddSubViewInstance(object->GetWorldMatrix());
+					if (object->IsStolen() && !object->IsHeld()) continue;
+					object->GetInstancedRender()->AddSubViewInstance(object->GetDrawMatrix());
 				}
 			}
 

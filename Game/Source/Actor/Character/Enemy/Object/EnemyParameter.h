@@ -40,10 +40,40 @@ namespace app
 			std::string headBone;
 			/** 頭のボーンの中で「顔の前」の向き */
 			Vector3 headForwardLocal;
-			/** 左手のボーンの名前(見本の絵で、絵画を持たせる所) */
+			
 			std::string leftHandBone;
-			/** 右手のボーンの名前 */
 			std::string rightHandBone;
+
+			/** 上の腕・下の腕の骨の名前(IK で腕を伸ばす) */
+			std::string leftUpperArmBone;
+			std::string leftLowerArmBone;
+			std::string rightUpperArmBone;
+			std::string rightLowerArmBone;
+			/** 人さし指・小指の付け根の骨の名前(絵をつかむ時に、手首の向きを合わせる) */
+			std::string leftIndexBone;
+			std::string leftPinkyBone;
+			std::string rightIndexBone;
+			std::string rightPinkyBone;
+
+			/** 盗むときに手を絵へ伸ばしきるまでの時間(秒) */
+			float armReachTime;
+			/** 絵を掴む所 : 絵の真ん中から左右の手のをどれだけ開くか */
+			float armGripSpread;
+			/** 絵を掴む所 : 絵の面からどれだけ手前か(めり込まないように) */
+			float armGripFront;
+			/** 絵を掴む所 : 額縁の左右の端から、さらに外(+)・内(-)へずらす量 */
+			float armGripEdgeOffset;
+			/** ひじを向けたい向き(右腕で、体の向きで見た x:外、y:上、z:前。左腕は x を逆にする) */
+			Vector3 armPole;
+
+
+			/** 盗んだ絵を壁から手へ動かす時間(秒) */
+			float holdMoveTime;
+			/** 壁から手へ動かす途中で持ち上げる高さ */
+			float holdLiftHeight;
+			/** 持っている間の絵の真ん中の位置(足元から、体の向きで見た x:右、y:上、z:前)。両手はこの絵の左右の端へ IK で伸ばす */
+			Vector3 holdPosition;
+
 
 			// 主人公を見つけた時
 			/** 見つけてから走り出すまでの時間(秒。「！」を出して、びっくりして止まる) */
@@ -84,6 +114,14 @@ namespace app
 				, alertMode(AlertModeSetting())
 				, vision(ai::VisionSetting())
 				, headForwardLocal(Vector3(0.0f,0.0f,1.0f))
+				, armReachTime(0.8f)
+				, armGripSpread(20.0f)
+				, armGripFront(8.0f)
+				, armGripEdgeOffset(0.0f)
+				, armPole(Vector3(0.5f, -1.0f, -0.3f))
+				, holdMoveTime(0.4f)
+				, holdLiftHeight(20.0f)
+				, holdPosition(Vector3(0.0f, 110.0f, 45.0f))
 				, foundReactTime(0.8f)
 				, foundRunSpeed(450.0f)
 				, foundRunAnimationSpeed(1.8f)
@@ -114,6 +152,8 @@ namespace app
 				// 目的地モード
 				destinationMode.wanderAmplitudeDeg = file.GetFloat("wanderAmplitudeDeg", destinationMode.wanderAmplitudeDeg);
 				destinationMode.wanderFrequency = file.GetFloat("wanderFrequency", destinationMode.wanderFrequency);
+				destinationMode.stealStandDistance = file.GetFloat("stealStandDistance", destinationMode.stealStandDistance);
+				destinationMode.stealApproachTime = file.GetFloat("stealApproachTime", destinationMode.stealApproachTime);
 				destinationMode.stealGrabTime = file.GetFloat("stealGrabTime", destinationMode.stealGrabTime);
 				destinationMode.stealTurnTime = file.GetFloat("stealTurnTime", destinationMode.stealTurnTime);
 				destinationMode.stealShowTime = file.GetFloat("stealShowTime", destinationMode.stealShowTime);
@@ -149,6 +189,27 @@ namespace app
 				// 手のボーンの名前(見本の絵で、絵画を持たせる)
 				leftHandBone = file.GetString("leftHandBone", leftHandBone);
 				rightHandBone = file.GetString("rightHandBone", rightHandBone);
+
+				// IK で伸ばす腕の骨と伸ばし方
+				leftUpperArmBone = file.GetString("leftUpperArmBone", leftUpperArmBone);
+				leftLowerArmBone = file.GetString("leftLowerArmBone", leftLowerArmBone);
+				rightUpperArmBone = file.GetString("rightUpperArmBone", rightUpperArmBone);
+				rightLowerArmBone = file.GetString("rightLowerArmBone", rightLowerArmBone);
+				leftIndexBone = file.GetString("leftIndexBone", leftIndexBone);
+				leftPinkyBone = file.GetString("leftPinkyBone", leftPinkyBone);
+				rightIndexBone = file.GetString("rightIndexBone", rightIndexBone);
+				rightPinkyBone = file.GetString("rightPinkyBone", rightPinkyBone);
+				armReachTime = file.GetFloat("armReachTime", armReachTime);
+				armGripSpread = file.GetFloat("armGripSpread", armGripSpread);
+				armGripFront = file.GetFloat("armGripFront", armGripFront);
+				armGripEdgeOffset = file.GetFloat("armGripEdgeOffset", armGripEdgeOffset);
+				armPole = file.GetVector3("armPole", armPole);
+
+
+				// 盗んだ絵の持ち方
+				holdMoveTime = file.GetFloat("holdMoveTime", holdMoveTime);
+				holdLiftHeight = file.GetFloat("holdLiftHeight", holdLiftHeight);
+				holdPosition = file.GetVector3("holdPosition", holdPosition);
 
 				// 主人公を見つけた時
 				foundReactTime = file.GetFloat("foundReactTime", foundReactTime);

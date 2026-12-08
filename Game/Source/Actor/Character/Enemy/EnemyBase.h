@@ -14,6 +14,8 @@
 #include "Source/Util/WorldTime.h"
 #include "Object/EnemyParameter.h"
 #include "Source/AI/Vision.h"
+#include "Source/Util/Curve.h"
+#include "Source/Actor/Character/IK/TwoBoneIK.h"
 
 
 namespace app
@@ -32,6 +34,7 @@ namespace app
 		class EnemyStateMachine;
 		class EnemyDestinationMode;
 		class EnemyAlertMode;
+		class StageObject;
 
 
 		/**
@@ -121,11 +124,11 @@ namespace app
 			 */
 			void SetNavigation(const ai::Pathfinder* pathfinder, const ai::NavGrid* navGrid);
 			/**
-			 * @brief 盗みに行く美術品の位置の一覧を設定
-			 * @param targetList 美術品の位置の一覧
+			 * @brief 盗みに行く美術品の一覧を設定
+			 * @param targetList 美術品の一覧(位置と大きさ)
 			 * @details Start より前に呼んでも、後に呼んでもよい(目的地モードは Start で作られるので、それまでは預かっておく)
 			 */
-			void SetTargetList(const std::vector<Vector3>& targetList);
+			void SetTargetList(const std::vector<StealTarget>& targetList);
 			/**
 			 * @brief 盗んだ絵の位置を受け取る
 			 * @param outPosition 盗んだ絵の位置
@@ -138,7 +141,12 @@ namespace app
 			 * @param position 外す美術品の位置
 			 */
 			void RemoveTarget(const Vector3& position);
-
+			/**
+			 * @brief 盗んだ絵を両手で持ち始める(壁から手の所へ動かす)
+			 * @param partList 盗んだ絵の置物のまとまり(絵と額縁など。空なら何もしない)
+			 * @param center まとまりの真ん中(ここを体の前の持つ所 holdPosition へ動かす)
+			 */
+			void HoldArt(const std::vector<StageObject*>& partList, const Vector3& center);
 			/**
 			 * @brief 隠れ場所の一覧を設定
 			 * @param hidePointList 隠れ場所の一覧
@@ -270,6 +278,20 @@ namespace app
 			 * @brief 主人公を見失った(見つけたステートをやめて、最後に見た所を調べに行く)
 			 */
 			void LoseSight();
+			/**
+			 * @brief 持っている絵を体の前(holdPosition)に置く
+			 * @param parameter パラメーター
+			 * @param deltaTime 経過時間
+			 * @details 体の位置と向きだけで決める(手の位置は見ない)。UpdateArmIK より先に呼ぶ
+			 */
+			void UpdateHeldArt(const EnemyParameter& parameter, const float deltaTime);
+			/**
+			 * @brief 腕のIKを更新(手を伸ばす間は壁の絵、持っている間は持っている絵の左右の端へ両手を向ける)
+			 * @param parameter パラメーター
+			 * @param deltaTime 経過時間
+			 * @details ModelRender の更新と UpdateHeldArt の後に呼ぶ(アニメーションが骨を入れた後に、上から曲げ直す)
+			 */
+			void UpdateArmIK(const EnemyParameter& parameter, const float deltaTime);
 
 
 		private:
@@ -303,12 +325,43 @@ namespace app
 			std::unique_ptr<EnemyAlertMode> m_alertMode;
 			
 			/** 美術品の位置の一覧(目的地モードができるまで預かる) */
-			std::vector<Vector3> m_targetList;
+			std::vector<StealTarget> m_targetList;
 			/** 隠れ場所の一覧(警戒モードができるまで預かる) */
 			std::vector<stage::HidePoint> m_hidePointList;
 
 			/** 頭のボーンの番号(それ以外は -1) */
 			int m_headBoneNo;
+			
+			
+			/** 持っている絵の置物 1 つ分(ステージの物を借りる) */
+			struct HeldPart
+			{
+				/** 置物 */
+				StageObject* object;
+				/** 掴んだ時の行列(壁に掛かっていた所) */
+				Matrix startMatrix;
+			};
+			/** 持っている絵の置物のまとまり(絵と額縁など。持っていなければ空) */
+			std::vector<HeldPart> m_heldPartList;
+			/** 左腕・右腕のIK */
+			TwoBoneIK m_leftArmIK;
+			TwoBoneIK m_rightArmIK;
+			/** 手を絵に伸ばす強さ */
+			util::FloatCurve m_reachCurve;
+			/** 壁から手へ動かす割合(0 → 1。初めと終わりをゆっくり) */
+			util::FloatCurve m_holdCurve;
+			/** 前のフレームで手を伸ばしていたか */
+			bool m_wasReaching;
+
+			/** 掴んだ時の絵(まとまり)の中心位置 */
+			Vector3 m_holdStartCenter;
+			/** 掴んだ時の体の回転(場合によっては絵も回す) */
+			Quaternion m_holdBodyRotation;
+			/** 今の絵(まとまり)の真ん中の位置(UpdateHeldArt で決めて、UpdateArmIK で手を合わせる) */
+			Vector3 m_heldCenter;
+			/** 掴んだ時の向きから今の向きへの回転(絵と一緒に、手を開く向き・指先の向きも回す) */
+			Matrix m_holdTurn;
+
 			/** 主人公を見つけたか */
 			bool m_isFound;
 			/** 主人公をマークしているか(撮られたことがある。次にカメラを構えた所が見えたら、すぐ見つける) */

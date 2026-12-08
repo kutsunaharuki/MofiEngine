@@ -8,6 +8,7 @@
 #include "Source/Stage/Stage.h"
 #include "Source/Stage/StageLayout.h"
 #include "Source/Actor/StageObject/StageObject.h"
+#include <cfloat>
 
 
 namespace app
@@ -28,6 +29,56 @@ namespace app
 			constexpr const char* EXCLUDE_NAME_PREFIX = "SM_PictureLabel";
 			/** ステージの構造が無い時の階(全部 1F 扱い) */
 			constexpr int DEFAULT_FLOOR = 0;
+			/** 額縁の名前の始まり */
+			constexpr const char* FRAME_NAME_PREFIX = "SM_Frame";
+			/** 額縁から外す名前の始まり(SM_Frame で始まるが、額縁を吊るすひも。壁に残す) */
+			constexpr const char* EXCLUDE_FRAME_NAME_PREFIX = "SM_FramesCord";
+			/**
+			 * 盗める高さ(床から、美術品のまとまりの真ん中まで)。これより高い所の絵は狙わない
+			 * ※ 下の段の絵は 200 〜 320 くらい、上の段の絵は 420 くらい
+			 */
+			constexpr float MAX_STEAL_HEIGHT = 360.0f;
+			/** 同じまとまりとみなす距離: 片方の箱の真ん中が、もう片方の箱をこれだけ広げた中にあれば同じ美術品 */
+			constexpr float SAME_ART_MARGIN = 40.0f;
+
+
+			/**
+			 * @brief 置物の箱の真ん中
+			 */
+			Vector3 CalcBoxCenter(const StageObject& object)
+			{
+				Vector3 center = object.GetWorldAABBMin() + object.GetWorldAABBMax();
+				center.Scale(0.5f);
+				return center;
+			}
+
+
+			/**
+			 * @brief 点が、箱を広げた中にあるか
+			 * @param point 点
+			 * @param object 箱を持つ置物
+			 * @param margin 広げる量
+			 * @return 中にあれば true
+			 */
+			bool IsInsideBox(const Vector3& point, const StageObject& object, const float margin)
+			{
+				const Vector3& boxMin = object.GetWorldAABBMin();
+				const Vector3& boxMax = object.GetWorldAABBMax();
+				return point.x >= boxMin.x - margin && point.x <= boxMax.x + margin
+					&& point.y >= boxMin.y - margin && point.y <= boxMax.y + margin
+					&& point.z >= boxMin.z - margin && point.z <= boxMax.z + margin;
+			}
+
+
+			/**
+			 * @brief 2 つの置物が同じ美術品か(絵と額縁など、重なっている)
+			 * @return 同じ美術品なら true
+			 */
+			bool IsSameArt(const StageObject& a, const StageObject& b)
+			{
+				return IsInsideBox(CalcBoxCenter(a), b, SAME_ART_MARGIN)
+					|| IsInsideBox(CalcBoxCenter(b), a, SAME_ART_MARGIN);
+			}
 
 
 			/**
@@ -89,20 +140,77 @@ namespace app
 		{
 			m_targetList.clear();
 
+			// 1. 美術品と額縁を集める(置物に印をつけるために const は外す)
+			std::vector<StageObject*> partList;
+			std::vector<bool> isArtList;
 			for (int i = 0; i < stage.GetObjectCount(); ++i)
 			{
-				// 置物に印をつけるために const は外す
 				StageObject* object = stage.GetStageObject(i);
-				if (object == nullptr || !IsArt(object->GetName())) continue;
-				
-				// もう盗まれた絵は行き先にしない(エディタで作り直した時の為に)
+				if (object == nullptr) continue;
+				// もう盗まれた物は行き先にしない(エディタで作り直した時の為に)
 				if (object->IsStolen()) continue;
 
-				// 行き先は囲む球の中心(モデルの原点が端にある物もあるため)
-				// ※ 壁に掛かった絵は通れないマスにあるが、Pathfinder が一番近い通れるマスに置き換える
+				const bool isArt = IsArt(object->GetName());
+				if (!isArt && !IsFrame(object->GetName())) continue;
+				partList.push_back(object);
+				isArtList.push_back(isArt);
+			}
+
+			// 2. 重なっている物を 1 つのまとまりにする(絵と額縁、額付きの絵の額と中身)
+			//    groupNo[i] = i 番目の置物が入っているまとまりの番号
+			//    ※ ステージを読んだ時に 1 回だけなので、全部の組み合わせを調べても軽い
+			const int partCount = static_cast<int>(partList.size());
+			std::vector<int> groupNo(partCount);
+			for (int i = 0; i < partCount; ++i) groupNo[i] = i;
+			for (int i = 0; i < partCount; ++i)
+			{
+				for (int j = i + 1; j < partCount; ++j)
+				{
+					if (groupNo[i] == groupNo[j]) continue;
+					if (!IsSameArt(*partList[i], *partList[j])) continue;
+
+					// j のまとまりを、i のまとまりにまとめる
+					const int from = groupNo[j];
+					const int to = groupNo[i];
+					for (int& no : groupNo)
+					{
+						if (no == from) no = to;
+					}
+				}
+			}
+
+			// 3. まとまりごとに、行き先を作る
+			for (int group = 0; group < partCount; ++group)
+			{
+				ArtTarget target;
+				target.isStolen = false;
+				bool hasArt = false;
+				Vector3 boxMin(FLT_MAX, FLT_MAX, FLT_MAX);
+				Vector3 boxMax(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+				for (int i = 0; i < partCount; ++i)
+				{
+					if (groupNo[i] != group) continue;
+					target.partList.push_back(partList[i]);
+					hasArt = hasArt || isArtList[i];
+					boxMin.Min(partList[i]->GetWorldAABBMin());
+					boxMax.Max(partList[i]->GetWorldAABBMax());
+				}
+				// 額縁だけ(中の絵が無い)は狙わない
+				if (!hasArt) continue;
+
+				// 行き先はまとまりの箱の真ん中(モデルの原点が端にある物もあるため)
+				// ※ 壁に掛かった絵は通れないマスにあるが、悪党は絵の前の、少し離れた所に立つ(EnemyDestinationMode)
+				target.position = boxMin + boxMax;
+				target.position.Scale(0.5f);
+				target.halfSize = boxMax - boxMin;
+				target.halfSize.Scale(0.5f);
 				// 階は箱の下の端で決める(中心だと、背の高い絵が上の階に入ってしまう)
-				const int floor = ToFloorIndex(object->GetWorldAABBMin().y);
-				m_targetList.push_back({ object->GetBoundingCenter(), floor, object, false });
+				target.floor = ToFloorIndex(boxMin.y);
+
+				// 手が届かない高い所の絵は狙わない(届いていないのに無くなると、おかしく見える)
+				if (ToHeightFromFloor(target.position.y, target.floor) > MAX_STEAL_HEIGHT) continue;
+
+				m_targetList.push_back(target);
 			}
 
 			ApplyAllTargetList();
@@ -123,7 +231,7 @@ namespace app
 		void EnemyController::AddTarget(const Vector3& position)
 		{
 			// デバッグで足した物は置物が無いので nullptr
-			m_targetList.push_back({ position, ToFloorIndex(position.y), nullptr, false  });
+			m_targetList.push_back({ position, Vector3::Zero, ToFloorIndex(position.y), {}, false });
 			ApplyAllTargetList();
 		}
 
@@ -145,6 +253,21 @@ namespace app
 				if (target.isStolen) continue;
 
 				floorTargetList.push_back(target.position);
+			}
+			return floorTargetList;
+		}
+
+
+		std::vector<StealTarget> EnemyController::MakeFloorStealTargetList(const int floor) const
+		{
+			std::vector<StealTarget> floorTargetList;
+			for (const ArtTarget& target : m_targetList)
+			{
+				if (target.floor != floor) continue;
+				// 盗まれた絵は渡さない
+				if (target.isStolen) continue;
+
+				floorTargetList.push_back({ target.position, target.halfSize });
 			}
 			return floorTargetList;
 		}
@@ -234,11 +357,25 @@ namespace app
 		}
 
 
+		bool EnemyController::IsFrame(const std::string& name)
+		{
+			if (StartsWith(name, EXCLUDE_FRAME_NAME_PREFIX)) return false;
+			return StartsWith(name, FRAME_NAME_PREFIX);
+		}
+
+
+		float EnemyController::ToHeightFromFloor(const float height, const int floor) const
+		{
+			if (m_layout == nullptr || floor < 0 || floor >= m_layout->GetFloorCount()) return height;
+			return height - m_layout->GetFloor(floor).height;
+		}
+
+
 		void EnemyController::ApplyTargetList(EnemyEntry& entry)
 		{
 			// 一覧を渡し直すと、敵は次の美術品を選ぶところからやり直す
 			entry.floor = ToFloorIndex(entry.enemy->GetTransform().GetWorldPosition().y);
-			entry.enemy->SetTargetList(MakeFloorTargetList(entry.floor));
+			entry.enemy->SetTargetList(MakeFloorStealTargetList(entry.floor));
 			entry.enemy->SetHidePointList(MakeFloorHidePointList(entry.floor));
 		}
 
@@ -252,7 +389,7 @@ namespace app
 		}
 
 
-		void EnemyController::OnStolen(const Vector3& position, const EnemyBase* thief)
+		void EnemyController::OnStolen(const Vector3& position, EnemyBase* thief)
 		{
 			// 一番近いまだ盗まれていない美術品を探す
 			// ※ 悪党に渡した位置はコピーなので、ほぼ同じ値になる。距離の 2 乗が 1 以内なら同じ絵
@@ -276,8 +413,14 @@ namespace app
 			// 置物を消す(描かなくなる)
 			stolenTarget->isStolen = true;
 
-			// デバッグで足した物は置物が無いので、印だけ付ける
-			if (stolenTarget->object != nullptr) stolenTarget->object->SetIsStolen(true);
+			// 絵も額縁もまとめて消す(デバッグで足した物は置物が無いので、印だけ)
+			for (StageObject* part : stolenTarget->partList)
+			{
+				part->SetIsStolen(true);
+			}
+			// 盗んだ悪党に、額縁ごと両手で持たせる(壁から手へ動いて持ったまま振り向く)
+			if (thief != nullptr) thief->HoldArt(stolenTarget->partList, stolenTarget->position);
+
 			// 盗まれた数を数える(あとで「盗まれた数で失敗」に使う)
 			++m_stolenCount;
 

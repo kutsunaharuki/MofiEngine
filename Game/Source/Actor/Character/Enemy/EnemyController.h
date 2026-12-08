@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "Source/Stage/HidePoint.h"
+#include "Source/Actor/Character/Enemy/EnemyDestinationMode.h"
 
 
 namespace app
@@ -99,6 +100,13 @@ namespace app
 			 */
 			std::vector<Vector3> MakeFloorTargetList(const int floor) const;
 			/**
+			 * @brief 指定した階の美術品の一覧(位置と大きさ)を作る(悪党に渡す)
+			 * @param floor 階の番号(1F が 0、2F が 1)
+			 * @return その階の美術品の一覧
+			 * @details 大きさは、両手を額縁の左右の端に合わせるのに使う
+			 */
+			std::vector<StealTarget> MakeFloorStealTargetList(const int floor) const;
+			/**
 			 * @brief ステージの隠れ場所を集めて一覧を作り直す
 			 * @param stage ステージ
 			 * @return 集めた隠れ場所の数(全部の階)
@@ -165,10 +173,12 @@ namespace app
 			{
 				/** 位置(行き先にする) */
 				Vector3 position;
+				/** 箱の大きさの半分(デバッグで足した物は 0) */
+				Vector3 halfSize;
 				/** 階の番号 */
 				int floor;
-				/** 置物(盗まれた時に消す。デバッグで足した物は nullptr) */
-				StageObject* object;
+				/** 置物のまとまり(絵と額縁など。盗まれた時に全部消す。デバッグで足した物は空) */
+				std::vector<StageObject*> partList;
 				/** 盗まれたか(盗まれた絵は、悪党に渡さない) */
 				bool isStolen;
 			};
@@ -204,7 +214,20 @@ namespace app
 			 * @param position 盗まれた絵の位置
 			 * @param thief 盗んだ悪党(この悪党の一覧は自分で外すので触らない)
 			 */
-			void OnStolen(const Vector3& position, const EnemyBase* thief);
+			void OnStolen(const Vector3& position, EnemyBase* thief);
+			/**
+			 * @brief 額縁か(美術品と重なっていれば、一緒に盗まれる)
+			 * @param name 置物の名前
+			 * @return 額縁なら true(額縁を吊るすひもは外す)
+			 */
+			static bool IsFrame(const std::string& name);
+			/**
+			 * @brief 床からの高さを求める
+			 * @param height 高さ(y)
+			 * @param floor 階の番号
+			 * @return その階の床からの高さ(ステージの構造が無い時は、そのままの高さ)
+			 */
+			float ToHeightFromFloor(const float height, const int floor) const;
 
 
 		private:

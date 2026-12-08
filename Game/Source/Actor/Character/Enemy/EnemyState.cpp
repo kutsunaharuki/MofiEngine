@@ -85,8 +85,8 @@ namespace app
 
 		void EnemyStealState::Enter()
 		{
-			// 盗むアニメーションを再生
-			m_stateMachine.PlayAnimation(EnemyBase::EnemyAnimation::Steal);
+			// 盗む間は待機アニメーション(腕は EnemyBase がIKで絵の方へ伸ばす)
+			m_stateMachine.PlayAnimation(EnemyBase::EnemyAnimation::Idle);
 		}
 
 

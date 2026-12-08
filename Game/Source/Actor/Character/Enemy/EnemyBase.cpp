@@ -9,6 +9,9 @@
 #include "EnemyAlertMode.h"
 #include "Source/AI/Navigation/PathFollower.h"
 #include "Source/Mission/ShotMeasure.h"
+#include "Source/Actor/StageObject/StageObject.h"
+#include <cmath>
+#include <algorithm>
 
 
 namespace app
@@ -21,6 +24,10 @@ namespace app
 			constexpr float ENEMY_FOOTSTEP_STRIDE = 90.0f;
 			/** 主人公とこの長さより近い時だけ、悪党の足音を鳴らす */
 			constexpr float ENEMY_FOOTSTEP_HEAR_DISTANCE = 1200.0f;
+			/** 壁から手へ動かす開始値 */
+			constexpr float START_VALUE = 0.0f;
+			/** 壁から手へ動かす終了値 */
+			constexpr float END_VALUE = 1.0f;
 
 			// 大男のアニメーションデータ
 			const AnimationData BIG_MAN_ANIMATION_DATA[] =
@@ -100,6 +107,11 @@ namespace app
 			, m_navGrid(nullptr)
 			, m_player(nullptr)
 			, m_headBoneNo(-1)
+			, m_wasReaching(false)
+			, m_holdStartCenter(Vector3::Zero)
+			, m_holdBodyRotation(Quaternion::Identity)
+			, m_heldCenter(Vector3::Zero)
+			, m_holdTurn(Matrix::Identity)
 			, m_isFound(false)
 			, m_isPlayerMarked(false)
 			, m_lostTimer(0.0f)
@@ -137,6 +149,12 @@ namespace app
 			// 頭のボーンの番号を探す(1回だけ見る)
 			const std::wstring headBoneName(parameter.headBone.begin(), parameter.headBone.end());
 			m_headBoneNo = m_modelRender.FindBoneID(headBoneName.c_str());
+
+			// 腕のIK
+			m_leftArmIK.Init(m_modelRender, parameter.leftUpperArmBone, parameter.leftLowerArmBone, parameter.leftHandBone,
+				parameter.leftIndexBone, parameter.leftPinkyBone);
+			m_rightArmIK.Init(m_modelRender, parameter.rightUpperArmBone, parameter.rightLowerArmBone, parameter.rightHandBone,
+				parameter.rightIndexBone, parameter.rightPinkyBone);
 
 
 			// 敵のステートマシンを作成
@@ -181,6 +199,10 @@ namespace app
 					// ステートが走る前に、道順から移動方向を決めておく
 					GetEnemyStateMachine()->UpdatePathFollow();
 					CharacterBase::Update();
+					// 持っている絵を体の前に置いてから、両手をその左右の端へ伸ばす
+					// ※ 走っている間は、壁の絵へは手を伸ばさない(UpdateArmIK の中で見る)
+					UpdateHeldArt(parameter, deltaTime);
+					UpdateArmIK(parameter, deltaTime);
 					return;
 				}
 				// 見失った時は、このフレームからいつもの動き(最後に見た所を調べに行く)に戻る
@@ -206,6 +228,10 @@ namespace app
 			GetEnemyStateMachine()->UpdatePathFollow();
 
 			CharacterBase::Update();
+			// 持っている絵を体の前に置く(体の位置・向きだけで決めるので、手より先に置ける)
+			UpdateHeldArt(parameter, deltaTime);
+			// アニメーションが骨を入れた後に腕を曲げ直す(壁の絵・持っている絵の左右の端へ)
+			UpdateArmIK(parameter, deltaTime);
 		}
 
 
@@ -231,7 +257,7 @@ namespace app
 		}
 
 
-		void EnemyBase::SetTargetList(const std::vector<Vector3>& targetList)
+		void EnemyBase::SetTargetList(const std::vector<StealTarget>& targetList)
 		{
 			// 目的地モードができるまで預かっておく
 			m_targetList = targetList;
@@ -259,7 +285,7 @@ namespace app
 			for (auto it = m_targetList.begin(); it != m_targetList.end(); ++it)
 			{
 				// 位置はコピーなので、ほぼ同じ値なら同じ美術品
-				if ((*it - position).LengthSq() < 1.0f)
+				if ((it->position - position).LengthSq() < 1.0f)
 				{
 					m_targetList.erase(it);
 					break;
@@ -267,6 +293,204 @@ namespace app
 			}
 			// 目的地モードの一覧からも外す(向かっていた絵なら、選び直す)
 			if (m_destinationMode) m_destinationMode->RemoveTarget(position);
+		}
+
+
+		void EnemyBase::HoldArt(const std::vector<StageObject*>& partList, const Vector3& center)
+		{
+			// 美術品がないなら何もしない
+			if (partList.empty()) return;
+
+			// つかんだ時の置物ごとの行列を覚える(ここから手へ動かし、体と一緒に回す)
+			// ※ まだ持たれていないので、壁に掛かっている行列を使う
+			m_heldPartList.clear();
+			for (StageObject* part : partList)
+			{
+				if (part == nullptr) continue;
+				m_heldPartList.push_back({ part, part->GetWorldMatrix() });
+			}
+
+			// 壁から手へ動かすためのカーブを初期化
+			const EnemyParameter& parameter = m_enemyParameter.Get();
+			m_holdCurve.Initialize(START_VALUE, END_VALUE, parameter.holdMoveTime, util::EasingType::EaseInOut);
+			m_holdCurve.Play();
+
+			// モデルの原点が端にある絵もあるので、原点ではなく、まとまりの真ん中を手に合わせる
+			m_holdStartCenter = center;
+			m_holdBodyRotation = GetTransform().GetWorldRotation();
+			// 持ち始めは、まだ壁の所にあって、回ってもいない
+			m_heldCenter = center;
+			m_holdTurn = Matrix::Identity;
+		}
+
+
+		void EnemyBase::UpdateHeldArt(const EnemyParameter& parameter, const float deltaTime)
+		{
+			// 持っている美術品がなければ何もしない
+			if (m_heldPartList.empty()) return;
+
+			// 目的地モードが持つのをやめたら(見せ終わった・警戒した)手から消す
+			// ※ 盗まれた印は付いたままなので描かれない
+			if (!m_destinationMode || !m_destinationMode->IsHolding())
+			{
+				for (HeldPart& part : m_heldPartList)
+				{
+					part.object->ClearHeld();
+				}
+				m_heldPartList.clear();
+				return;
+			}
+
+			// カーブの更新(0 → 1 で壁から体の前へ動く)
+			m_holdCurve.Update(deltaTime);
+
+
+			// 体が掴んだ時からどれだけ回ったか(行ベクトルなので掴んだ時の向きに戻す → 今の向きへ)
+			const Quaternion& start = m_holdBodyRotation;
+			const Quaternion inverseStart(-start.x, -start.y, -start.z, start.w);
+			Matrix undoRotation;
+			undoRotation.MakeRotationFromQuaternion(inverseStart);
+			Matrix nowRotation;
+			nowRotation.MakeRotationFromQuaternion(m_transform.GetWorldRotation());
+			// 掴んだ時の向きから今の向きへの回転(UpdateArmIK でも、手を開く向きを回すのに使う)
+			m_holdTurn = undoRotation * nowRotation;
+
+			// 絵の真ん中の置きたい所 : 足元から、体の向きでずらした所
+			// ※ 手の位置からは決めない(手は IK でこの絵へ伸ばすので、手から決めると、お互いを追いかけてしまう)
+			Vector3 offset = parameter.holdPosition;
+			m_transform.GetWorldRotation().Apply(offset);
+			const Vector3 holdTarget = m_transform.GetWorldPosition() + offset;
+
+			// カーブの現在の値を取得
+			const float ease = m_holdCurve.GetCurrentValue();
+			Vector3 center;
+			center.Lerp(ease, m_holdStartCenter, holdTarget);
+			center.y += std::sin(ease * Math::PI) * parameter.holdLiftHeight;
+			// 手を合わせるために覚えておく
+			m_heldCenter = center;
+
+			// 絵の表を部屋の方へ向けるため、壁から体の前へ動かす間に、縦の軸で 180 度回す
+			// ※ 体と一緒に回すだけだと、振り向いた後は表が悪党の方を向いて、部屋(カメラ)からは裏が見える
+			Matrix flip;
+			flip.MakeRotationY(ease * Math::PI);
+
+			// 壁の時からの動き: 掴んだ時の真ん中を原点へ寄せる → 裏返す → 体が回った分だけ回す → 今の真ん中へ
+			// ※ 絵も額縁も同じ動きをかけるので、ずれずに一緒に動く
+			Matrix toOrigin;
+			toOrigin.MakeTranslation(Vector3(-m_holdStartCenter.x, -m_holdStartCenter.y, -m_holdStartCenter.z));
+			Matrix toCenter;
+			toCenter.MakeTranslation(center);
+			const Matrix move = toOrigin * flip * m_holdTurn * toCenter;
+
+			// 置物ごとに、壁の時の行列に動きをかける(行ベクトルなので「壁の時 → 動き」の順)
+			for (HeldPart& part : m_heldPartList)
+			{
+				part.object->SetHeldMatrix(part.startMatrix * move);
+			}
+		}
+
+
+		void EnemyBase::UpdateArmIK(const EnemyParameter& parameter, const float deltaTime)
+		{
+			// 美術品へ手を伸ばしている間(壁の絵)と、持っている間(体の前の絵)だけ IK を使う
+			// ※ 主人公を追いかけている間は、壁の絵へは手を伸ばさない(持っている絵だけ)
+			StealTarget art;
+			const bool hasTarget = m_destinationMode && m_destinationMode->GetTarget(art);
+			const bool isReaching = hasTarget && !m_isFound && m_destinationMode->IsReaching();
+			const bool isHolding = hasTarget && m_destinationMode->IsHolding();
+
+			if (!isReaching && !isHolding)
+			{
+				m_wasReaching = false;
+				return;
+			}
+
+			// 伸ばし始めた時に強さを 0 → 1 へ動かし始める
+			// ※ 手を伸ばす → 持つ、と続く間は 1 のまま(強さが途中で戻らない)
+			if (!m_wasReaching)
+			{
+				m_reachCurve.Initialize(0.0f, 1.0f, parameter.armReachTime, util::EasingType::EaseInOut);
+				m_reachCurve.Play();
+				m_wasReaching = true;
+			}
+
+			m_reachCurve.Update(deltaTime);
+			const float weight = m_reachCurve.GetCurrentValue();
+
+			// 体の右・前の向き(ひじを向ける向きに使う)
+			Vector3 right = Vector3::AxisX;
+			m_transform.GetWorldRotation().Apply(right);
+			Vector3 forward = Vector3::AxisZ;
+			m_transform.GetWorldRotation().Apply(forward);
+			const Vector3 bodyPosition = m_transform.GetWorldPosition();
+
+			// 絵の正面の向き(壁から部屋の方へ)。立つ所を決めた時に、地図から求めてある
+			// ※ 地図が無くて分からない時は、絵 → 体 の向き
+			Vector3 front = m_destinationMode->GetFrontDirection();
+			if (front.LengthSq() < 0.5f)
+			{
+				front = bodyPosition - art.position;
+				front.y = 0.0f;
+				if (front.LengthSq() > 0.0f) front.Normalize();
+			}
+
+			// 壁に沿った向き(左右の手を開く向き)。体の右と同じ側を向ける
+			// ※ 体が少し斜めに立っていても、手は壁に沿って開く
+			Vector3 side = Cross(Vector3::AxisY, front);
+			if (side.Dot(right) < 0.0f) side = side * -1.0f;
+
+			// 手を開く幅: 美術品の箱を、壁に沿った向きで見た時の幅の半分(額縁の左右の端)
+			// ※ 箱はワールドの x・z にそろっているので、向きの x・z の分だけ足し合わせる
+			//    壁の向きで測るので、体が斜めでも、持って回っても、幅は変わらない
+			//    大きさが分からない物(デバッグで足した物)は、決まった幅
+			const float artHalfWidth = std::fabs(side.x) * art.halfSize.x + std::fabs(side.z) * art.halfSize.z;
+			const float spread = (artHalfWidth > 0.0f)
+				? artHalfWidth + parameter.armGripEdgeOffset
+				: parameter.armGripSpread;
+
+			// 絵の真ん中: 手を伸ばす間は壁の絵、持っている間は体の前の絵
+			// 持っている間は、絵と一緒に「正面」と「手を開く向き」も体が回った分だけ回す
+			// ※ 持ち始めの 1 フレーム(まだ置物を受け取っていない)は、壁の絵のまま
+			Vector3 artCenter = art.position;
+			if (isHolding && !m_heldPartList.empty())
+			{
+				artCenter = m_heldCenter;
+				m_holdTurn.Apply3x3(front);
+				m_holdTurn.Apply3x3(side);
+			}
+
+			// 掴むところを絵の面より少し手前にする
+			const Vector3 gripCenter = artCenter + front * parameter.armGripFront;
+
+			// 腕ごとに、肩が手を開く向きの側にあれば +1、反対なら -1
+			// ※ モデルを変換する時に左右が反転していることがあるので、骨の名前ではなく、実際の位置で決める
+			auto calcSide = [&](const TwoBoneIK& ik)
+			{
+				return (ik.GetShoulderWorldPosition() - bodyPosition).Dot(side) >= 0.0f ? 1.0f : -1.0f;
+			};
+
+			// ワールド → モデルの空間へ直す逆行列(両腕で使い回すので、1 回だけ作る)
+			Matrix inverseWorld;
+			inverseWorld.Inverse(m_modelRender.GetModel().GetWorldMatrix());
+
+			// 肩がある側へ手を開き、ひじも同じ側の外へ向ける
+			auto applyArm = [&](TwoBoneIK& ik)
+			{
+				if (!ik.IsValid()) return;
+				const float sign = calcSide(ik);
+				// ひじを向けたい向き(ポール): 体の向きで見た向きをワールドへ直す
+				const Vector3& pole = parameter.armPole;
+				const Vector3 worldPole = right * (pole.x * sign) + Vector3::AxisY * pole.y + forward * pole.z;
+				ik.Apply(inverseWorld, gripCenter + side * (spread * sign), worldPole, weight);
+
+				// 手首の向き: 指先は絵の正面の逆(壁の方)、親指側は上
+				// → 手のひらが額縁の横の面に当たって、両側からはさんでつかむ形になる
+				ik.ApplyHandRotation(inverseWorld, front * -1.0f, Vector3::AxisY, weight);
+			};
+
+			// 絵の左右へ伸ばす
+			applyArm(m_leftArmIK);
+			applyArm(m_rightArmIK);
 		}
 
 

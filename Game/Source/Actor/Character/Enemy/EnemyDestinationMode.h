@@ -19,6 +19,18 @@ namespace app
 
 
 		/**
+		 * @brief 盗みに行く美術品(位置と大きさ)
+		 */
+		struct StealTarget
+		{
+			/** 位置(箱の真ん中) */
+			Vector3 position;
+			/** 箱の大きさの半分(ワールドの x・y・z。デバッグで足した物は 0) */
+			Vector3 halfSize;
+		};
+
+
+		/**
 		 * @brief 目的地モードの設定
 		 * @details あとで EnemyParameter(JSON)に移すと、大男とねずみ男で変えられて、ホットリロードで調整できる
 		 */
@@ -28,6 +40,10 @@ namespace app
 			float wanderAmplitudeDeg;
 			/** ふらつく速さ(1秒に何回くらい揺れるか) */
 			float wanderFrequency;
+			/** 盗む時に立つ所: 美術品の正面に、これだけ離れて立つ(近すぎると、体で絵が隠れて撮れない) */
+			float stealStandDistance;
+			/** 盗む前に立つ所へ歩く時間の上限(秒。壁などでそれ以上動けなくても、ここで盗み始める) */
+			float stealApproachTime;
 			/** 盗む: 美術品の方を向いて、手を伸ばしてつかむまでの時間(秒。盗むアニメーションの、両手をそろえる所まで) */
 			float stealGrabTime;
 			/** 盗む: つかんだ後に、部屋の方へ振り向く時間の上限(秒。向き終われば、もっと早く次へ) */
@@ -51,6 +67,8 @@ namespace app
 			DestinationModeSetting()
 				: wanderAmplitudeDeg(25.0f)
 				, wanderFrequency(0.5f)
+				, stealStandDistance(80.0f)
+				, stealApproachTime(1.5f)
 				, stealGrabTime(2.6f)
 				, stealTurnTime(1.0f)
 				, stealShowTime(3.0f)
@@ -98,7 +116,7 @@ namespace app
 			 * @param targetList 美術品の位置の一覧
 			 * @details 設定し直すと、最初から(次の美術品を選ぶところから)やり直す
 			 */
-			void SetTargetList(const std::vector<Vector3>& targetList);
+			void SetTargetList(const std::vector<StealTarget>& targetList);
 			/**
 			 * @brief 設定を変える
 			 * @param setting 目的地モードの設定
@@ -128,6 +146,33 @@ namespace app
 			 * @details 今向かっていた美術品なら選び直す。それ以外なら今の動きはそのまま。
 			 */
 			void RemoveTarget(const Vector3& position);
+			/**
+			 * @brief 盗んだ絵を持っているかを取得
+			 * @return 盗んだ絵を持っているなら true
+			 */
+			bool IsHolding() const { return m_isHolding; }
+			/**
+			 * @brief 美術品へ手を伸ばしているかを取得
+			 * @return 美術品へ手を伸ばしているなら true
+			 */
+			bool IsReaching() const { return m_phase == Phase::Steal && m_targetIndex >= 0; }
+			/**
+			 * @brief 今の美術品(位置と大きさ)を取得
+			 * @param outTarget 美術品
+			 * @return 美術品が決まっていれば true
+			 */
+			bool GetTarget(StealTarget& outTarget) const
+			{
+				if (m_targetIndex < 0) return false;
+				outTarget = m_targetList[m_targetIndex];
+				return true;
+			}
+			/**
+			 * @brief 今の美術品の正面の向き(美術品から部屋の方へ。壁の外向き)を取得
+			 * @return 正面の向き(長さ 1。地図が無くて分からない時は 0)
+			 * @details 立つ所を決めた時(FindStandPosition)に覚えた向き
+			 */
+			const Vector3& GetFrontDirection() const { return m_frontDirection; }
 
 
 		private:
@@ -138,7 +183,8 @@ namespace app
 				MoveToTarget,  // 美術品へ向かっている
 				Detour,        // 寄り道している
 				LookAround,    // 寄り道した先で見回している
-				Steal,         // 美術品を盗んでいる(美術品の方を向いて、つかむ)
+				StealApproach, // 盗む前に、美術品の正面の立つ所へまっすぐ歩いている
+				Steal,        // 美術品を盗んでいる(美術品の方を向いて、つかむ)
 				StealTurn,     // つかんだまま、部屋の方へ振り向いている
 				StealShow,     // 振り向いて、つかんだ物を持っている(決定的瞬間)
 			};
@@ -187,6 +233,14 @@ namespace app
 			 * @brief 今の美術品を一覧から消す(自分が盗み終わった時)
 			 */
 			void EraseCurrentTarget();
+			/**
+			 * @brief 今の美術品を盗む時に立つ所を求める(美術品の正面に、stealStandDistance だけ離れた所)
+			 * @param outFront 正面の向き(美術品から部屋の方へ。分からない時は 0)
+			 * @return 立つ所(地図が無い時は、美術品の位置)
+			 * @details 美術品から東西南北へ地図のマスを調べ、一番近くで通れるマスがある向きを「正面」とする
+			 *          (壁に掛かった絵は、壁から少し手前に出ているので、正面の方が近くで通れる)
+			 */
+			Vector3 FindStandPosition(Vector3& outFront) const;
 
 
 		private:
@@ -194,8 +248,8 @@ namespace app
 			EnemyStateMachine* m_stateMachine;
 			/** 設定 */
 			DestinationModeSetting m_setting;
-			/** 美術品の位置の一覧 */
-			std::vector<Vector3> m_targetList;
+			/** 美術品の一覧(位置と大きさ) */
+			std::vector<StealTarget> m_targetList;
 			/** 今向かっている美術品の番号(決まっていなければ -1) */
 			int m_targetIndex;
 
@@ -215,6 +269,10 @@ namespace app
 			bool m_hasStolenNotice;
 			/** 盗んだ絵の位置 */
 			Vector3 m_stolenPosition;
+			/** 今の美術品を盗む時に立つ所 */
+			Vector3 m_standPosition;
+			/** 今の美術品の正面の向き(美術品から部屋の方へ。分からない時は 0) */
+			Vector3 m_frontDirection;
 
 			/** 乱数(美術品の選び方と、寄り道) */
 			std::mt19937 m_random;
