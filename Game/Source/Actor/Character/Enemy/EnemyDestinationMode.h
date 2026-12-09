@@ -167,6 +167,13 @@ namespace app
 			 */
 			bool IsHolding() const { return m_isHolding; }
 			/**
+			 * @brief 盗んでよいかを設定
+			 * @param isAllowed 盗んでよいなら true
+			 * @details false の間は、美術品へは向かわずに、ステージ内をうろうろするだけ。
+			 *          true になったら、うろうろをやめて美術品へ向かい始める
+			 */
+			void SetStealAllowed(const bool isAllowed);
+			/**
 			 * @brief 美術品へ手を伸ばしているかを取得
 			 * @return 美術品へ手を伸ばしているなら true
 			 */
@@ -220,6 +227,7 @@ namespace app
 				StealTurn,     // つかんだまま、部屋の方へ振り向いている
 				StealShow,     // 振り向いて、つかんだ物を持っている(決定的瞬間)
 				Escape,        // 盗んだ絵を持って、非常口へ逃げている
+				Roam,          // 盗んではいけない間(ミッション前)、ステージ内をうろうろしている
 			};
 
 
@@ -261,6 +269,18 @@ namespace app
 			 * @return 見つかれば true
 			 */
 			bool FindDetourPoint(Vector3& outPosition);
+			/**
+			 * @brief うろうろする(盗んではいけない間)
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 * @details 着いたら少し見回して、地図全体からランダムに選んだ次の場所へ歩く
+			 */
+			void UpdateRoam(const float deltaTime);
+			/**
+			 * @brief うろうろする次の場所を探す(地図全体の、通れるマス)
+			 * @param outPosition 次の場所
+			 * @return 見つかれば true
+			 */
+			bool FindRoamPoint(Vector3& outPosition);
 			/**
 			 * @brief 今の美術品の方、またはその反対(部屋の方)へ向く
 			 * @param isAway true なら美術品と反対の方(振り向く)
@@ -318,6 +338,9 @@ namespace app
 			Vector3 m_heldFront;
 			/** 持ち出した知らせがまだ受け取られていないか */
 			bool m_hasEscapedNotice;
+
+			/** 盗んでよいか(ミッションを受け取るまでは false にする) */
+			bool m_isStealAllowed;
 
 			/** 乱数(美術品の選び方と、寄り道) */
 			std::mt19937 m_random;

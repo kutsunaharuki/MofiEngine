@@ -426,15 +426,25 @@ namespace app
 			const Vector3& position = leader.GetTransform().GetWorldPosition();
 			m_pathFollower->Update(position, deltaTime);
 
-			// 詰まったら、今の位置から道順を求め直す(ほかの人とぶつかった時などの保険)
+			// 詰まったら、詰まった所を避けて求め直す。続けて詰まりすぎたら、別の美術品へ
 			if (m_pathFollower->IsStuck())
 			{
 				std::vector<Vector3> path;
-				if (m_pathfinder->FindPath(position, m_targetList[m_targetIndex], path))
+				const std::vector<ai::AvoidArea> avoidList = { m_pathFollower->GetAvoidArea() };
+				if (m_pathFollower->IsGiveUp()
+					|| !m_pathfinder->FindPath(position, m_targetList[m_targetIndex], path, avoidList))
 				{
-					m_pathFollower->SetPath(path);
-					m_pathFollower->Update(position, deltaTime);
+					// 別の美術品が見つからなければ、少し立ち止まってから探し直す
+					if (!StartMoveToNextTarget())
+					{
+						StartLook();
+						m_lookTimer = RETRY_MOVE_TIME;
+					}
+					leader.SetMoveInput(Vector3::Zero, 0.0f);
+					return;
 				}
+				m_pathFollower->RetryPath(path);
+				m_pathFollower->Update(position, deltaTime);
 			}
 
 			// 着いたら、立ち止まって見る

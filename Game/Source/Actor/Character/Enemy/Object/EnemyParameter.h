@@ -28,6 +28,8 @@ namespace app
 			float focusHeight;
 			/** 初期位置 */
 			Vector3 initialPosition;
+			/** 出てくる場所を、非常口の一覧(EnemyExit.json)からランダムに選ぶか(逃げる先も、その非常口になる) */
+			bool spawnAtRandomExit;
 			/** 初期スケール */
 			Vector3 initialScale;
 			/** 目的地モードの設定 */
@@ -73,6 +75,8 @@ namespace app
 			float holdLiftHeight;
 			/** 持っている間の絵の真ん中の位置(足元から、体の向きで見た x:右、y:上、z:前)。両手はこの絵の左右の端へ IK で伸ばす */
 			Vector3 holdPosition;
+			/** 持っている間の絵の大きさ(1 で壁の時のまま)。振り向く間に小さくして、悪党の顔が絵で隠れないようにする */
+			float holdScale;
 
 
 			// 主人公を見つけた時
@@ -109,6 +113,7 @@ namespace app
 				, alertSpeed(200.0f)
 				, focusHeight(80.0f)
 				, initialPosition(Vector3::Zero)
+				, spawnAtRandomExit(false)
 				, initialScale(Vector3::One)
 				, destinationMode(DestinationModeSetting())
 				, alertMode(AlertModeSetting())
@@ -122,6 +127,7 @@ namespace app
 				, holdMoveTime(0.4f)
 				, holdLiftHeight(20.0f)
 				, holdPosition(Vector3(0.0f, 110.0f, 45.0f))
+				, holdScale(0.5f)
 				, foundReactTime(0.8f)
 				, foundRunSpeed(450.0f)
 				, foundRunAnimationSpeed(1.8f)
@@ -147,6 +153,7 @@ namespace app
 				alertSpeed = file.GetFloat("alertSpeed", alertSpeed);
 				focusHeight = file.GetFloat("focusHeight", focusHeight);
 				initialPosition = file.GetVector3("initialPosition", initialPosition);
+				spawnAtRandomExit = file.GetBool("spawnAtRandomExit", spawnAtRandomExit);
 				initialScale = file.GetVector3("initialScale", initialScale);
 				
 				// 目的地モード
@@ -212,6 +219,7 @@ namespace app
 				holdMoveTime = file.GetFloat("holdMoveTime", holdMoveTime);
 				holdLiftHeight = file.GetFloat("holdLiftHeight", holdLiftHeight);
 				holdPosition = file.GetVector3("holdPosition", holdPosition);
+				holdScale = file.GetFloat("holdScale", holdScale);
 
 				// 主人公を見つけた時
 				foundReactTime = file.GetFloat("foundReactTime", foundReactTime);

@@ -10,8 +10,10 @@
 #include "Source/AI/Navigation/PathFollower.h"
 #include "Source/Mission/ShotMeasure.h"
 #include "Source/Actor/StageObject/StageObject.h"
+#include "Source/Util/JsonConverter.h"
 #include <cmath>
 #include <algorithm>
+#include <random>
 
 
 namespace app
@@ -28,6 +30,48 @@ namespace app
 			constexpr float START_VALUE = 0.0f;
 			/** 壁から手へ動かす終了値 */
 			constexpr float END_VALUE = 1.0f;
+			/** 悪党が出てくる非常口の一覧 */
+			constexpr const char* ENEMY_EXIT_PATH = "Assets/parameter/Actor/Character/Enemy/EnemyExit.json";
+
+
+			/**
+			 * @brief 非常口の一覧を読む(最初に 1 回だけ読んで、覚えておく)
+			 * @return 非常口の位置の一覧(読めなければ空)
+			 */
+			const std::vector<Vector3>& GetExitList()
+			{
+				static std::vector<Vector3> exitList;
+				static bool isLoaded = false;
+				if (isLoaded) return exitList;
+				isLoaded = true;
+
+				nlohmann::json json;
+				if (!util::JsonConverter::LoadFile(ENEMY_EXIT_PATH, json)) return exitList;
+				if (!json.contains("exits") || !json["exits"].is_array()) return exitList;
+				for (const nlohmann::json& item : json["exits"])
+				{
+					exitList.push_back(util::JsonConverter::ToVector3(item, "position"));
+				}
+				return exitList;
+			}
+
+
+			/**
+			 * @brief 出てくる場所を決める
+			 * @param parameter 悪党のパラメーター
+			 * @return spawnAtRandomExit なら非常口からランダムに 1 つ。そうでなければ(一覧が空の時も) initialPosition
+			 */
+			Vector3 PickSpawnPosition(const EnemyParameter& parameter)
+			{
+				if (!parameter.spawnAtRandomExit) return parameter.initialPosition;
+
+				const std::vector<Vector3>& exitList = GetExitList();
+				if (exitList.empty()) return parameter.initialPosition;
+
+				static std::mt19937 random{ std::random_device{}() };
+				std::uniform_int_distribution<int> range(0, static_cast<int>(exitList.size()) - 1);
+				return exitList[range(random)];
+			}
 
 			// 大男のアニメーションデータ
 			const AnimationData BIG_MAN_ANIMATION_DATA[] =
@@ -111,6 +155,7 @@ namespace app
 			, m_holdStartCenter(Vector3::Zero)
 			, m_holdBodyRotation(Quaternion::Identity)
 			, m_heldCenter(Vector3::Zero)
+			, m_heldScale(1.0f)
 			, m_holdTurn(Matrix::Identity)
 			, m_isFound(false)
 			, m_isPlayerMarked(false)
@@ -120,6 +165,8 @@ namespace app
 			, m_prevLostPosition(Vector3::Zero)
 			, m_hasLostBefore(false)
 			, m_waryTimer(0.0f)
+			, m_isStealAllowed(true)
+			, m_spawnPosition(Vector3::Zero)
 		{}
 
 
@@ -139,7 +186,9 @@ namespace app
 			const EnemyParameter& parameter = m_enemyParameter.Get();
 
 			/** 初期位置と初期スケールを設定 */
-			SetPosition(parameter.initialPosition);
+			// ※ spawnAtRandomExit なら、非常口からランダムに選ぶ(館の外に置いて落ちないように)
+			m_spawnPosition = PickSpawnPosition(parameter);
+			SetPosition(m_spawnPosition);
 			SetScale(parameter.initialScale);
 
 			// モデルとアニメーションを読み込む
@@ -165,6 +214,7 @@ namespace app
 			// 目的地モードを作って、預かっていた美術品の一覧を渡す
 			m_destinationMode = std::make_unique<EnemyDestinationMode>(GetEnemyStateMachine());
 			m_destinationMode->SetTargetList(m_targetList);
+			m_destinationMode->SetStealAllowed(m_isStealAllowed);
 
 			// 警戒モードを作って、預かっていた隠れ場所の一覧を渡す
 			m_alertMode = std::make_unique<EnemyAlertMode>(GetEnemyStateMachine());
@@ -209,7 +259,10 @@ namespace app
 			}
 
 			// SetSetting は値をコピーしているだけなので目的地モードをやり直したりはしない
-			m_destinationMode->SetSetting(parameter.destinationMode);
+			// ※ 非常口からランダムに出てきた悪党は、出てきた非常口へ逃げる
+			DestinationModeSetting destinationSetting = parameter.destinationMode;
+			if (parameter.spawnAtRandomExit) destinationSetting.escapePosition = m_spawnPosition;
+			m_destinationMode->SetSetting(destinationSetting);
 			// SetSetting は値をコピーしているだけなので警戒モードをやり直さない
 			m_alertMode->SetSetting(parameter.alertMode);
 			
@@ -267,6 +320,14 @@ namespace app
 			{
 				m_destinationMode->SetTargetList(targetList);
 			}
+		}
+
+
+		void EnemyBase::SetStealAllowed(const bool isAllowed)
+		{
+			// 目的地モードができるまで預かっておく(出直した時にも渡す)
+			m_isStealAllowed = isAllowed;
+			if (m_destinationMode) m_destinationMode->SetStealAllowed(isAllowed);
 		}
 
 
@@ -350,11 +411,13 @@ namespace app
 			// ※ 美術品の一覧は、この後に EnemyController が渡し直す
 			m_destinationMode = std::make_unique<EnemyDestinationMode>(stateMachine);
 			m_destinationMode->SetTargetList(m_targetList);
+			m_destinationMode->SetStealAllowed(m_isStealAllowed);
 			m_alertMode = std::make_unique<EnemyAlertMode>(stateMachine);
 			m_alertMode->SetHidePointList(m_hidePointList);
 
-			// 最初に出てくる場所(非常口の前)へワープ
-			Warp(m_enemyParameter.Get().initialPosition);
+			// 出てくる場所(非常口の前)へワープ(spawnAtRandomExit なら、非常口を選び直す)
+			m_spawnPosition = PickSpawnPosition(m_enemyParameter.Get());
+			Warp(m_spawnPosition);
 		}
 
 
@@ -380,8 +443,9 @@ namespace app
 			// モデルの原点が端にある絵もあるので、原点ではなく、まとまりの真ん中を手に合わせる
 			m_holdStartCenter = center;
 			m_holdBodyRotation = GetTransform().GetWorldRotation();
-			// 持ち始めは、まだ壁の所にあって、回ってもいない
+			// 持ち始めは、まだ壁の所にあって、回ってもいない・小さくもなっていない
 			m_heldCenter = center;
+			m_heldScale = 1.0f;
 			m_holdTurn = Matrix::Identity;
 		}
 
@@ -436,13 +500,19 @@ namespace app
 			Matrix flip;
 			flip.MakeRotationY(ease * Math::PI);
 
-			// 壁の時からの動き: 掴んだ時の真ん中を原点へ寄せる → 裏返す → 体が回った分だけ回す → 今の真ん中へ
+			// 振り向く間に、絵を小さくする(大きい絵だと、振り向いた悪党の顔が隠れて、決定的瞬間が撮れない)
+			// ※ 真ん中を原点に寄せた後にかけるので、真ん中の位置は変わらない
+			m_heldScale = 1.0f + (parameter.holdScale - 1.0f) * ease;
+			Matrix shrink;
+			shrink.MakeScaling(Vector3(m_heldScale, m_heldScale, m_heldScale));
+
+			// 壁の時からの動き: 掴んだ時の真ん中を原点へ寄せる → 小さくする → 裏返す → 体が回った分だけ回す → 今の真ん中へ
 			// ※ 絵も額縁も同じ動きをかけるので、ずれずに一緒に動く
 			Matrix toOrigin;
 			toOrigin.MakeTranslation(Vector3(-m_holdStartCenter.x, -m_holdStartCenter.y, -m_holdStartCenter.z));
 			Matrix toCenter;
 			toCenter.MakeTranslation(center);
-			const Matrix move = toOrigin * flip * m_holdTurn * toCenter;
+			const Matrix move = toOrigin * shrink * flip * m_holdTurn * toCenter;
 
 			// 置物ごとに、壁の時の行列に動きをかける(行ベクトルなので「壁の時 → 動き」の順)
 			for (HeldPart& part : m_heldPartList)
@@ -506,7 +576,9 @@ namespace app
 			// ※ 箱はワールドの x・z にそろっているので、向きの x・z の分だけ足し合わせる
 			//    壁の向きで測るので、体が斜めでも、持って回っても、幅は変わらない
 			//    大きさが分からない物(デバッグで足した物)は、決まった幅
-			const float artHalfWidth = std::fabs(side.x) * art.halfSize.x + std::fabs(side.z) * art.halfSize.z;
+			float artHalfWidth = std::fabs(side.x) * art.halfSize.x + std::fabs(side.z) * art.halfSize.z;
+			// 持っている間は、絵を小さくした分だけ、手を閉じる(絵の左右の端をつかんだまま)
+			if (isHolding && !m_heldPartList.empty()) artHalfWidth *= m_heldScale;
 			const float spread = (artHalfWidth > 0.0f)
 				? artHalfWidth + parameter.armGripEdgeOffset
 				: parameter.armGripSpread;

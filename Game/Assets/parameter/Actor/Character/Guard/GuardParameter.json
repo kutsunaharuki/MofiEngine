@@ -1,11 +1,13 @@
 {
   "comment":"警備員の調整パラメーター。保存するとすぐ反映される(ホットリロード)",
   "scale":[10,10,10],
-  "runSpeed":400.0,
+  "runSpeed":90.0,
   "rotateSpeed":8.0,
   "animationBlendTime":0.2,
   "comment_talkDistance":"主人公が話しかけられる距離(横の距離)。ミッションを出す警備員だけが使う",
   "talkDistance":200.0,
   "comment_catchDistance":"絵を持った悪党がこの距離(横の距離)まで来たら捕まえる。捕まった悪党は絵を壁に戻して、同じ種類の新しい悪党が非常口から出てくる",
-  "catchDistance":150.0
+  "catchDistance":150.0,
+  "comment_chaseRepathInterval":"警報が鳴っている間、絵を持った悪党へ走る道順を求め直す間かく(秒)。小さいほど、悪党の動きにすぐついていくが重くなる",
+  "chaseRepathInterval":0.5
 }

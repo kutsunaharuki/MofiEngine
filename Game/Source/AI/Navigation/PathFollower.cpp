@@ -31,13 +31,31 @@ namespace app
 			constexpr float WANDER_MAX_SUM = 1.0f + WANDER_SECOND_AMPLITUDE_RATE;
 			/** 目指す点にこの距離(着いたとみなす距離の何倍か)より近いと、揺れを小さくし始める */
 			constexpr float WANDER_FADE_DISTANCE_RATE = 2.0f;
-
+			
 			/** 詰まりを調べる間隔(秒) */
 			constexpr float STUCK_CHECK_INTERVAL = 0.5f;
 			/** 1回の間隔で、これ以上近づいていれば進んでいるとみなす距離 */
 			constexpr float STUCK_MIN_PROGRESS = 5.0f;
 			/** 近づけていない時間がこれを超えたら、詰まったとみなす(秒) */
 			constexpr float STUCK_TIME_LIMIT = 2.0f;
+
+
+			/** 避ける円の半径(続けて詰まった 1 回あたり。ぶつかった相手を大きく回り込める大きさ) */
+			constexpr float AVOID_RADIUS_PER_COUNT = 60.0f;
+			/** 避ける円の手前のふちを、自分からこれだけ前に置く(スタートが円に入らないように。1 マス分) */
+			constexpr float AVOID_START_MARGIN = 50.0f;
+			/** これぐらいの時間でつまり家運をリセット(秒) */
+			constexpr float STUCK_COUNT_RESET_TIME = 3.0f;
+			/** 横へ避け始める回数 */
+			constexpr int SIDESTEP_STUCK_COUNT = 2;
+			/** 横へ避ける時間(秒) */
+			constexpr float SIDESTEP_TIME = 1.0f;
+			/** 避ける先が壁化を調べる距離 */
+			constexpr float SIDESTEP_PROBE_DISTANCE = 50.0f;
+			/** 横の角度(90度) */
+			constexpr float SIDESTEP_ANGLE_RAD = PI * 0.5f;
+			/** 両側 */
+			constexpr int BOTH_SIDES = 2;
 
 
 			/**
@@ -86,8 +104,16 @@ namespace app
 			, m_random(std::random_device{}())
 			, m_stuckCheckTimer(0.0f)
 			, m_lastDistance(FLT_MAX)
+			, m_lastPosition(Vector3::Zero)
+			, m_isStuckByMovement(false)
 			, m_stuckTime(0.0f)
 			, m_isStuck(false)
+			, m_stuckCount(0)
+			, m_stuckPosition(Vector3::Zero)
+			, m_stuckDirection(Vector3::Zero)
+			, m_progressTimer(0.0f)
+			, m_sideStepTimer(0.0f)
+			, m_sideStepSign(1.0f)
 		{}
 		
 		
@@ -109,10 +135,45 @@ namespace app
 			m_wanderPhase = phaseRange(m_random);
 			m_wanderTime = 0.0f;
 
+			m_stuckCount = 0;
+			m_progressTimer = 0.0f;
+			m_sideStepTimer = 0.0f;
+			
+			ResetStuck();
+		}
+
+
+		void PathFollower::RetryPath(const std::vector<Vector3>& path)
+		{
+			m_path = path;
+			m_index = 0;
+			m_isArrived = m_path.empty();
+			m_direction = Vector3::Zero;
+			m_moveAmount = 0.0f;
+
+			// 2回目からは先に横へ避ける(左右は毎回入れ替える)
+			if (m_stuckCount >= SIDESTEP_STUCK_COUNT)
+			{
+				m_sideStepTimer = SIDESTEP_TIME;
+				m_sideStepSign = -m_sideStepSign;
+			}
+
+			// 続けて詰まった回数を残して、2秒の計測だけやり直す
 			ResetStuck();
 		}
 		
 		
+		void PathFollower::RefreshPath(const std::vector<Vector3>& path, const Vector3& position)
+		{
+			m_path = path;
+			m_index = 0;
+			m_isArrived = m_path.empty();
+
+			// つまりの計測は続けて比べる距離だけ新しい道順に合わせる
+			if (!m_path.empty()) m_lastDistance = DistanceXZ(position, m_path[0]);
+		}
+
+
 		void PathFollower::Clear()
 		{
 			m_path.clear();
@@ -120,11 +181,30 @@ namespace app
 			m_isArrived = false;
 			m_direction = Vector3::Zero;
 			m_moveAmount = 0.0f;
-			
+			m_stuckCount = 0;
+			m_progressTimer = 0.0f;
+			m_sideStepTimer = 0.0f;
+
 			ResetStuck();
 		}
 		
-		
+
+		AvoidArea PathFollower::GetAvoidArea() const
+		{
+			// 円の手前のふちが自分の 1 マス先に来るように、中心を進もうとしていた向きへ出す
+			// ※ スタートが円の外になるので、Pathfinder で縮められずに、この大きさのまま使える
+			const float radius = AVOID_RADIUS_PER_COUNT * static_cast<float>(m_stuckCount);
+			AvoidArea area;
+			area.center = Vector3(
+				m_stuckPosition.x + m_stuckDirection.x * (radius + AVOID_START_MARGIN),
+				m_stuckPosition.y,
+				m_stuckPosition.z + m_stuckDirection.z * (radius + AVOID_START_MARGIN)
+			);
+			area.radius = radius;
+			return area;
+		}
+
+
 		void PathFollower::Update(const Vector3 & position, const float deltaTime)
 		{
 			// 道順が無い、または着いていたら止まる
@@ -154,6 +234,16 @@ namespace app
 				return;
 			}
 			baseDirection.Normalize();
+
+			/** 横へ避けている間は横へ進む */
+			if (m_sideStepTimer > 0.0f)
+			{
+				m_sideStepTimer -= deltaTime;
+
+				// 避け終わったらつまりの計測をやり直す(避けた時間を超えないようにする)
+				if (m_sideStepTimer < 0.0f) ResetStuck();
+				if (UpdateSideStep(position, baseDirection)) return;
+			}
 
 			/** 3.ふらつかせる */
 			m_wanderTime += deltaTime;
@@ -238,25 +328,53 @@ namespace app
 			if (m_stuckCheckTimer < STUCK_CHECK_INTERVAL) return;
 			m_stuckCheckTimer = 0.0f;
 
-			// 前に調べた時より目指す点に近づけているか
+			// 今の、目指す点までの距離
 			const float distance = DistanceXZ(position, m_path[m_index]);
 
-			if (m_lastDistance - distance >= STUCK_MIN_PROGRESS)
+			// 計測をやり直した直後は比べるものが無いので、今の距離と位置を覚えるだけ
+			if (m_lastDistance == FLT_MAX)
+			{
+				m_lastDistance = distance;
+				m_lastPosition = position;
+				return;
+			}
+
+			// 進めた量(ふつうは目指す点に近づけた距離。速い相手を追う時は、自分が動いた距離)
+			const float progress = m_isStuckByMovement
+				? DistanceXZ(position, m_lastPosition)
+				: m_lastDistance - distance;
+
+			// 次に比べるために覚えておく
+			m_lastDistance = distance;
+			m_lastPosition = position;
+
+			if (progress >= STUCK_MIN_PROGRESS)
 			{
 				// 進めている
 				m_stuckTime = 0.0f;
 				m_isStuck = false;
+
+				// 何秒か続けて進めたら抜けられたとみなして回数を 0に戻す
+				m_progressTimer += STUCK_CHECK_INTERVAL;
+				if (m_progressTimer >= STUCK_COUNT_RESET_TIME) m_stuckCount = 0;
 			}
 			else
 			{
+				// リセット
+				m_progressTimer = 0.0f;
 				// 近づけていない時間を足す
 				m_stuckTime += STUCK_CHECK_INTERVAL;
-				if (m_stuckTime >= STUCK_TIME_LIMIT)
+				
+				if (m_stuckTime >= STUCK_TIME_LIMIT && !m_isStuck)
 				{
 					m_isStuck = true;
+					++m_stuckCount;
+
+					// 自分の位置と進もうとしていた向きを覚える(ぶつかった相手は、この向きの少し先にいる)
+					m_stuckPosition = position;
+					m_stuckDirection = m_direction;
 				}
 			}
-			m_lastDistance = distance;
 		}
 		
 		
@@ -266,6 +384,44 @@ namespace app
 			m_lastDistance = FLT_MAX;
 			m_stuckTime = 0.0f;
 			m_isStuck = false;
+		}
+		
+		
+		bool PathFollower::UpdateSideStep(const Vector3& position, const Vector3& baseDirection)
+		{
+			// 決めた側が壁なら反対側に変えて、両側とも壁なら避けるのをやめる
+			for (int i = 0; i < BOTH_SIDES; ++i)
+			{
+				const Vector3 side = RotateY(baseDirection, SIDESTEP_ANGLE_RAD * m_sideStepSign);
+
+				if (IsOpenAhead(position, side, SIDESTEP_PROBE_DISTANCE))
+				{
+					m_direction = side;
+					m_moveAmount = 1.0f;
+					return true;
+				}
+				m_sideStepSign = -m_sideStepSign;
+			}
+			m_sideStepTimer = 0.0f;
+			return false;
+		}
+
+
+		bool PathFollower::IsOpenAhead(const Vector3& position, const Vector3& direction, const float distance) const
+		{
+			// 地図がそもそも無いときは調べない
+			if (m_navGrid == nullptr) return false;
+
+			const Vector3 probe(
+				position.x + direction.x * distance,
+				position.y,
+				position.z + direction.z * distance
+			);
+
+			int x = 0;
+			int z = 0;
+
+			return m_navGrid->WorldToCell(probe,x,z) && !m_navGrid->IsBlocked(x,z);
 		}
 	}
 }

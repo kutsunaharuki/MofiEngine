@@ -118,6 +118,26 @@ namespace app
 		}
 
 
+		void EnemyController::SetStealAllowed(const bool isAllowed)
+		{
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy != nullptr) entry.enemy->SetStealAllowed(isAllowed);
+			}
+		}
+
+
+		void EnemyController::CollectHoldingArtPositions(std::vector<Vector3>& outPositionList) const
+		{
+			outPositionList.clear();
+			for (const EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy == nullptr || !entry.enemy->IsHoldingArt()) continue;
+				outPositionList.push_back(entry.enemy->GetTransform().GetWorldPosition());
+			}
+		}
+
+
 		void EnemyController::Update()
 		{
 			for (EnemyEntry& entry : m_enemyList)

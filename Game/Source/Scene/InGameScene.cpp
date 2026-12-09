@@ -252,6 +252,8 @@ namespace app
 				enemy->SetNavigation(m_pathfinder.get(), m_navGrid.get());
 				// 敵の入力に登録する(美術品の一覧が渡される)
 				m_enemyController.RegisterEnemy(enemy.get());
+				// ミッションを受け取るまでは、見て回るだけで盗まない
+				enemy->SetStealAllowed(m_isMissionGiven);
 				enemy->Start();
 			}
 			m_loadTimeWindow.Mark("Enemy Start");
@@ -279,6 +281,8 @@ namespace app
 			m_loadTimeWindow.Mark("Boy Start");
 
 			// 警備員を作る(階ごとに JSON の場所へ置く。階を決めるので、ステージの構造の後)
+			// 警報が鳴ったら、絵を持った悪党を経路探索で追いかける(止まったら元の場所へ戻る)
+			m_guardController.SetNavigation(m_pathfinder.get(), m_navGrid.get());
 			m_guardController.Initialize(GUARD_SPAWN_PATH, m_stageLayout.get());
 			// 絵を持った悪党が警備員に近づいたら捕まる(敵の管理が警備員の位置を見る)
 			m_enemyController.SetGuardController(&m_guardController);
@@ -492,6 +496,12 @@ namespace app
 		const bool isAlarm = m_enemyController.IsAnyHoldingArt() || m_alarmController.IsForced();
 		m_alarmController.SetActive(isAlarm);
 		m_alarmController.Update();
+
+		// 警備員は、絵を持った悪党を追いかける(いなくなったら元の場所へ戻る)
+		// ※ 「Force On」で悪党がいない時は、追いかける相手がいないので動かない
+		std::vector<Vector3> thiefPositionList;
+		m_enemyController.CollectHoldingArtPositions(thiefPositionList);
+		m_guardController.SetChaseTargetList(thiefPositionList);
 
 		// 鳴っている間は、一般客をパニックにする(止まったら元に戻る)
 		// ※ 止めている階の人も、戻ってきた時に合うように、全部の階に知らせる
@@ -758,8 +768,12 @@ namespace app
 			m_missionLayout.Render(rc);
 		}
 
-		// 制限時間(覗いている間も、ミッションを受け取る前も、のこり時間が分かるように出す)
-		m_timerLayout.Render(rc);
+		// 制限時間(ミッションを受け取ってから出す。覗いている間も、のこり時間が分かるように出す)
+		// ※ 受け取る前は時間も減らさない(UpdateTimeLimit)ので、出しても意味がない
+		if (m_isMissionGiven)
+		{
+			m_timerLayout.Render(rc);
+		}
 
 		// 「A 話す」とセリフの枠(出していない時は、メニューの中で何も描画されない)
 		m_briefingLayout.Render(rc);
@@ -1084,6 +1098,8 @@ namespace app
 
 	void InGameScene::UpdateTimeLimit()
 	{
+		// ミッションを受け取るまでは減らさない(警備員の話を聞く前から時間が減るのは不公平なので)
+		if (!m_isMissionGiven) return;
 		// 時間切れの後と、全部達成した後は減らさない(リザルトに移るのを待つ)
 		if (m_isTimeUp || m_missionManager.IsAllAchieved()) return;
 
@@ -1270,6 +1286,9 @@ namespace app
 			m_briefingMenu->SetPromptVisible(false);
 		}
 		if (m_missionMenu) m_missionMenu->SetMissionVisible(true);
+
+		// ミッションを受け取ったので、悪党が盗み始める
+		m_enemyController.SetStealAllowed(true);
 	}
 
 

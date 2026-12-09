@@ -31,6 +31,8 @@ namespace app
 			float talkDistance;
 			/** 絵を持った悪党がこの距離(横の距離)まで来たら捕まえる */
 			float catchDistance;
+			/** 悪党を追いかけている間、道順を求め直す間かく(秒。悪党は動くので、ときどき求め直す) */
+			float chaseRepathInterval;
 
 
 			GuardParameter()
@@ -40,6 +42,7 @@ namespace app
 				, animationBlendTime(0.2f)
 				, talkDistance(200.0f)
 				, catchDistance(150.0f)
+				, chaseRepathInterval(0.5f)
 			{}
 
 
@@ -55,6 +58,7 @@ namespace app
 				animationBlendTime = file.GetFloat("animationBlendTime", animationBlendTime);
 				talkDistance = file.GetFloat("talkDistance", talkDistance);
 				catchDistance = file.GetFloat("catchDistance", catchDistance);
+				chaseRepathInterval = file.GetFloat("chaseRepathInterval", chaseRepathInterval);
 			}
 		};
 	}

@@ -157,14 +157,18 @@ namespace app
 
 			m_pathFollower->Update(position, deltaTime);
 
-			// 詰まったら、今の位置から道順を求め直す(敵同士がぶつかった時などの保険)
+			// 詰まったら、今の位置から道順を求め直す
 			if (m_pathFollower->IsStuck())
 			{
-				if (MoveTo(m_goal))
+				// 続けて詰まり過ぎたら諦めて止まる
+				if (m_pathFollower->IsGiveUp() || !RetryMoveTo())
 				{
-					// 求め直した場所でこのフレームの方向を出し直す
-					m_pathFollower->Update(position, deltaTime);
+					// 止まる　目的地モードが retryInterval 後に探し直す
+					StopPathFollow();
+					return;
 				}
+				// 更新
+				m_pathFollower->Update(position, deltaTime);
 			}
 
 			// 既存の入り口に流すだけ
@@ -210,6 +214,19 @@ namespace app
 			if (m_moveAmount > MOVE_AMOUNT_THRESHOLD) return FindState(EnemyWalkState::ID());
 
 			return FindState(EnemyIdleState::ID());
+		}
+
+
+		bool EnemyStateMachine::RetryMoveTo()
+		{
+			if (m_pathfinder == nullptr) return false;
+
+			std::vector<Vector3> path;
+			const std::vector<ai::AvoidArea> avoidList = { m_pathFollower->GetAvoidArea() };
+			if (!m_pathfinder->FindPath(GetTransform().GetWorldPosition(), m_goal, path, avoidList)) return false;
+			
+			m_pathFollower->RetryPath(path);
+			return true;
 		}
 	}
 }

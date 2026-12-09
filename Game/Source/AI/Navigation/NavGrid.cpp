@@ -11,6 +11,8 @@
 #include <cfloat>
 #include <cmath>
 #include <fstream>
+#include <utility>
+#include <vector>
 
 
 namespace app
@@ -21,8 +23,20 @@ namespace app
 		{
 			/** 地図のファイルの目印(違うファイルを読まないようにするため) */
 			constexpr char NAV_FILE_MAGIC[4] = { 'N','A','V','G' };
-			/** 地図のファイルの形の番号(床の調べ方をレイに変えたので 3。古いファイルは作り直す) */
-			constexpr int32_t NAV_FILE_VERSION = 3;
+			/**
+			 * 地図のファイルの形の番号(古いファイルは作り直す)
+			 * 3: 床の調べ方をレイに変えた
+			 * 4: 大きい置物(曲がった壁など)は箱で塞がずに、レイを当てて調べるようにした
+			 */
+			constexpr int32_t NAV_FILE_VERSION = 4;
+			/**
+			 * 置物の箱(横)がこれより大きければ、箱ごと塞がずに、マスごとにレイを当てて調べる
+			 * ※ 曲がった壁のモデルは、壁が細くても箱は部屋 1 つ分より大きくなり、部屋全体が通れなくなっていた
+			 */
+			constexpr float LARGE_OBJECT_SIZE = 450.0f;
+
+			/** 大きい置物を調べるレイの本数(1 つの向きに、マスの端・真ん中・反対の端の 3 本) */
+			constexpr int LARGE_OBJECT_RAY_COUNT = 3;
 			/** 床とみなす置物の上の面の、床の高さからの下の許し(床のタイルの上の面が、少し下にあっても床とみなす) */
 			constexpr float FLOOR_TOP_TOLERANCE = 30.0f;
 
@@ -133,6 +147,8 @@ namespace app
 			/** 2.敵の体の高さにある置物を塞ぐ */
 			const float bandMin = m_setting.floorHeight + m_setting.stepHeight;
 			const float bandMax = m_setting.floorHeight + m_setting.agentHeight;
+			// 大きい置物の箱(後でマスごとに調べる)
+			std::vector<std::pair<Vector3, Vector3>> largeBoxList;
 
 			for (int i = 0; i < stage.GetObjectCount(); ++i)
 			{
@@ -150,8 +166,62 @@ namespace app
 				boxMax.x += m_setting.agentRadius;
 				boxMax.z += m_setting.agentRadius;
 
+				// 大きい置物は、箱ごと塞ぐと広く塞ぎすぎるので、後でマスごとに調べる
+				if (boxMax.x - boxMin.x > LARGE_OBJECT_SIZE || boxMax.z - boxMin.z > LARGE_OBJECT_SIZE)
+				{
+					largeBoxList.push_back({ boxMin, boxMax });
+					continue;
+				}
+
 				// 箱に重なるマスを全部塞ぐ
 				BlockBox(boxMin, boxMax);
+			}
+
+			// 大きい置物の箱に入るマスは、本当の当たりにレイを当てて調べる
+			// マスを敵の半径だけ太らせた四角を、横(x)に 3 本・縦(z)に 3 本のレイで横切る。どれかが当たれば塞ぐ
+			// ※ レイは体の真ん中の高さを飛ばすので、床と天井には当たらない
+			// ※ 球を飛ばすやり方は、始めから壁に重なっていると当たらないので、レイにした(レイは壁の裏からでも当たる)
+			if (!largeBoxList.empty())
+			{
+				const float half = m_setting.cellSize * 0.5f + m_setting.agentRadius;
+				const float rayHeight = (bandMin + bandMax) * 0.5f;
+				std::vector<uint8_t> isChecked(m_blocked.size(), 0);
+
+				for (const auto& box : largeBoxList)
+				{
+					const int minX = (std::max)(0, ToCellX(box.first.x));
+					const int minZ = (std::max)(0, ToCellZ(box.first.z));
+					const int maxX = (std::min)(m_width - 1, ToCellX(box.second.x));
+					const int maxZ = (std::min)(m_height - 1, ToCellZ(box.second.z));
+					for (int z = minZ; z <= maxZ; ++z)
+					{
+						for (int x = minX; x <= maxX; ++x)
+						{
+							const int index = ToIndex(x, z);
+							// 塞いだマス・もう調べたマスは調べない(箱が重なっていても 1 回だけ)
+							if (m_blocked[index] != 0 || isChecked[index] != 0) continue;
+							isChecked[index] = 1;
+
+							const Vector3 center = CellToWorld(x, z);
+							for (int i = 0; i < LARGE_OBJECT_RAY_COUNT && m_blocked[index] == 0; ++i)
+							{
+								// -half, 0, +half の 3 か所
+								const float offset = -half + half * static_cast<float>(i);
+								// 横(x)に横切るレイ
+								const Vector3 startX(center.x - half, rayHeight, center.z + offset);
+								const Vector3 endX(center.x + half, rayHeight, center.z + offset);
+								// 縦(z)に横切るレイ
+								const Vector3 startZ(center.x + offset, rayHeight, center.z - half);
+								const Vector3 endZ(center.x + offset, rayHeight, center.z + half);
+								if (util::RayCastClosest(startX, endX, nullptr, util::RayFilter::IgnoreCharacter).isHit
+									|| util::RayCastClosest(startZ, endZ, nullptr, util::RayFilter::IgnoreCharacter).isHit)
+								{
+									m_blocked[index] = 1;
+								}
+							}
+						}
+					}
+				}
 			}
 
 

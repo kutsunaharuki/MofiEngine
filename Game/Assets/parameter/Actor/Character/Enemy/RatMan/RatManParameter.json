@@ -7,6 +7,8 @@
   "initialPosition":[2205,0,-250],
   "comment_escapePosition":"盗んだ絵を持って逃げる所(非常口の前)。着いたら持ち出したことにして、次の絵を盗みに戻る。警備員に捕まると、ここではなく initialPosition から新しい悪党として出直す",
   "escapePosition":[2205,0,-250],
+  "comment_spawnAtRandomExit":"true なら、出てくる場所を EnemyExit.json の非常口からランダムに選ぶ(initialPosition と escapePosition は使わない)。逃げる先も、出てきた非常口になる",
+  "spawnAtRandomExit":true,
   "initialScale":[1,1,1],
 
   "comment2":"目的地モードのパラメーター",
@@ -68,7 +70,8 @@
   "comment_hold":"盗んだ絵の持ち方。壁から体の前へ動かす時間(秒)・途中で持ち上げる高さ・持つ所(足元から、体の向きで見た x:右、y:上、z:前。両手はこの絵の左右の端へ伸ばす)",
   "holdMoveTime":0.4,
   "holdLiftHeight":50.0,
-  "holdPosition":[0,110,45],
+  "holdPosition":[0,90,45],
+  "holdScale":0.3,
 
   "comment_found":"主人公を見つけた時(「！」で止まる時間 → 走る速さ・アニメの速さ → つかまえる距離 → 走る時間の上限)",
   "foundReactTime":0.8,

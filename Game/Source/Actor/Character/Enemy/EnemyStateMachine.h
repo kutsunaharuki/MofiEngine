@@ -220,6 +220,14 @@ namespace app
 
 
 		private:
+			/**
+			 * @brief 詰まったところを避けて同じ目的地の道順を求め直す
+			 * @return 道順が見つかれば true
+			 */
+			bool RetryMoveTo();
+
+
+		private:
 			/** 敵のオーナー */
 			EnemyBase* m_enemyOwner;
 			/** 移動量 */

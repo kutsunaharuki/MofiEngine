@@ -16,6 +16,15 @@ namespace app
 	}
 
 
+	namespace ai
+	{
+		/** 前方宣言 */
+		class Pathfinder;
+		class NavGrid;
+		class PathFollower;
+	}
+
+
 	namespace actor
 	{
 		/** 前方宣言 */
@@ -40,6 +49,19 @@ namespace app
 			 * @param layout ステージの構造(階を決めるのに使う。シーンが持っている物を借りる)
 			 */
 			void Initialize(const char* spawnFilePath, const stage::StageLayout* layout);
+			/**
+			 * @brief 経路探索に使うものを設定(悪党を追いかける・元の場所へ戻るのに使う)
+			 * @param pathfinder 道順を求めるもの(nullptr なら動かない)
+			 * @param navGrid 地図
+			 * @details Initialize より前に呼ぶ
+			 */
+			void SetNavigation(const ai::Pathfinder* pathfinder, const ai::NavGrid* navGrid);
+			/**
+			 * @brief 追いかける悪党の位置の一覧を設定(シーンが毎フレーム渡す)
+			 * @param targetList 絵を持っている悪党の位置(空なら、追いかけずに元の場所へ戻る)
+			 * @details 警報が鳴っている間は、絵を持っている悪党のうち、自分に一番近い 1 人へ走る
+			 */
+			void SetChaseTargetList(const std::vector<Vector3>& targetList) { m_chaseTargetList = targetList; }
 			/** 更新処理(全員) */
 			void Update();
 			/**
@@ -85,12 +107,62 @@ namespace app
 
 		private:
 			/** 警備員 1 人分 */
+			struct GuardEntry;
+
+			/**
+			 * @brief 警備員の動き方
+			 */
+			enum class MoveMode : uint8_t
+			{
+				Stay,	// 元の場所で立っている
+				Chase,	// 絵を持った悪党を追いかけている
+				Return,	// 元の場所へ戻っている
+			};
+
+			/**
+			 * @brief 1 人の動きを決める(走る方向を警備員に入力する)
+			 * @param entry 警備員 1 人分
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 */
+			void UpdateMove(GuardEntry& entry, const float deltaTime);
+			/**
+			 * @brief 同じ階で一番近い、追いかける悪党を探す
+			 * @param entry 警備員 1 人分
+			 * @param outTarget 見つかった悪党の位置
+			 * @return 見つかれば true
+			 */
+			bool FindChaseTarget(const GuardEntry& entry, Vector3& outTarget) const;
+			/**
+			 * @brief 道順を求めて、辿り始める
+			 * @param entry 警備員 1 人分
+			 * @param goal 行き先
+			 * @param isRefresh 動く相手を追って求め直す時は true(詰まりの計測を続ける)
+			 * @return 道順が見つかれば true
+			 * @details 詰まっている時は、詰まった所を避けて求め直す
+			 */
+			bool StartPath(GuardEntry& entry, const Vector3& goal, const bool isRefresh = false);
+
+
+		private:
+			/** 警備員 1 人分 */
 			struct GuardEntry
 			{
 				/** 警備員 */
 				std::unique_ptr<Guard> guard;
 				/** いる階の番号 */
 				int floor;
+				/** 元の場所(JSON で置いた所。警報が止まったら戻る) */
+				Vector3 homePosition;
+				/** 元の場所で向く方向 */
+				Vector3 homeForward;
+				/** 道順を辿る */
+				std::unique_ptr<ai::PathFollower> pathFollower;
+				/** 今の動き方 */
+				MoveMode mode = MoveMode::Stay;
+				/** 道順を求め直すまでの残りの時間(秒) */
+				float repathTimer = 0.0f;
+				/** あきらめて立ち止まる残りの時間(秒) */
+				float waitTimer = 0.0f;
 			};
 
 
@@ -101,6 +173,12 @@ namespace app
 			std::vector<GuardEntry> m_guardList;
 			/** ミッションを出す警備員(一覧の中の 1 人を借りる) */
 			Guard* m_briefingGuard;
+			/** 道順を求める(シーンの物を借りる) */
+			const ai::Pathfinder* m_pathfinder;
+			/** 地図(シーンの物を借りる) */
+			const ai::NavGrid* m_navGrid;
+			/** 追いかける悪党の位置(絵を持っている悪党。空なら追いかけない) */
+			std::vector<Vector3> m_chaseTargetList;
 		};
 	}
 }

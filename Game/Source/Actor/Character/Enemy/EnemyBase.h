@@ -159,6 +159,12 @@ namespace app
 			 */
 			bool IsHoldingArt() const { return m_destinationMode && m_destinationMode->IsHolding(); }
 			/**
+			 * @brief 盗んでよいかを設定
+			 * @param isAllowed 盗んでよいなら true
+			 * @details Start より前に呼んでもよい(目的地モードを作った時に渡す)
+			 */
+			void SetStealAllowed(const bool isAllowed);
+			/**
 			 * @brief 持っている絵(盗んだ時の位置と大きさ)を取得
 			 * @param outTarget 持っている絵
 			 * @return 持っていれば true
@@ -170,6 +176,11 @@ namespace app
 			 *          主人公をマークしたことも忘れる。美術品の一覧は、呼んだ後に EnemyController が渡し直す
 			 */
 			void Respawn();
+			/**
+			 * @brief 出てきた場所を取得
+			 * @return 出てきた場所(spawnAtRandomExit なら、選ばれた非常口)
+			 */
+			const Vector3& GetSpawnPosition() const { return m_spawnPosition; }
 			/**
 			 * @brief 盗んだ絵を両手で持ち始める(壁から手の所へ動かす)
 			 * @param partList 盗んだ絵の置物のまとまり(絵と額縁など。空なら何もしない)
@@ -347,6 +358,10 @@ namespace app
 			 *    派生クラスのメンバーは基底クラスより先に消えるので大丈夫
 			 */
 			std::unique_ptr<EnemyDestinationMode> m_destinationMode;
+			/** 盗んでよいか(目的地モードを作る前に設定された時のために持っておく) */
+			bool m_isStealAllowed;
+			/** 出てきた場所(spawnAtRandomExit なら、選ばれた非常口。逃げる先にもなる) */
+			Vector3 m_spawnPosition;
 			/**
 			 * 警戒モード(隠れていそうな位置や以前隠れていた場所などを見て回る頭)
 			 * ※ 目的地モードと同様にステートマシンより先に消える必要がある
@@ -388,6 +403,8 @@ namespace app
 			Quaternion m_holdBodyRotation;
 			/** 今の絵(まとまり)の真ん中の位置(UpdateHeldArt で決めて、UpdateArmIK で手を合わせる) */
 			Vector3 m_heldCenter;
+			/** 今の絵の大きさ(1 で壁の時のまま。UpdateHeldArt で決めて、UpdateArmIK で手を開く幅に使う) */
+			float m_heldScale;
 			/** 掴んだ時の向きから今の向きへの回転(絵と一緒に、手を開く向き・指先の向きも回す) */
 			Matrix m_holdTurn;
 

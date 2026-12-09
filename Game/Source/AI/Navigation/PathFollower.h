@@ -7,6 +7,7 @@
 #pragma once
 #include <random>
 #include <vector>
+#include "PathFinder.h"
 
 
 namespace app
@@ -61,6 +62,19 @@ namespace app
 			 */
 			void SetPath(const std::vector<Vector3>& path);
 			/**
+			 * @brief 詰まって求め直した道順を設定
+			 * @param path 道順
+			 * @details 続けて詰まった回数を残す。2回目からは先に横へ少し避ける
+			 */
+			void RetryPath(const std::vector<Vector3>& path);
+			/**
+			 * @brief 動く相手を追って時々求め直した道順を設定
+			 * @param path 道順
+			 * @param position 今の位置
+			 * @details 続けて詰まった回数もつまりの計測も続ける(警備員用。SetPath だと2秒を測れない)
+			 */
+			void RefreshPath(const std::vector<Vector3>& path, const Vector3& position);
+			/**
 			 * @brief 道順を消す(止まる)
 			 */
 			void Clear();
@@ -100,7 +114,20 @@ namespace app
 			 * @details true になったら、敵側で今の位置から道順を求め直す(敵同士がぶつかった時などの保険)
 			 */
 			bool IsStuck() const { return m_isStuck; }
-
+			/**
+			 * @brief 続けて詰まりすぎて諦めた方がよいかカウント
+			 * @return 諦めるべきなら true
+			 */
+			bool IsGiveUp() const { return m_stuckCount >= GIVE_UP_STUCK_COUNT; }
+			/**
+			 * @brief 続けて詰まった回数を取得
+			 * @return 続けて詰まった回数
+			 */
+			int GetStuckCount() const { return m_stuckCount; }
+			/**
+			 * @brief 道順を求め直すときに避ける円(詰まった所。回数が増えるほど大きい)
+			 */
+			AvoidArea GetAvoidArea() const;
 			/**
 			 * @brief 今目指している点を取得
 			 * @return 今目指している点(道順がないときは 0)
@@ -135,6 +162,13 @@ namespace app
 			 * @param setting ふらつきの設定
 			 */
 			void SetWanderSetting(const WanderSetting& setting) { m_wanderSetting = setting; }
+			/**
+			 * @brief 詰まりを「自分が動けたか」で測るかを設定
+			 * @param isByMovement true なら自分が動いた距離で、false なら目指す点に近づけたかで測る
+			 * @details 自分より速く逃げる相手を追う時(警備員)は true にする。
+			 *          目指す点が相手そのものだと、まっすぐ追っていても距離が縮まらず、詰まったと間違えるため
+			 */
+			void SetStuckByMovement(const bool isByMovement) { m_isStuckByMovement = isByMovement; }
 
 
 		private:
@@ -161,6 +195,22 @@ namespace app
 			 * @brief 詰まりの計測をやり直す
 			 */
 			void ResetStuck();
+			/**
+			 * @brief 横へよける
+			 * @param position 今の位置
+			 * @param baseDirection 本来進む方向
+			 * @return 避けられたら true(両側とも壁なら false)
+			 */
+			bool UpdateSideStep(const Vector3& position, const Vector3& baseDirection);
+			/**
+			 * @brief 今の位置からその向きへ少し先が通れるか
+			 * @param position 今の位置
+			 * @param direction 今の向き
+			 * @param distance 調べる距離
+			 * @return 通れるなら true
+			 */
+			bool IsOpenAhead(const Vector3& position, const Vector3& direction, const float distance) const;
+
 
 
 		private:
@@ -180,6 +230,23 @@ namespace app
 			/** 最後の点に着いたか */
 			bool m_isArrived;
 
+
+			/** 諦める回数 */
+			static const int GIVE_UP_STUCK_COUNT = 3;
+			/** 続けて詰まった回数 */
+			int m_stuckCount;
+			/** 詰まった時の自分の位置 */
+			Vector3 m_stuckPosition;
+			/** 詰まった時に進もうとしていた向き(避ける円をこの向きの先に置く) */
+			Vector3 m_stuckDirection;
+			/** 続けて進めている時間 */
+			float m_progressTimer;
+			/** 横へよける残り時間 */
+			float m_sideStepTimer;
+			/** 避ける側(1 か -1。避けるたびに入れ替える) */
+			float m_sideStepSign;
+
+
 			/** ふらつきの設定 */
 			WanderSetting m_wanderSetting;
 			/** ふらつきの経過時間 */
@@ -191,8 +258,12 @@ namespace app
 
 			/** 詰まりを調べるまでの経過時間 */
 			float m_stuckCheckTimer;
-			/** 前に調べた時の、目指す点までの距離 */
+			/** 前に調べた時の、目指す点までの距離(FLT_MAX なら、まだ調べていない) */
 			float m_lastDistance;
+			/** 前に調べた時の自分の位置(自分が動けたかで測る時に使う) */
+			Vector3 m_lastPosition;
+			/** 詰まりを、自分が動いた距離で測るか(false なら、目指す点に近づけたかで測る) */
+			bool m_isStuckByMovement;
 			/** 近づけていない時間の合計 */
 			float m_stuckTime;
 			/** 詰まっているか */

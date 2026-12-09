@@ -47,6 +47,8 @@
   "holdMoveTime":0.5,
   "holdLiftHeight":50.0,
   "holdPosition":[0,110,45],
+  "comment_holdScale":"持っている間の絵の大きさ(1 で壁の時のまま)。振り向く間に小さくなる。大きい絵で悪党の顔が隠れないように",
+  "holdScale":0.5,
 
   "comment_IK":"IKで伸ばす腕の骨",
   "leftUpperArmBone":"mixamorig:LeftArm",

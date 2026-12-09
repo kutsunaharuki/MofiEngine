@@ -6,6 +6,7 @@
 #include "AlarmController.h"
 #include "Source/Util/JsonConverter.h"
 #include "Source/Util/WorldTime.h"
+#include "Source/Sound/SoundManager.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -54,12 +55,23 @@ namespace app
 			// SceneLight は 1 つだけで、シーンが変わっても残るので、光を消しておく
 			// ※ 環境光とディレクションライトの色は、次のシーンの LightController が入れ直す
 			SceneLight::GetInstance().GetLightCB().numPointLights = 0;
+			// 鳴ったままシーンが終わっても、警報の音が残らないように止める
+			if (sound::SoundManager* soundManager = sound::SoundManager::GetInstance())
+			{
+				soundManager->StopLoop(sound::EnSoundType::SE, sound::se::ALARM);
+			}
 		}
 
 
 		void AlarmController::Initialize()
 		{
 			m_lampList.clear();
+
+			// 警報の音を先に読み込んでおく(鳴った瞬間に読み込んで止まらないように)
+			if (sound::SoundManager* soundManager = sound::SoundManager::GetInstance())
+			{
+				soundManager->Load(sound::se::ALARM);
+			}
 
 			nlohmann::json json;
 			if (!util::JsonConverter::LoadFile(ALARM_PARAMETER_PATH, json)) return;
@@ -139,6 +151,12 @@ namespace app
 				m_yawDeg = 0.0f;
 				m_pulseTime = 0.0f;
 			}
+
+			// 警報の音: 鳴っている間はループで鳴らし続け、止まったら止める
+			sound::SoundManager* soundManager = sound::SoundManager::GetInstance();
+			if (soundManager == nullptr) return;
+			if (m_isActive) soundManager->PlayLoop(sound::EnSoundType::SE, sound::se::ALARM);
+			else soundManager->StopLoop(sound::EnSoundType::SE, sound::se::ALARM);
 		}
 
 

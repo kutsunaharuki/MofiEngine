@@ -100,6 +100,16 @@ namespace app
 			 */
 			bool IsAnyHoldingArt() const;
 			/**
+			 * @brief 全員に、盗んでよいかを設定
+			 * @param isAllowed 盗んでよいなら true(ミッションを受け取るまでは false)
+			 */
+			void SetStealAllowed(const bool isAllowed);
+			/**
+			 * @brief 盗んだ絵を持っている悪党の位置を集める(警備員が追いかける相手)
+			 * @param outPositionList 足の位置の一覧(前の中身は消す)
+			 */
+			void CollectHoldingArtPositions(std::vector<Vector3>& outPositionList) const;
+			/**
 			 * @brief 美術品の位置を1つ足す(デバッグ用)
 			 * @param position 美術品の位置(高さで階を決める)
 			 */

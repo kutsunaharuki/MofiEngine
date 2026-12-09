@@ -36,6 +36,10 @@ namespace app
 			constexpr int STAND_SEARCH_EXTRA_CELL = 4;
 			/** 向きの近さが同じとみなす差 */
 			constexpr float SAME_DISTANCE_EPSILON = 0.01f;
+			/** うろうろする場所を探す時に、何回まで試すか */
+			constexpr int ROAM_SEARCH_TRY_MAX = 20;
+			/** うろうろする場所は、今の位置からこのマス数以上離れた所にする(近すぎると、うろうろに見えない) */
+			constexpr int ROAM_MIN_DISTANCE_CELL = 10;
 		}
 
 
@@ -55,6 +59,7 @@ namespace app
 			, m_heldTarget{ Vector3::Zero, Vector3::Zero }
 			, m_heldFront(Vector3::Zero)
 			, m_hasEscapedNotice(false)
+			, m_isStealAllowed(true)
 			, m_random(std::random_device{}())
 		{}
 
@@ -69,6 +74,15 @@ namespace app
 			if (m_stateMachine->IsAlert())
 			{
 				m_wasAlert = true;
+				return;
+			}
+
+			// 盗んではいけない間(ミッション前)は、うろうろするだけ
+			if (!m_isStealAllowed)
+			{
+				// 警戒が解けた後も、うろうろに戻るだけ(美術品へは向かい直さない)
+				m_wasAlert = false;
+				UpdateRoam(deltaTime);
 				return;
 			}
 
@@ -293,6 +307,7 @@ namespace app
 			case Phase::StealTurn:    return "StealTurn";
 			case Phase::StealShow:    return "StealShow";
 			case Phase::Escape:       return "Escape";
+			case Phase::Roam:         return "Roam";
 			}
 			return "Unknown";
 		}
@@ -412,6 +427,77 @@ namespace app
 			m_standPosition = FindStandPosition(m_frontDirection);
 			m_stateMachine->MoveTo(m_standPosition);
 			ChangePhase(Phase::MoveToTarget);
+		}
+
+
+		void EnemyDestinationMode::SetStealAllowed(const bool isAllowed)
+		{
+			if (m_isStealAllowed == isAllowed) return;
+			m_isStealAllowed = isAllowed;
+
+			// 盗んでよくなったら、うろうろをやめて、美術品を選ぶところから始める
+			if (isAllowed)
+			{
+				// 警戒中の道順は消さない(警戒が解けたら、ResumeAfterAlert が選ぶところから始める)
+				if (!m_stateMachine->IsAlert()) m_stateMachine->StopPathFollow();
+				ChangePhase(Phase::NoTarget);
+			}
+		}
+
+
+		void EnemyDestinationMode::UpdateRoam(const float deltaTime)
+		{
+			// うろうろし始め: 今の道順をやめて、まず見回す
+			if (m_phase != Phase::Roam)
+			{
+				m_stateMachine->StopPathFollow();
+				ChangePhase(Phase::Roam);
+			}
+
+			// 歩いている間は、着くまで待つ(見回す時間は着いてから数える)
+			if (m_stateMachine->IsFollowingPath() && !m_stateMachine->IsArrived())
+			{
+				m_phaseTimer = 0.0f;
+				return;
+			}
+
+			// 着いた(または道を見失った)ので、止まって見回す(移動量 0 なので、待機ステートになる)
+			if (m_stateMachine->IsFollowingPath()) m_stateMachine->StopPathFollow();
+			m_phaseTimer += deltaTime;
+			if (m_phaseTimer < m_setting.lookAroundTime) return;
+
+			// 次の場所へ歩き出す(見つからない・道が無い時は、もう一度見回してから選び直す)
+			Vector3 roamPosition;
+			if (FindRoamPoint(roamPosition)) m_stateMachine->MoveTo(roamPosition);
+			m_phaseTimer = 0.0f;
+		}
+
+
+		bool EnemyDestinationMode::FindRoamPoint(Vector3& outPosition)
+		{
+			const ai::NavGrid* navGrid = m_stateMachine->GetNavGrid();
+			if (navGrid == nullptr) return false;
+
+			int cellX = 0;
+			int cellZ = 0;
+			if (!navGrid->WorldToCell(m_stateMachine->GetTransform().GetWorldPosition(), cellX, cellZ)) return false;
+
+			// 地図全体の通れるマスを、ランダムに何回か試す
+			std::uniform_int_distribution<int> xRange(0, navGrid->GetWidth() - 1);
+			std::uniform_int_distribution<int> zRange(0, navGrid->GetHeight() - 1);
+			for (int i = 0; i < ROAM_SEARCH_TRY_MAX; ++i)
+			{
+				const int x = xRange(m_random);
+				const int z = zRange(m_random);
+
+				// 近すぎる場所は飛ばす
+				if (std::abs(x - cellX) + std::abs(z - cellZ) < ROAM_MIN_DISTANCE_CELL) continue;
+				if (navGrid->IsBlocked(x, z)) continue;
+
+				outPosition = navGrid->CellToWorld(x, z);
+				return true;
+			}
+			return false;
 		}
 
 

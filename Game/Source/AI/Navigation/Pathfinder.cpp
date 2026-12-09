@@ -60,6 +60,20 @@ namespace app
 				return DIAGONAL_COST * static_cast<float>(diagonal) + STRAIGHT_COST * static_cast<float>(straight);
 			}
 
+			/**
+			 * @brief XZだけの距離を求める
+			 * @param a 始まりの座標
+			 * @param b 終わりの座標
+			 * @return XZの距離
+			 */
+			float DistanceXZ(const Vector3& a, const Vector3& b)
+			{
+				const float dx = a.x - b.x;
+				const float dz = a.z - b.z;
+				return std::sqrt(dx * dx + dz + dz);
+			}
+
+
 			/** 調べる候補 */
 			struct OpenNode
 			{
@@ -95,11 +109,40 @@ namespace app
 		{}
 
 
-		bool Pathfinder::FindPath(const Vector3 & start, const Vector3 & goal, std::vector<Vector3>& outPath) const
+		bool Pathfinder::FindPath(
+			const Vector3 & start,
+			const Vector3 & goal,
+			std::vector<Vector3>& outPath) const
+		{
+			// 避ける円なしで探す(空のリスト)
+			static const std::vector<AvoidArea> emptyList;
+			return FindPath(start, goal, outPath, emptyList);
+		}
+		
+
+		bool Pathfinder::FindPath(
+			const Vector3& start,
+			const Vector3& goal, 
+			std::vector<Vector3>& outPath, 
+			const std::vector<AvoidArea>& avoidList) const
 		{
 			outPath.clear();
 
 			if (!m_navGrid.IsBuilt()) return false;
+
+			/** 0. 避ける円をスタートとゴールにかからない大きさに縮める */
+			std::vector<AvoidArea> usedList;
+			const float halfCell = m_navGrid.GetCellSize() * 0.5f;
+			for (const AvoidArea& area : avoidList)
+			{
+				const float toStart = DistanceXZ(area.center, start);
+				const float toGoal = DistanceXZ(area.center, goal);
+				const float radius = (std::min)(area.radius, (std::min)(toStart, toGoal) - halfCell);
+				if (radius <= 0.0f) continue;
+
+				// 一覧に中心と半径を入れる
+				usedList.push_back(AvoidArea(area.center, radius));
+			}
 
 			/** 1.スタートとゴールのマスを決める */
 			int startX = 0;
@@ -119,7 +162,7 @@ namespace app
 			if (!FindNearestOpenCell(startX, startZ)) return false;
 			if (!FindNearestOpenCell(goalX, goalZ)) return false;
 
-			
+
 			/** 2.A* で探す */
 			const int width = m_navGrid.GetWidth();
 			const size_t cellCount = static_cast<size_t>(width) * static_cast<size_t>(m_navGrid.GetHeight());
@@ -167,7 +210,7 @@ namespace app
 					const int dirX = DIRECTION_X[dir];
 					const int dirZ = DIRECTION_Z[dir];
 
-					if (!CanMove(x, z, dirX, dirZ)) continue;
+					if (!CanMove(x, z, dirX, dirZ, usedList)) continue;
 
 					const int nextIndex = (z + dirZ) * width + (x + dirX);
 					if (closedList[nextIndex] != 0) continue;
@@ -176,7 +219,7 @@ namespace app
 					const float nextCost = costList[node.index] + (isDiagonal ? DIAGONAL_COST : STRAIGHT_COST);
 
 					// 今までより安く行けるときだけ、書き換えて候補に入れる
-					if(nextCost < costList[nextIndex])
+					if (nextCost < costList[nextIndex])
 					{
 						costList[nextIndex] = nextCost;
 						parentList[nextIndex] = node.index;
@@ -212,7 +255,7 @@ namespace app
 			/** 4. まっすぐにして今いる座標を外す */
 			if (m_isSmoothing)
 			{
-				SmoothPath(path);
+				SmoothPath(path, usedList);
 			}
 
 			// 今いる位置は行き先ではないので外す
@@ -225,18 +268,40 @@ namespace app
 			outPath = std::move(path);
 			return true;
 		}
-		
-		
-		bool Pathfinder::CanMove(const int x, const int z, const int dirX, const int dirZ) const
+
+
+		bool Pathfinder::IsBlockedCell(const int x, const int z, const std::vector<AvoidArea>& avoidList) const
+		{
+			// 地図で塞がっている(範囲外も含む)
+			if (m_navGrid.IsBlocked(x, z)) return true;
+
+			// 避ける円の中
+			const Vector3 center = m_navGrid.CellToWorld(x, z);
+			for (const AvoidArea& area : avoidList)
+			{
+				const float diffX = center.x - area.center.x;
+				const float diffZ = center.z - area.center.z;
+				if (diffX * diffX + diffZ * diffZ <= area.radius * area.radius) return true;
+			}
+			return false;
+		}
+
+
+		bool Pathfinder::CanMove(
+			const int x,
+			const int z,
+			const int dirX, 
+			const int dirZ,
+			const std::vector<AvoidArea>& avoidList) const
 		{
 			// 進む先が通れない(範囲外も含む)
-			if (m_navGrid.IsBlocked(x + dirX, z + dirZ)) return false;
+			if (IsBlockedCell(x + dirX, z + dirZ, avoidList)) return false;
 
 			// 斜めの時は、縦と横の両方が空いていないと進めない(壁の角をすり抜けないようにする)
 			if (dirX != 0 && dirZ != 0)
 			{
-				if (m_navGrid.IsBlocked(x + dirX, z)) return false;
-				if (m_navGrid.IsBlocked(x, z + dirZ)) return false;
+				if (IsBlockedCell(x + dirX, z, avoidList)) return false;
+				if (IsBlockedCell(x, z + dirZ, avoidList)) return false;
 			}
 			return true;
 		}
@@ -287,7 +352,10 @@ namespace app
 		}
 		
 		
-		bool Pathfinder::HasLineOfSight(const Vector3& from, const Vector3& to) const
+		bool Pathfinder::HasLineOfSight(
+			const Vector3& from,
+			const Vector3& to,
+			const std::vector<AvoidArea>& avoidList) const
 		{
 			const float diffX = to.x - from.x;
 			const float diffZ = to.z - from.z;
@@ -305,13 +373,13 @@ namespace app
 				int x = 0;
 				int z = 0;
 				if (!m_navGrid.WorldToCell(point, x, z)) return false;
-				if (m_navGrid.IsBlocked(x, z)) return false;
+				if (IsBlockedCell(x, z, avoidList)) return false;
 			}
 			return true;
 		}
 		
 		
-		void Pathfinder::SmoothPath(std::vector<Vector3>& path) const
+		void Pathfinder::SmoothPath(std::vector<Vector3>& path, const std::vector<AvoidArea>& avoidList) const
 		{
 			// 3点より少ない時は、飛ばせる点が無い
 			if (path.size() < 3) return;
@@ -323,7 +391,7 @@ namespace app
 			size_t anchor = 0;
 			for (size_t i = 2; i < path.size(); ++i)
 			{
-				if (!HasLineOfSight(path[anchor], path[i]))
+				if (!HasLineOfSight(path[anchor], path[i], avoidList))
 				{
 					result.push_back(path[i - 1]);
 					anchor = i - 1;
