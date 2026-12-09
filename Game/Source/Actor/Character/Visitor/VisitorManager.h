@@ -92,6 +92,11 @@ namespace app
 			 * @return 階の番号(1F が 0)
 			 */
 			int GetFloorIndex() const { return m_floorIndex; }
+			/**
+			 * @brief 全部の組を、パニックにするか元に戻すかを設定(警報が鳴っている間はパニック)
+			 * @param isPanic パニックにするなら true
+			 */
+			void SetPanic(const bool isPanic);
 
 
 		public:

@@ -5,6 +5,8 @@
   "focusHeight":100.0,
   "comment_initialPosition":"最初に出てくる場所。階段の下の非常口(2205, 0, 17)の南の廊下(ドアの前は階段の下で通れないため)",
   "initialPosition":[2205,0,-250],
+  "comment_escapePosition":"盗んだ絵を持って逃げる所(非常口の前)。着いたら持ち出したことにして、次の絵を盗みに戻る。警備員に捕まると、ここではなく initialPosition から新しい悪党として出直す",
+  "escapePosition":[2205,0,-250],
   "initialScale":[1,1,1],
 
   "comment2":"目的地モードのパラメーター",

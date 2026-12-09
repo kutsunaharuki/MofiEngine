@@ -15,5 +15,8 @@
   "babyOffset":[0,53.2,23.8],
   "babyScale":[3.5,3.5,3.5],
   "babyYawDeg":0.0,
-  "holdHandsOffset":[50,0,0]
+  "holdHandsOffset":[50,0,0],
+  "comment_panicRunDistance":"警報が鳴っている間(パニック)に、1 回で走る距離の最小と最大。着いたら、また別の場所へ走る",
+  "panicRunDistanceMin":400.0,
+  "panicRunDistanceMax":1200.0
 }

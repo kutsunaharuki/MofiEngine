@@ -62,6 +62,8 @@ namespace app
 			int maxDetourPerTarget;
 			/** 道が見つからなかった時に、次を試すまでの時間(秒) */
 			float retryInterval;
+			/** 盗んだ絵を持って逃げる所(非常口の前)。着いたら絵を持ち出したことにする */
+			Vector3 escapePosition;
 
 
 			DestinationModeSetting()
@@ -78,6 +80,7 @@ namespace app
 				, detourRadiusCell(4)
 				, maxDetourPerTarget(2)
 				, retryInterval(1.0f)
+				, escapePosition(Vector3::Zero)
 			{}
 		};
 
@@ -89,7 +92,7 @@ namespace app
 
 		/**
 		 * @brief 敵の目的地モード
-		 * @details 「美術品を選ぶ → 向かう(途中で寄り道) → 盗む → 次の美術品」をくり返す。
+		 * @details 「美術品を選ぶ → 向かう(途中で寄り道) → 盗む → 非常口へ逃げる → 次の美術品」をくり返す。
 		 *          警戒中は何もしない(警戒モードに任せる)
 		 */
 		class EnemyDestinationMode
@@ -141,6 +144,18 @@ namespace app
 			 */
 			bool StolenTarget(Vector3& outPosition);
 			/**
+			 * @brief 盗んだ絵を持ち出したかを受け取る(1回受け取ると消える)
+			 * @return 非常口に着いたばかりなら true
+			 * @details EnemyController が毎フレーム聞いて、持ち出された数を数える
+			 */
+			bool EscapedWithArt();
+			/**
+			 * @brief 美術品を1つ一覧に足す(捕まった悪党から取り戻した絵が、壁に戻った時)
+			 * @param target 足す美術品
+			 * @details 今の動きはそのまま(一覧を入れ直さない)
+			 */
+			void AddTarget(const StealTarget& target) { m_targetList.push_back(target); }
+			/**
 			 * @brief 美術品を1つ一覧から外す(他の悪党が盗んだ時)
 			 * @param position 外す美術品の位置
 			 * @details 今向かっていた美術品なら選び直す。それ以外なら今の動きはそのまま。
@@ -173,6 +188,23 @@ namespace app
 			 * @details 立つ所を決めた時(FindStandPosition)に覚えた向き
 			 */
 			const Vector3& GetFrontDirection() const { return m_frontDirection; }
+			/**
+			 * @brief 持っている絵(盗んだ時の位置と大きさ)を取得
+			 * @param outTarget 持っている絵
+			 * @return 持っていれば true
+			 * @details 盗んだ絵は見せ終わった時に一覧から消えるので、逃げている間はこちらを使う
+			 */
+			bool GetHeldTarget(StealTarget& outTarget) const
+			{
+				if (!m_isHolding) return false;
+				outTarget = m_heldTarget;
+				return true;
+			}
+			/**
+			 * @brief 持っている絵の正面の向き(盗んだ時の壁の外向き)を取得
+			 * @return 正面の向き(分からない時は 0)
+			 */
+			const Vector3& GetHeldFrontDirection() const { return m_heldFront; }
 
 
 		private:
@@ -187,6 +219,7 @@ namespace app
 				Steal,        // 美術品を盗んでいる(美術品の方を向いて、つかむ)
 				StealTurn,     // つかんだまま、部屋の方へ振り向いている
 				StealShow,     // 振り向いて、つかんだ物を持っている(決定的瞬間)
+				Escape,        // 盗んだ絵を持って、非常口へ逃げている
 			};
 
 
@@ -206,6 +239,11 @@ namespace app
 			 * @details 道が見つからなくても MoveToTarget のまま。少し待ってから次の美術品を試す
 			 */
 			void StartMoveToTarget();
+			/**
+			 * @brief 盗んだ絵を持って、非常口(escapePosition)へ逃げ始める
+			 * @details 道が見つからなくても Escape のまま。少し待ってから求め直す
+			 */
+			void StartEscape();
 			/**
 			 * @brief 警戒が解けた時に、警戒の前の美術品へ向かい直す
 			 * @details 盗んでいる途中で警戒した時は、向かい直して最初から盗み直す
@@ -231,6 +269,7 @@ namespace app
 			bool FaceTarget(const bool isAway);
 			/**
 			 * @brief 今の美術品を一覧から消す(自分が盗み終わった時)
+			 * @details 持っている絵はそのまま(逃げ終わるまで持つ)
 			 */
 			void EraseCurrentTarget();
 			/**
@@ -273,6 +312,12 @@ namespace app
 			Vector3 m_standPosition;
 			/** 今の美術品の正面の向き(美術品から部屋の方へ。分からない時は 0) */
 			Vector3 m_frontDirection;
+			/** 持っている絵(つかんだ時に、一覧からコピーしておく) */
+			StealTarget m_heldTarget;
+			/** 持っている絵の正面の向き(つかんだ時の m_frontDirection) */
+			Vector3 m_heldFront;
+			/** 持ち出した知らせがまだ受け取られていないか */
+			bool m_hasEscapedNotice;
 
 			/** 乱数(美術品の選び方と、寄り道) */
 			std::mt19937 m_random;

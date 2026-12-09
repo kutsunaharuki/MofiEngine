@@ -163,6 +163,8 @@ namespace app
 				destinationMode.detourRadiusCell = file.GetInt("detourRadiusCell", destinationMode.detourRadiusCell);
 				destinationMode.maxDetourPerTarget = file.GetInt("maxDetourPerTarget", destinationMode.maxDetourPerTarget);
 				destinationMode.retryInterval = file.GetFloat("retryInterval", destinationMode.retryInterval);
+				// 逃げる所: JSON に無ければ、最初に出てくる場所(非常口の前)
+				destinationMode.escapePosition = file.GetVector3("escapePosition", initialPosition);
 
 				// 警戒モード
 				alertMode.lookAroundTime = file.GetFloat("alertLookAroundTime", alertMode.lookAroundTime);

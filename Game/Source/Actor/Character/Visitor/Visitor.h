@@ -153,6 +153,16 @@ namespace app
 			 */
 			bool IsHoldingHands() const { return m_isHoldingHands; }
 			/**
+			 * @brief パニックかを設定(警報が鳴っている間。グループが決める)
+			 * @param isPanicking パニックなら true
+			 */
+			void SetPanicking(const bool isPanicking) { m_isPanicking = isPanicking; }
+			/**
+			 * @brief パニックか
+			 * @return パニックなら true(この間は、ほかのステートにならない)
+			 */
+			bool IsPanicking() const { return m_isPanicking; }
+			/**
 			 * @brief 訪問者の種類(見た目)を取得
 			 * @return 訪問者の種類
 			 */
@@ -179,6 +189,8 @@ namespace app
 			Vector3 m_lookDirection;
 			/** 手をつないでいるか */
 			bool m_isHoldingHands;
+			/** パニックか */
+			bool m_isPanicking;
 		};
 	}
 }

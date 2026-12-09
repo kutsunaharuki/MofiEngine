@@ -14,7 +14,9 @@
 #include "Source/DebugTool/NavigationDebugWindow.h"
 #include "Source/DebugTool/LoadTimeWindow.h"
 #include "Source/DebugTool/PhotoMatchDebugWindow.h"
+#include "Source/DebugTool/AlarmDebugWindow.h"
 #include "Source/Stage/LightController.h"
+#include "Source/Stage/AlarmController.h"
 #include "Source/Actor/Character/Boy/PhotoChance.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
 #include <atomic>
@@ -220,6 +222,11 @@ namespace app
 		 */
 		void UpdateVisitors();
 		/**
+		 * @brief 警報の更新(絵を持った悪党がいる間だけ鳴らして、一般客をパニックにする)
+		 * @details 明かりの更新(m_lightController.Update)の後に呼ぶ
+		 */
+		void UpdateAlarm();
+		/**
 		 * @brief その階の一般客を、動かす・描くか
 		 * @param visitorManager 一般客(階ごと)
 		 * @return 動かす・描くなら true
@@ -309,7 +316,7 @@ namespace app
 
 		/** 敵の一覧 */
 		std::vector<std::unique_ptr<actor::EnemyBase>> m_enemyList;
-		/** 一般客の管理場所(階ごとに 1 つ。[0] が 1 階、[1] が 2 階。1 人の客とグループを、何組も持つ) */
+		/** 一般客の管理場所(階ごとに 1 つ。今は 1 階だけ。1 人の客とグループを、何組も持つ) */
 		std::vector<std::unique_ptr<actor::VisitorManager>> m_visitorManagerList;
 		/** 経路探索のデバッグ表示 */
 		debug::NavigationDebugWindow m_navigationDebugWindow;
@@ -318,14 +325,10 @@ namespace app
 		/** 照合のデバッグ表示(今の写り方を出して、見本の数値を決める道具。Debug の時だけ) */
 		debug::PhotoMatchDebugWindow m_photoMatchDebugWindow;
 
-		/** 経路探索の地図(1 階。悪党と 1 階の一般客が使う) */
+		/** 経路探索の地図(悪党と一般客が使う) */
 		std::unique_ptr<app::ai::NavGrid> m_navGrid;
-		/** 道順を求める(1 階) */
+		/** 道順を求める */
 		std::unique_ptr<app::ai::Pathfinder> m_pathfinder;
-		/** 経路探索の地図(2 階。2 階の一般客が使う。床がある所だけ通れる) */
-		std::unique_ptr<app::ai::NavGrid> m_navGrid2F;
-		/** 道順を求める(2 階) */
-		std::unique_ptr<app::ai::Pathfinder> m_pathfinder2F;
 
 		/** ゲームカメラ */
 		std::unique_ptr<app::camera::GameCamera> m_gameCamera;
@@ -343,6 +346,10 @@ namespace app
 		
 		/** ステージの明かり(ライトの設定と影の範囲) */
 		stage::LightController m_lightController;
+		/** 警報(天井の赤いランプ。絵を持った悪党がいる間だけ光って回る) */
+		stage::AlarmController m_alarmController;
+		/** 警報の見た目の調整ウィンドウ(Debug の時だけ) */
+		debug::AlarmDebugWindow m_alarmDebugWindow;
 
 		// UI関連
 		/** サウンドオプション(入力と音量の受け渡し。メニューの UI も持っている) */

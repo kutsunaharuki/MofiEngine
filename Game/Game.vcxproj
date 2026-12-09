@@ -312,6 +312,7 @@
     <ClCompile Include="Source\Core\StateMachineBase.cpp" />
     <ClCompile Include="Source\Core\TransformNode.cpp" />
     <ClCompile Include="Source\DebugTool\FlashDebugWindow.cpp" />
+    <ClCompile Include="Source\DebugTool\AlarmDebugWindow.cpp" />
     <ClCompile Include="Source\DebugTool\LoadTimeWindow.cpp" />
     <ClCompile Include="Source\DebugTool\PhotoMatchDebugWindow.cpp" />
     <ClCompile Include="Source\Mission\MissionManager.cpp" />
@@ -354,6 +355,7 @@
     <ClCompile Include="Source\Stage\StageLayout.cpp" />
     <ClCompile Include="Source\Stage\StageRenderer.cpp" />
     <ClCompile Include="Source\Stage\LightController.cpp" />
+    <ClCompile Include="Source\Stage\AlarmController.cpp" />
     <ClCompile Include="Source\Util\RayCast.cpp" />
     <ClCompile Include="Source\Util\ScreenPosition.cpp" />
     <ClCompile Include="stdafx.cpp">
@@ -406,6 +408,7 @@
     <ClInclude Include="Source\Core\StateMachineBase.h" />
     <ClInclude Include="Source\Core\TransformNode.h" />
     <ClInclude Include="Source\DebugTool\FlashDebugWindow.h" />
+    <ClInclude Include="Source\DebugTool\AlarmDebugWindow.h" />
     <ClInclude Include="Source\DebugTool\LoadTimeWindow.h" />
     <ClInclude Include="Source\DebugTool\PhotoMatchDebugWindow.h" />
     <ClInclude Include="Source\Mission\MissionManager.h" />
@@ -457,6 +460,7 @@
     <ClInclude Include="Source\Stage\StageLayout.h" />
     <ClInclude Include="Source\Stage\StageRenderer.h" />
     <ClInclude Include="Source\Stage\LightController.h" />
+    <ClInclude Include="Source\Stage\AlarmController.h" />
     <ClInclude Include="Source\Util\RayCast.h" />
     <ClInclude Include="Source\Util\ScreenPosition.h" />
     <ClInclude Include="stdafx.h" />

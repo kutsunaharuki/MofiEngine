@@ -296,6 +296,68 @@ namespace app
 		}
 
 
+		bool EnemyBase::EscapedWithArt()
+		{
+			if (!m_destinationMode) return false;
+			return m_destinationMode->EscapedWithArt();
+		}
+
+
+		bool EnemyBase::GetHeldTarget(StealTarget& outTarget) const
+		{
+			if (!m_destinationMode) return false;
+			return m_destinationMode->GetHeldTarget(outTarget);
+		}
+
+
+		void EnemyBase::AddTarget(const StealTarget& target)
+		{
+			// 預かっている一覧にも足す(Start の前に呼ばれた時のため)
+			m_targetList.push_back(target);
+			if (m_destinationMode) m_destinationMode->AddTarget(target);
+		}
+
+
+		void EnemyBase::Respawn()
+		{
+			// Start の前は何もしない(まだ何もしていない)
+			if (!m_characterStateMachine) return;
+
+			// 持っている絵を手から離す(壁に戻すのは EnemyController)
+			for (HeldPart& part : m_heldPartList)
+			{
+				part.object->ClearHeld();
+			}
+			m_heldPartList.clear();
+			m_wasReaching = false;
+
+			// 新しい悪党なので、主人公のことは何も知らない
+			m_isFound = false;
+			m_isPlayerMarked = false;
+			m_lostTimer = 0.0f;
+			m_hasLostBefore = false;
+			m_waryTimer = 0.0f;
+			m_vision.Reset();
+
+			// 盗む・警戒・追いかける・道順を全部やめる
+			EnemyStateMachine* stateMachine = GetEnemyStateMachine();
+			if (m_alertMode) m_alertMode->EndAlert();
+			stateMachine->SetStealing(false);
+			stateMachine->EndFound();
+			stateMachine->StopPathFollow();
+
+			// 頭(目的地モード・警戒モード)は作り直す(途中の段階・覚えていた絵を全部忘れる)
+			// ※ 美術品の一覧は、この後に EnemyController が渡し直す
+			m_destinationMode = std::make_unique<EnemyDestinationMode>(stateMachine);
+			m_destinationMode->SetTargetList(m_targetList);
+			m_alertMode = std::make_unique<EnemyAlertMode>(stateMachine);
+			m_alertMode->SetHidePointList(m_hidePointList);
+
+			// 最初に出てくる場所(非常口の前)へワープ
+			Warp(m_enemyParameter.Get().initialPosition);
+		}
+
+
 		void EnemyBase::HoldArt(const std::vector<StageObject*>& partList, const Vector3& center)
 		{
 			// 美術品がないなら何もしない
@@ -393,11 +455,12 @@ namespace app
 		void EnemyBase::UpdateArmIK(const EnemyParameter& parameter, const float deltaTime)
 		{
 			// 美術品へ手を伸ばしている間(壁の絵)と、持っている間(体の前の絵)だけ IK を使う
+			// ※ 持っている絵は、逃げている間は一覧から消えているので、つかんだ時に覚えた物を使う
 			// ※ 主人公を追いかけている間は、壁の絵へは手を伸ばさない(持っている絵だけ)
 			StealTarget art;
-			const bool hasTarget = m_destinationMode && m_destinationMode->GetTarget(art);
-			const bool isReaching = hasTarget && !m_isFound && m_destinationMode->IsReaching();
-			const bool isHolding = hasTarget && m_destinationMode->IsHolding();
+			const bool isHolding = m_destinationMode && m_destinationMode->GetHeldTarget(art);
+			const bool isReaching = !isHolding && m_destinationMode && !m_isFound
+				&& m_destinationMode->IsReaching() && m_destinationMode->GetTarget(art);
 
 			if (!isReaching && !isHolding)
 			{
@@ -426,7 +489,7 @@ namespace app
 
 			// 絵の正面の向き(壁から部屋の方へ)。立つ所を決めた時に、地図から求めてある
 			// ※ 地図が無くて分からない時は、絵 → 体 の向き
-			Vector3 front = m_destinationMode->GetFrontDirection();
+			Vector3 front = isHolding ? m_destinationMode->GetHeldFrontDirection() : m_destinationMode->GetFrontDirection();
 			if (front.LengthSq() < 0.5f)
 			{
 				front = bodyPosition - art.position;

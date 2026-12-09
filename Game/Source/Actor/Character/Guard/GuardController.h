@@ -62,6 +62,12 @@ namespace app
 			 */
 			Guard* FindNearestGuard(const Vector3& position) const;
 			/**
+			 * @brief その場所の悪党を捕まえられる警備員がいるか
+			 * @param position 悪党の位置
+			 * @return 同じ階で一番近い警備員が、捕まえる距離(catchDistance。横の距離)の中にいれば true
+			 */
+			bool CanCatch(const Vector3& position) const;
+			/**
 			 * @brief 警備員の数を取得
 			 * @return 警備員の数(全部の階)
 			 */

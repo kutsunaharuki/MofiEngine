@@ -140,5 +140,32 @@ namespace app
 
 		void VisitorHoldHandsWalkState::Exit()
 		{}
+
+
+
+
+		/*********************************************/
+
+
+		void VisitorPanicState::Enter()
+		{
+			// 走るアニメーションが無いので、歩くアニメーションを速く回す
+			m_stateMachine.PlayAnimation(Visitor::VisitorAnimation::Walk);
+			m_stateMachine.SetAnimationSpeed(m_stateMachine.GetParameter().panicAnimationSpeed);
+		}
+
+
+		void VisitorPanicState::Update()
+		{
+			// 走る速さで、入力された方向へ進む(行き先はグループが次々に決める)
+			m_stateMachine.Move(m_stateMachine.GetParameter().panicSpeed);
+		}
+
+
+		void VisitorPanicState::Exit()
+		{
+			// アニメーションの速さを元に戻す(ほかのステートは、ふつうの速さで回す)
+			m_stateMachine.SetAnimationSpeed(1.0f);
+		}
 	}
 }

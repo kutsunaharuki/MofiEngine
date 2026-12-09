@@ -50,6 +50,10 @@ namespace app
 			constexpr float FOLLOW_EDGE_LOOKAHEAD = 40.0f;
 			/** 道順が見つからなかった時に、もう一度探すまでの時間(秒) */
 			constexpr float RETRY_MOVE_TIME = 1.0f;
+			/** パニックで走る場所を選び直す回数(道順が見つからない時) */
+			constexpr int PANIC_RUN_RETRY = 8;
+			/** 1 周(ラジアン) */
+			constexpr float FULL_TURN_RAD = 6.2831853f;
 
 			/** ベビーカーのモデルの場所 */
 			constexpr const char* STROLLER_MODEL_PATH = "Assets/modelData/Visitor/Family/family_models/family_models/BabyStroller/BabyStroller.tkm";
@@ -107,6 +111,7 @@ namespace app
 			, m_spawnPosition(Vector3::Zero)
 			, m_hasSpawn(false)
 			, m_isHoldingHands(false)
+			, m_isPanic(false)
 		{}
 
 
@@ -201,9 +206,18 @@ namespace app
 
 			// 頭脳(グループ)が、メンバーの入力を決める
 			// ※ メンバーの Update(ステートマシン)より先に決める
-			UpdateLeader(deltaTime);
-			UpdateFollowers();
-			UpdateTalk(deltaTime);
+			if (m_isPanic)
+			{
+				// パニックの間は、走り回る(話さない)
+				UpdatePanicLeader(deltaTime);
+				UpdateFollowers();
+			}
+			else
+			{
+				UpdateLeader(deltaTime);
+				UpdateFollowers();
+				UpdateTalk(deltaTime);
+			}
 
 			for (auto& member : m_memberList)
 			{
@@ -438,8 +452,8 @@ namespace app
 		void VisitorGroup::UpdateFollowers()
 		{
 			const Vector3& leaderPosition = GetLeader().GetTransform().GetWorldPosition();
-			// 立ち止まっている間は、全員で今の美術品の方を向く
-			const bool isLooking = m_groupState == GroupState::Look && m_targetIndex >= 0;
+			// 立ち止まっている間は、全員で今の美術品の方を向く(パニックの間は向かない)
+			const bool isLooking = !m_isPanic && m_groupState == GroupState::Look && m_targetIndex >= 0;
 
 			for (int i = 0; i < static_cast<int>(m_memberList.size()); ++i)
 			{
@@ -548,6 +562,95 @@ namespace app
 			m_lookTimer = lookTimeRange(m_random);
 			m_groupState = GroupState::Look;
 			m_pathFollower->Clear();
+		}
+
+
+		void VisitorGroup::SetPanic(const bool isPanic)
+		{
+			if (m_isPanic == isPanic) return;
+			m_isPanic = isPanic;
+
+			for (auto& member : m_memberList)
+			{
+				member->SetPanicking(isPanic);
+				// パニックの間は話さない(戻った後は、次に選び直すまで黙っている)
+				member->SetTalking(false);
+			}
+
+			if (m_memberList.empty()) return;
+
+			if (isPanic)
+			{
+				// 今の道順は捨てて、すぐに走り出す
+				m_pathFollower->Clear();
+				StartPanicRun();
+				return;
+			}
+
+			// 収まったら、その場で少し立ち止まってから、また美術品を見に行く
+			StartLook();
+			m_talkTimer = 0.0f;
+		}
+
+
+		void VisitorGroup::UpdatePanicLeader(const float deltaTime)
+		{
+			Visitor& leader = GetLeader();
+			const Vector3& position = leader.GetTransform().GetWorldPosition();
+
+			// 道順があれば辿る
+			if (m_pathFollower->HasPath())
+			{
+				m_pathFollower->Update(position, deltaTime);
+			}
+
+			// 着いた・詰まった・道順が無い時は、別の場所へ走り出す(止まらずに走り回る)
+			if (!m_pathFollower->HasPath() || m_pathFollower->IsArrived() || m_pathFollower->IsStuck())
+			{
+				if (!StartPanicRun())
+				{
+					// 走る場所が見つからなければ、次のフレームで選び直す
+					leader.SetMoveInput(Vector3::Zero, 0.0f);
+					return;
+				}
+				m_pathFollower->Update(position, deltaTime);
+			}
+
+			leader.SetMoveInput(m_pathFollower->GetDirection(), m_pathFollower->GetMoveAmount());
+		}
+
+
+		bool VisitorGroup::StartPanicRun()
+		{
+			// 道順を求めるものが無ければ、走れない(その場で慌てるだけ)
+			if (m_pathfinder == nullptr) return false;
+
+			const VisitorGroupParameter& parameter = m_parameter.Get();
+			const float distanceMax = (std::max)(parameter.panicRunDistanceMin, parameter.panicRunDistanceMax);
+			std::uniform_real_distribution<float> distanceRange(parameter.panicRunDistanceMin, distanceMax);
+			std::uniform_real_distribution<float> angleRange(0.0f, FULL_TURN_RAD);
+
+			// 親のまわりの、ランダムな向きと距離の場所へ走る
+			// ※ 壁の中や外の場所は、Pathfinder が一番近い通れるマスに置き換える
+			const Vector3& position = GetLeader().GetTransform().GetWorldPosition();
+			for (int i = 0; i < PANIC_RUN_RETRY; ++i)
+			{
+				const float angle = angleRange(m_random);
+				const float distance = distanceRange(m_random);
+				Vector3 goal = position;
+				goal.x += std::cos(angle) * distance;
+				goal.z += std::sin(angle) * distance;
+
+				std::vector<Vector3> path;
+				if (!m_pathfinder->FindPath(position, goal, path)) continue;
+				// 近すぎる場所(すぐ着いてしまう)は選び直す
+				if (path.size() < 2) continue;
+
+				m_pathFollower->SetPath(path);
+				m_groupState = GroupState::Move;
+				return true;
+			}
+			return false;
 		}
 
 

@@ -105,6 +105,19 @@ namespace app
 		}
 
 
+		bool GuardController::CanCatch(const Vector3& position) const
+		{
+			Guard* guard = FindNearestGuard(position);
+			if (guard == nullptr) return false;
+
+			// 横の距離だけ見る(背の高さの違いで届かなくならないように)
+			Vector3 toGuard = guard->GetTransform().GetWorldPosition() - position;
+			toGuard.y = 0.0f;
+			const float catchDistance = guard->GetParameter().catchDistance;
+			return toGuard.LengthSq() <= catchDistance * catchDistance;
+		}
+
+
 		int GuardController::ToFloorIndex(const float height) const
 		{
 			// 階の決め方は EnemyController と同じ(変える時は両方直す)

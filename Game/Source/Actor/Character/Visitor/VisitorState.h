@@ -160,5 +160,28 @@ namespace app
 			void Update() override;
 			void Exit() override;
 		};
+
+
+
+
+		/*********************************************************************/
+
+
+		/**
+		 * @brief 訪問者(一般客)のパニックステート(警報が鳴っている間)
+		 * @details 警報が止まるまで、ほかのステートにはならない
+		 */
+		class VisitorPanicState : public VisitorState
+		{
+			appState(VisitorPanicState);
+
+		public:
+			explicit VisitorPanicState(VisitorStateMachine& stateMachine) : VisitorState(stateMachine) {}
+			~VisitorPanicState() override = default;
+
+			void Enter() override;
+			void Update() override;
+			void Exit() override;
+		};
 	}
 }

@@ -52,6 +52,9 @@ namespace app
 			, m_stolenPosition(Vector3::Zero)
 			, m_standPosition(Vector3::Zero)
 			, m_frontDirection(Vector3::Zero)
+			, m_heldTarget{ Vector3::Zero, Vector3::Zero }
+			, m_heldFront(Vector3::Zero)
+			, m_hasEscapedNotice(false)
 			, m_random(std::random_device{}())
 		{}
 
@@ -201,6 +204,9 @@ namespace app
 						m_isHolding = true;
 						m_hasStolenNotice = true;
 						m_stolenPosition = m_targetList[m_targetIndex].position;
+						// 見せ終わると一覧から消えるので、逃げている間も手を合わせられるように覚えておく
+						m_heldTarget = m_targetList[m_targetIndex];
+						m_heldFront = m_frontDirection;
 					}
 
 					ChangePhase(Phase::StealTurn);
@@ -224,15 +230,35 @@ namespace app
 			{
 				FaceTarget(true);
 
-				// 見せ終わったら、次の美術品へ(盗むのをやめると、アニメーションの速さも戻る)
+				// 見せ終わったら、絵を持って非常口へ逃げる(盗むのをやめると、アニメーションの速さも戻る)
 				if (m_phaseTimer >= m_setting.stealShowTime)
 				{
 					m_stateMachine->SetStealing(false);
 
-					// 盗んだ絵はもうないので一覧から消す
+					// 盗んだ絵はもう壁にないので一覧から消す(持っている絵はそのまま)
 					EraseCurrentTarget();
-					ChooseNextTarget();
-					StartMoveToTarget();
+					StartEscape();
+				}
+				break;
+			}
+
+			// 盗んだ絵を持って、非常口へ逃げている(歩くステートになる。絵は両手で持ったまま)
+			case Phase::Escape:
+			{
+				// 着いたら、絵を持ち出した(手から消える)。次の美術品を盗みに戻る
+				if (m_stateMachine->IsArrived())
+				{
+					m_stateMachine->StopPathFollow();
+					m_isHolding = false;
+					m_hasEscapedNotice = true;
+					ChangePhase(Phase::NoTarget);
+					break;
+				}
+
+				// 道が見つからなかった時は、少し待ってから求め直す(毎フレーム A* しないように)
+				if (!m_stateMachine->IsFollowingPath() && m_phaseTimer >= m_setting.retryInterval)
+				{
+					StartEscape();
 				}
 				break;
 			}
@@ -266,6 +292,7 @@ namespace app
 			case Phase::Steal:        return "Steal";
 			case Phase::StealTurn:    return "StealTurn";
 			case Phase::StealShow:    return "StealShow";
+			case Phase::Escape:       return "Escape";
 			}
 			return "Unknown";
 		}
@@ -278,6 +305,16 @@ namespace app
 			// 1 回渡したら消す(同じ絵を 2 回消さないように)
 			outPosition = m_stolenPosition;
 			m_hasStolenNotice = false;
+			return true;
+		}
+
+
+		bool EnemyDestinationMode::EscapedWithArt()
+		{
+			if (!m_hasEscapedNotice) return false;
+
+			// 1 回渡したら消す(同じ絵を 2 回数えないように)
+			m_hasEscapedNotice = false;
 			return true;
 		}
 
@@ -383,8 +420,13 @@ namespace app
 			// 警戒で盗むのをやめているので、念のため戻しておく
 			m_stateMachine->SetStealing(false);
 
-			// 絵を持ったまま警戒した時は、盗み終わったことにする(壁にはもう無いので、盗み直さない)
-			if (m_isHolding) EraseCurrentTarget();
+			// 絵を持ったまま警戒した時は、そのまま非常口へ逃げる(壁にはもう無いので、盗み直さない)
+			if (m_isHolding)
+			{
+				EraseCurrentTarget();
+				StartEscape();
+				return;
+			}
 
 			// 美術品が決まっていなければ、選ぶところから
 			if (m_targetIndex == NO_TARGET)
@@ -397,6 +439,16 @@ namespace app
 			// ※ 盗んでいる途中だった時は、着いたら最初から盗み直す(盗む時間も 0 から)
 			m_detourTimer = 0.0f;
 			StartMoveToTarget();
+		}
+
+
+		void EnemyDestinationMode::StartEscape()
+		{
+			// 逃げる時は、ふらつかずにまっすぐ道順をたどる
+			m_stateMachine->SetWanderSetting(ai::WanderSetting());
+			// 道が見つからなくても Escape にする(Update で少し待ってから求め直す)
+			m_stateMachine->MoveTo(m_setting.escapePosition);
+			ChangePhase(Phase::Escape);
 		}
 
 
@@ -472,8 +524,7 @@ namespace app
 
 		void EnemyDestinationMode::EraseCurrentTarget()
 		{
-			// もう持っていない
-			m_isHolding = false;
+			// ※ 持っている絵はそのまま(非常口に着くまで持つ)
 			if (m_targetIndex == NO_TARGET) return;
 
 			// 一覧から消して、番号を「決まっていない」に戻す(次は ChooseNextTarget で選ぶ)

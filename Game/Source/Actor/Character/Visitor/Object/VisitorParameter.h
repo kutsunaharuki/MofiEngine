@@ -50,6 +50,10 @@ namespace app
 			float babyYawDeg;
 			/** 手をつなぐ相手が立つ位置(親から見て。x:右, z:前。親の向きで回す) */
 			Vector3 holdHandsOffset;
+			/** パニックで 1 回に走る距離の最小(着いたら、また別の場所へ走る) */
+			float panicRunDistanceMin;
+			/** パニックで 1 回に走る距離の最大 */
+			float panicRunDistanceMax;
 
 
 			VisitorGroupParameter()
@@ -69,6 +73,8 @@ namespace app
 				, babyScale(Vector3::One)
 				, babyYawDeg(0.0f)
 				, holdHandsOffset(50.0f, 0.0f, 0.0f)
+				, panicRunDistanceMin(400.0f)
+				, panicRunDistanceMax(1200.0f)
 			{}
 
 
@@ -94,6 +100,8 @@ namespace app
 				babyScale = file.GetVector3("babyScale", babyScale);
 				babyYawDeg = file.GetFloat("babyYawDeg", babyYawDeg);
 				holdHandsOffset = file.GetVector3("holdHandsOffset", holdHandsOffset);
+				panicRunDistanceMin = file.GetFloat("panicRunDistanceMin", panicRunDistanceMin);
+				panicRunDistanceMax = file.GetFloat("panicRunDistanceMax", panicRunDistanceMax);
 			}
 		};
 
@@ -107,6 +115,10 @@ namespace app
 			float walkSpeed;
 			/** 歩きながら話す時の速度(歩幅が違うと足が滑るので、歩きと分ける) */
 			float walkTalkSpeed;
+			/** パニックで走る速度 */
+			float panicSpeed;
+			/** パニックで走る時のアニメーションの速さ(走るアニメーションが無いので、歩くアニメーションを速く回す) */
+			float panicAnimationSpeed;
 			/** スケール */
 			Vector3 scale;
 
@@ -114,6 +126,8 @@ namespace app
 			VisitorParameter()
 				: walkSpeed(100.0f)
 				, walkTalkSpeed(80.0f)
+				, panicSpeed(250.0f)
+				, panicAnimationSpeed(2.2f)
 				, scale(Vector3::One)
 			{}
 
@@ -126,6 +140,8 @@ namespace app
 			{
 				walkSpeed = file.GetFloat("walkSpeed", walkSpeed);
 				walkTalkSpeed = file.GetFloat("walkTalkSpeed", walkTalkSpeed);
+				panicSpeed = file.GetFloat("panicSpeed", panicSpeed);
+				panicAnimationSpeed = file.GetFloat("panicAnimationSpeed", panicAnimationSpeed);
 				scale = file.GetVector3("scale", scale);
 			}
 		};

@@ -30,6 +30,7 @@ namespace app
 		/** 前方宣言 */
 		class EnemyBase;
 		class StageObject;
+		class GuardController;
 
 
 		/**
@@ -57,6 +58,11 @@ namespace app
 			 * @details CollectArtTargets と RegisterEnemy より先に呼ぶ
 			 */
 			void SetLayout(const stage::StageLayout* layout) { m_layout = layout; }
+			/**
+			 * @brief 警備員の管理を設定(絵を持った悪党を捕まえるのに使う)
+			 * @param guardController 警備員の管理(シーンが持っているものを借りる。nullptr なら捕まらない)
+			 */
+			void SetGuardController(const GuardController* guardController) { m_guardController = guardController; }
 
 			/**
 			 * @brief 敵を登録する(今いる階の美術品の一覧をすぐ渡す)
@@ -74,10 +80,25 @@ namespace app
 			int CollectArtTargets(stage::Stage& stage);
 			/**
 			 * @brief 盗まれた絵の数を取得
-			 * @return 盗まれた絵の数
-			 * @details あとで GameManager の「盗まれた数で失敗」に使う
+			 * @return 壁から無くなっている絵の数(捕まえて取り戻した絵は数えない)
 			 */
 			int GetStolenCount() const { return m_stolenCount; }
+			/**
+			 * @brief 持ち出された絵の数を取得(悪党が非常口まで逃げ切った数)
+			 * @return 持ち出された絵の数
+			 * @details あとで GameManager の「持ち出された数で失敗」に使う
+			 */
+			int GetEscapedCount() const { return m_escapedCount; }
+			/**
+			 * @brief 警備員に捕まった悪党の数を取得
+			 * @return 捕まった数
+			 */
+			int GetCaughtCount() const { return m_caughtCount; }
+			/**
+			 * @brief 盗んだ絵を持っている悪党がいるか(警報を鳴らすかに使う)
+			 * @return 1 人でも持っていれば true(捕まるか、非常口に着くと false に戻る)
+			 */
+			bool IsAnyHoldingArt() const;
 			/**
 			 * @brief 美術品の位置を1つ足す(デバッグ用)
 			 * @param position 美術品の位置(高さで階を決める)
@@ -216,6 +237,13 @@ namespace app
 			 */
 			void OnStolen(const Vector3& position, EnemyBase* thief);
 			/**
+			 * @brief 悪党が警備員に捕まった時の処理
+			 * @param entry 捕まった悪党
+			 * @details 悪党は同じ種類の新しい悪党として、最初に出てくる場所(非常口)から出直す。
+			 *          持っていた絵は壁に戻して、ほかの悪党の一覧にも足す
+			 */
+			void OnCaught(EnemyEntry& entry);
+			/**
 			 * @brief 額縁か(美術品と重なっていれば、一緒に盗まれる)
 			 * @param name 置物の名前
 			 * @return 額縁なら true(額縁を吊るすひもは外す)
@@ -233,14 +261,20 @@ namespace app
 		private:
 			/** ステージの構造(シーンのものを借りる) */
 			const stage::StageLayout* m_layout;
+			/** 警備員の管理(シーンのものを借りる。nullptr なら捕まらない) */
+			const GuardController* m_guardController;
 			/** 登録された敵 */
 			std::vector<EnemyEntry> m_enemyList;
 			/** 美術品の一覧(全部の階) */
 			std::vector<ArtTarget> m_targetList;
 			/** 隠れ場所の一覧(全部の階) */
 			std::vector<stage::HidePoint> m_hidePointList;
-			/** 盗まれた絵の数 */
+			/** 壁から無くなっている絵の数 */
 			int m_stolenCount;
+			/** 持ち出された絵の数 */
+			int m_escapedCount;
+			/** 警備員に捕まった悪党の数 */
+			int m_caughtCount;
 		};
 	}
 }

@@ -5,6 +5,8 @@
   "focusHeight":100.0,
   "comment_initialPosition":"最初に出てくる場所。南の壁の非常口(-771, 0, -582)の、館内側の前",
   "initialPosition":[-740,0,-430],
+  "comment_escapePosition":"盗んだ絵を持って逃げる所(非常口の前)。着いたら持ち出したことにして、次の絵を盗みに戻る。警備員に捕まると、ここではなく initialPosition から新しい悪党として出直す",
+  "escapePosition":[-740,0,-430],
   "initialScale":[1.0,1.0,1.0],
 
   "wanderAmplitudeDeg":30,

@@ -508,6 +508,7 @@ namespace app
 			, m_isTalking(false)
 			, m_lookDirection(Vector3::Zero)
 			, m_isHoldingHands(false)
+			, m_isPanicking(false)
 		{}
 		
 		

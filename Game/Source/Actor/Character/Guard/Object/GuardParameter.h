@@ -29,6 +29,8 @@ namespace app
 			float animationBlendTime;
 			/** 主人公が話しかけられる距離(横の距離。ミッションを出す警備員だけが使う) */
 			float talkDistance;
+			/** 絵を持った悪党がこの距離(横の距離)まで来たら捕まえる */
+			float catchDistance;
 
 
 			GuardParameter()
@@ -37,6 +39,7 @@ namespace app
 				, rotateSpeed(8.0f)
 				, animationBlendTime(0.2f)
 				, talkDistance(200.0f)
+				, catchDistance(150.0f)
 			{}
 
 
@@ -51,6 +54,7 @@ namespace app
 				rotateSpeed = file.GetFloat("rotateSpeed", rotateSpeed);
 				animationBlendTime = file.GetFloat("animationBlendTime", animationBlendTime);
 				talkDistance = file.GetFloat("talkDistance", talkDistance);
+				catchDistance = file.GetFloat("catchDistance", catchDistance);
 			}
 		};
 	}

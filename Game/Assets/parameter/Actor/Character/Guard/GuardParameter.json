@@ -5,5 +5,7 @@
   "rotateSpeed":8.0,
   "animationBlendTime":0.2,
   "comment_talkDistance":"主人公が話しかけられる距離(横の距離)。ミッションを出す警備員だけが使う",
-  "talkDistance":200.0
+  "talkDistance":200.0,
+  "comment_catchDistance":"絵を持った悪党がこの距離(横の距離)まで来たら捕まえる。捕まった悪党は絵を壁に戻して、同じ種類の新しい悪党が非常口から出てくる",
+  "catchDistance":150.0
 }

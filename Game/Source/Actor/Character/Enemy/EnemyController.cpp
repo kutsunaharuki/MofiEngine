@@ -8,6 +8,7 @@
 #include "Source/Stage/Stage.h"
 #include "Source/Stage/StageLayout.h"
 #include "Source/Actor/StageObject/StageObject.h"
+#include "Source/Actor/Character/Guard/GuardController.h"
 #include <cfloat>
 
 
@@ -96,12 +97,25 @@ namespace app
 
 		EnemyController::EnemyController()
 			: m_layout(nullptr)
+			, m_guardController(nullptr)
 			, m_stolenCount(0)
+			, m_escapedCount(0)
+			, m_caughtCount(0)
 		{}
 
 
 		EnemyController::~EnemyController()
 		{}
+
+
+		bool EnemyController::IsAnyHoldingArt() const
+		{
+			for (const EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy != nullptr && entry.enemy->IsHoldingArt()) return true;
+			}
+			return false;
+		}
 
 
 		void EnemyController::Update()
@@ -123,6 +137,23 @@ namespace app
 				Vector3 stolenPosition;
 				if (!entry.enemy->StolenTarget(stolenPosition)) continue;
 				OnStolen(stolenPosition, entry.enemy);
+			}
+
+			// 非常口まで逃げ切った悪党がいたら、持ち出された数を数える(悪党はそのまま次の絵を盗みに戻る)
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy->EscapedWithArt()) ++m_escapedCount;
+			}
+
+			// 絵を持った悪党が警備員に近づいたら捕まる(絵は壁に戻り、同じ種類の新しい悪党が非常口から出てくる)
+			if (m_guardController != nullptr)
+			{
+				for (EnemyEntry& entry : m_enemyList)
+				{
+					if (!entry.enemy->IsHoldingArt()) continue;
+					if (!m_guardController->CanCatch(entry.enemy->GetTransform().GetWorldPosition())) continue;
+					OnCaught(entry);
+				}
 			}
 		}
 
@@ -386,6 +417,51 @@ namespace app
 			{
 				ApplyTargetList(entry);
 			}
+		}
+
+
+		void EnemyController::OnCaught(EnemyEntry& entry)
+		{
+			// 持っていた絵を覚えてから、悪党を出直させる(手から離れる)
+			StealTarget heldTarget;
+			const bool hasHeld = entry.enemy->GetHeldTarget(heldTarget);
+			entry.enemy->Respawn();
+			++m_caughtCount;
+
+			// 取り戻した絵を壁に戻す(また盗まれるようになる)
+			ArtTarget* returnTarget = nullptr;
+			if (hasHeld)
+			{
+				for (ArtTarget& target : m_targetList)
+				{
+					if (!target.isStolen) continue;
+					if ((target.position - heldTarget.position).LengthSq() > 1.0f) continue;
+					returnTarget = &target;
+					break;
+				}
+			}
+			if (returnTarget != nullptr)
+			{
+				returnTarget->isStolen = false;
+				for (StageObject* part : returnTarget->partList)
+				{
+					part->ClearHeld();
+					part->SetIsStolen(false);
+				}
+				// 壁から無くなっている数を戻す
+				--m_stolenCount;
+
+				// ほかの悪党の一覧に足す(今の動きはそのまま)
+				for (EnemyEntry& other : m_enemyList)
+				{
+					if (other.enemy == entry.enemy) continue;
+					if (other.floor != returnTarget->floor) continue;
+					other.enemy->AddTarget({ returnTarget->position, returnTarget->halfSize });
+				}
+			}
+
+			// 出直した悪党には、今の一覧を渡し直す(戻した絵も入る)
+			ApplyTargetList(entry);
 		}
 
 

@@ -165,6 +165,19 @@ namespace app
 		}
 
 
+		void VisitorManager::SetPanic(const bool isPanic)
+		{
+			for (auto& solo : m_soloList)
+			{
+				solo->SetPanic(isPanic);
+			}
+			for (auto& group : m_groupList)
+			{
+				group->SetPanic(isPanic);
+			}
+		}
+
+
 		int VisitorManager::Render(RenderContext& rc, const Vector3& viewerPosition)
 		{
 			// 描くかどうかを決めるものを、このフレームの分だけ 1 回作る

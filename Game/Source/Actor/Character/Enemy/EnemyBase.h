@@ -142,6 +142,35 @@ namespace app
 			 */
 			void RemoveTarget(const Vector3& position);
 			/**
+			 * @brief 美術品を1つ一覧に足す(捕まった悪党から取り戻した絵が、壁に戻った時)
+			 * @param target 足す美術品
+			 * @details 今の動きはそのまま
+			 */
+			void AddTarget(const StealTarget& target);
+			/**
+			 * @brief 盗んだ絵を持ち出したかを受け取る
+			 * @return 非常口に着いたばかりなら true
+			 * @details 1 回受け取ると消える。EnemyController が毎フレーム聞く
+			 */
+			bool EscapedWithArt();
+			/**
+			 * @brief 盗んだ絵を持っているか(壁から取ってから、非常口に着くまで)
+			 * @return 持っていれば true
+			 */
+			bool IsHoldingArt() const { return m_destinationMode && m_destinationMode->IsHolding(); }
+			/**
+			 * @brief 持っている絵(盗んだ時の位置と大きさ)を取得
+			 * @param outTarget 持っている絵
+			 * @return 持っていれば true
+			 */
+			bool GetHeldTarget(StealTarget& outTarget) const;
+			/**
+			 * @brief 捕まった悪党の代わりに、新しい悪党として出直す(同じ種類が、最初に出てくる場所から)
+			 * @details 持っている絵は手から離す(壁に戻すのは EnemyController)。盗み・警戒・追いかけるのをやめて、
+			 *          主人公をマークしたことも忘れる。美術品の一覧は、呼んだ後に EnemyController が渡し直す
+			 */
+			void Respawn();
+			/**
 			 * @brief 盗んだ絵を両手で持ち始める(壁から手の所へ動かす)
 			 * @param partList 盗んだ絵の置物のまとまり(絵と額縁など。空なら何もしない)
 			 * @param center まとまりの真ん中(ここを体の前の持つ所 holdPosition へ動かす)

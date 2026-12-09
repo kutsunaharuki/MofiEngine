@@ -69,20 +69,12 @@ namespace app
 		constexpr const char* STAGE_MODEL_DIRECTORY = "Assets/modelData/Stage/";
 		/** ステージの構造(階・区画・階段) */
 		constexpr const char* STAGE_LAYOUT_PATH = "Assets/stage/MuseumLayout.json";
-		/** 一般客を何組出すか(1 階) */
+		/** 一般客を何組出すか */
 		constexpr const char* VISITOR_SPAWN_PATH = "Assets/parameter/Actor/Character/Visitor/VisitorSpawn.json";
-		/** 一般客を何組出すか(2 階) */
-		constexpr const char* VISITOR_SPAWN_2F_PATH = "Assets/parameter/Actor/Character/Visitor/VisitorSpawn2F.json";
 		/** 警備員を置く場所 */
 		constexpr const char* GUARD_SPAWN_PATH = "Assets/parameter/Actor/Character/Guard/GuardSpawn.json";
 		/** 経路探索の地図を保存しておくファイル(1 階) */
 		constexpr const char* NAV_GRID_1F_CACHE_PATH = "Assets/stage/Museum1F.navgrid";
-		/** 経路探索の地図を保存しておくファイル(2 階) */
-		constexpr const char* NAV_GRID_2F_CACHE_PATH = "Assets/stage/Museum2F.navgrid";
-		/** 2 階の床の高さ(MuseumLayout.json の 2F の height と同じにする) */
-		constexpr float SECOND_FLOOR_HEIGHT = 710.0f;
-		/** 2 階の階の番号(美術品を階で分ける時の番号) */
-		constexpr int SECOND_FLOOR_INDEX = 1;
 	}
 
 
@@ -229,19 +221,6 @@ namespace app
 
 			// 経路探索の地図ができてから作る
 			m_pathfinder = std::make_unique<ai::Pathfinder>(*m_navGrid);
-
-			// 2 階の地図(2 階の一般客が使う)。床の高さを 2 階にして、床がある所だけ通れるようにする
-			// ※ 1 階と同じ作り方だと、吹き抜けや建物の外まで「通れる」になってしまうため
-			m_navGrid2F = std::make_unique<ai::NavGrid>();
-			ai::NavGridSetting navGridSetting2F;
-			navGridSetting2F.floorHeight = SECOND_FLOOR_HEIGHT;
-			navGridSetting2F.isFloorRequired = true;
-			if (!m_navGrid2F->Load(NAV_GRID_2F_CACHE_PATH, stageStamp, navGridSetting2F))
-			{
-				m_navGrid2F->Build(*m_stage, navGridSetting2F);
-				m_navGrid2F->Save(NAV_GRID_2F_CACHE_PATH, stageStamp);
-			}
-			m_pathfinder2F = std::make_unique<ai::Pathfinder>(*m_navGrid2F);
 			m_loadTimeWindow.Mark("NavGrid Build");
 			break;
 		}
@@ -301,6 +280,8 @@ namespace app
 
 			// 警備員を作る(階ごとに JSON の場所へ置く。階を決めるので、ステージの構造の後)
 			m_guardController.Initialize(GUARD_SPAWN_PATH, m_stageLayout.get());
+			// 絵を持った悪党が警備員に近づいたら捕まる(敵の管理が警備員の位置を見る)
+			m_enemyController.SetGuardController(&m_guardController);
 			m_loadTimeWindow.Mark("Guard Start");
 			break;
 		}
@@ -325,6 +306,8 @@ namespace app
 			m_finderController.SetPhotographerCollisionObject(m_boy->GetCollisionObject());
 			// 明かり(影は階ごとに作るので、ステージの構造を渡す)
 			m_lightController.Initialize(m_stageLayout.get());
+			// 警報(天井の赤いランプ)
+			m_alarmController.Initialize();
 
 			// ファインダーコントローラーに敵を登録する
 			for (auto& enemy : m_enemyList)
@@ -347,7 +330,7 @@ namespace app
 			// 主人公に追従するカメラを作成
 			m_gameCamera = std::make_unique<app::camera::GameCamera>();
 			m_gameCamera->Start();
-			// 主人公と同じ方向を向いて始める(踊り場から、1F と 2F のフロアが見える向き)
+			// 主人公と同じ方向を向いて始める
 			m_gameCamera->SetYawDeg(m_boy->GetParameter().initialYawDeg);
 
 			// カメラは主人公を追いかけて、主人公はカメラの向きを基準に動く
@@ -405,7 +388,6 @@ namespace app
 			const FloorVisitorSetting floorSettingList[] =
 			{
 				{ VISITOR_SPAWN_PATH,    m_pathfinder.get(),   m_navGrid.get(),   0 },
-				{ VISITOR_SPAWN_2F_PATH, m_pathfinder2F.get(), m_navGrid2F.get(), SECOND_FLOOR_INDEX },
 			};
 
 			// スレッドに渡す物は、ここ(メインスレッド)で先に用意する
@@ -503,6 +485,23 @@ namespace app
 	}
 
 
+	void InGameScene::UpdateAlarm()
+	{
+		// 絵を持った悪党がいる間だけ鳴らす(捕まるか、非常口に着いて、誰も持っていなくなったら止まる)
+		// ※ デバッグウィンドウの「Force On」の時は、悪党がいなくても鳴らす(見た目の調整用)
+		const bool isAlarm = m_enemyController.IsAnyHoldingArt() || m_alarmController.IsForced();
+		m_alarmController.SetActive(isAlarm);
+		m_alarmController.Update();
+
+		// 鳴っている間は、一般客をパニックにする(止まったら元に戻る)
+		// ※ 止めている階の人も、戻ってきた時に合うように、全部の階に知らせる
+		for (auto& visitorManager : m_visitorManagerList)
+		{
+			visitorManager->SetPanic(isAlarm);
+		}
+	}
+
+
 	bool InGameScene::IsVisitorFloorActive(const actor::VisitorManager& visitorManager) const
 	{
 		// 主人公か階の情報が無ければ、分けない(全部動かす)
@@ -544,6 +543,8 @@ namespace app
 		m_navigationDebugWindow.Draw();
 		// 読み込み時間の表示(Debug / Preview の時だけ)
 		m_loadTimeWindow.Draw();
+		// 警報の見た目の調整(Debug の時だけ。部屋の赤さ・回る光)
+		m_alarmDebugWindow.Draw(m_alarmController);
 		// ゲームループ確認用(Debug の時だけ。撮らずにミッションを進める)
 		DrawGameLoopDebug();
 
@@ -686,6 +687,8 @@ namespace app
 
 		// 明かりの色と向き
 		m_lightController.Update();
+		// 警報(絵を持った悪党がいる間だけ鳴らす)
+		UpdateAlarm();
 
 		// オートフォーカスが選んだ被写体(いなければ nullptr)
 		const camera::IPhotoSubject* focusSubject = m_finderController.GetFocusSubject();
@@ -742,6 +745,9 @@ namespace app
 			K2_PROFILE_CPU("Stage Render (register)");
 			m_stage->Render(rc);
 		}
+
+		// 警報のランプ(天井に付いている。鳴っていない時も見える)
+		m_alarmController.Render(rc);
 
 		// ファインダーの UI(構えていない時は、何も描画されない)
 		m_finderController.Render(rc);
@@ -1115,6 +1121,7 @@ namespace app
 		UpdateVisitors();
 		m_guardController.Update();
 		m_lightController.Update();
+		UpdateAlarm();
 
 		if (m_foundMenu)
 		{
@@ -1230,6 +1237,7 @@ namespace app
 		UpdateVisitors();
 		m_guardController.Update();
 		m_lightController.Update();
+		UpdateAlarm();
 
 		// A で次のセリフへ。全部読んだらミッションを渡す
 		if (!g_pad[0]->IsTrigger(enButtonA)) return;

@@ -150,6 +150,18 @@ namespace app
 			 * @return 組の種類・メンバーの見た目・ベビーカー(SetSpawn を呼んでいなければ、種類は Solo のまま)
 			 */
 			const GroupComposition& GetComposition() const { return m_composition; }
+			/**
+			 * @brief パニックにするか、元に戻すかを設定(警報が鳴っている間はパニック)
+			 * @param isPanic パニックにするなら true
+			 * @details パニックの間は、美術品を見に行かずに、近くの通れる場所を次々に選んで走り回る。
+			 *          戻す時は、その場で少し立ち止まってから、また美術品を見に行く
+			 */
+			void SetPanic(const bool isPanic);
+			/**
+			 * @brief パニックか
+			 * @return パニックなら true
+			 */
+			bool IsPanic() const { return m_isPanic; }
 
 
 		private:
@@ -230,6 +242,16 @@ namespace app
 			 */
 			void StartLook();
 			/**
+			 * @brief パニックの間の親の行動(走る場所に着いたら、また別の場所へ走る)
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 */
+			void UpdatePanicLeader(const float deltaTime);
+			/**
+			 * @brief パニックで走る場所を、親のまわりからランダムに選んで、道順を決める
+			 * @return 道順が見つかれば true
+			 */
+			bool StartPanicRun();
+			/**
 			 * @brief ベビーカーと、乗っている赤ちゃんのモデルを作る(ベビーカーがある組だけ)
 			 */
 			void InitStroller();
@@ -303,6 +325,8 @@ namespace app
 			bool m_hasSpawn;
 			/** 手をつないでいるか(手をつなぐアニメーションを持つ 2 人のカップルだけ) */
 			bool m_isHoldingHands;
+			/** パニックか(警報が鳴っている間) */
+			bool m_isPanic;
 			/** ベビーカーのモデル(ベビーカーが無い組は nullptr) */
 			std::unique_ptr<ModelRender> m_strollerRender;
 			/** ベビーカーに乗っている赤ちゃんのモデル(ベビーカーが無い組は nullptr) */

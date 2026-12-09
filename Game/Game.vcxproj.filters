@@ -276,6 +276,9 @@
     <ClCompile Include="Source\Stage\LightController.cpp">
       <Filter>Source\Stage</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Stage\AlarmController.cpp">
+      <Filter>Source\Stage</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Actor\Character\Enemy\EnemyStateMachine.cpp">
       <Filter>Source\Actor\Character\Enemy</Filter>
     </ClCompile>
@@ -379,6 +382,9 @@
       <Filter>Source\UI\FoundMenu</Filter>
     </ClCompile>
     <ClCompile Include="Source\DebugTool\FlashDebugWindow.cpp">
+      <Filter>Source\DebugTool</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\DebugTool\AlarmDebugWindow.cpp">
       <Filter>Source\DebugTool</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.cpp">
@@ -545,6 +551,9 @@
     <ClInclude Include="Source\Stage\LightController.h">
       <Filter>Source\Stage</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Stage\AlarmController.h">
+      <Filter>Source\Stage</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Actor\Character\Enemy\EnemyStateMachine.h">
       <Filter>Source\Actor\Character\Enemy</Filter>
     </ClInclude>
@@ -663,6 +672,9 @@
       <Filter>Source\UI\FoundMenu</Filter>
     </ClInclude>
     <ClInclude Include="Source\DebugTool\FlashDebugWindow.h">
+      <Filter>Source\DebugTool</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DebugTool\AlarmDebugWindow.h">
       <Filter>Source\DebugTool</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.h">

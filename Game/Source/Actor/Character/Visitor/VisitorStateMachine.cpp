@@ -36,6 +36,7 @@ namespace app
 			AddState<VisitorWalkTalkState>(*this);
 			AddState<VisitorHoldHandsIdleState>(*this);
 			AddState<VisitorHoldHandsWalkState>(*this);
+			AddState<VisitorPanicState>(*this);
 		}
 
 
@@ -109,6 +110,9 @@ namespace app
 
 		core::IState* VisitorStateMachine::GetChangeState()
 		{
+			// パニックの間は、ほかのステートにはならない(警報が止まるまで、ずっと走る)
+			if (m_visitorOwner->IsPanicking()) return FindState(VisitorPanicState::ID());
+
 			const bool isMoving = m_visitorOwner->GetMoveAmount() >= MOVE_AMOUNT_THRESHOLD;
 			const bool isTalking = m_visitorOwner->IsTalking();
 

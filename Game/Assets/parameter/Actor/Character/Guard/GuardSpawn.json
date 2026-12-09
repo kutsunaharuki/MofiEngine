@@ -1,5 +1,5 @@
 {
-  "comment":"警備員を置く場所。GuardController がインゲームの最初に 1 回だけ読む。briefing が true の人がミッションを出す。y はその階の床の高さ(1F:0 / 2F:710)。位置は仮なので、主人公を歩かせて合わせる",
+  "comment":"警備員を置く場所。GuardController がインゲームの最初に 1 回だけ読む。briefing が true の人がミッションを出す。y は床の高さ(0)。位置は仮なので、主人公を歩かせて合わせる。2 階を無くしたので 1 階の 2 人だけ",
   "guards":[
     {
       "comment":"1F 入口(ミッションを出す)",
@@ -11,16 +11,6 @@
       "comment":"1F 東(階段の手前。階段の下は通れないので、館内側に置く)",
       "position":[1700,0,450],
       "rotationDegY":-90
-    },
-    {
-      "comment":"2F 北(真ん中の部屋の北側)",
-      "position":[500,710,1000],
-      "rotationDegY":180
-    },
-    {
-      "comment":"2F 南(真ん中の部屋の南側)",
-      "position":[500,710,-350],
-      "rotationDegY":0
     }
   ]
 }

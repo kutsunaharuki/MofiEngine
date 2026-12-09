@@ -1,0 +1,71 @@
+{
+  "comment": "警報(悪党が絵を持っている間、天井の赤いランプが光って回る)。AlarmController がインゲームの最初に 1 回だけ読む",
+  "comment_fadeTime": "赤くなる・元に戻るまでの時間(秒)",
+  "comment_lampModel": "ランプの見た目(半径 1 の球。仮で preset/VolumePointLight.tkm を赤くした物)",
+  "comment_lampScale": "ランプの大きさ(球の半径)",
+  "comment_lamps": "ランプを置く場所(天井の少し下)。光はエンジンの都合で 4 つまで",
+  "comment_lightAngle": "光の広がり(円錐の角度。度)",
+  "comment_lightColor": "光の色(明るさも入る。大きいほど強い)",
+  "comment_lightDrop": "光を出す位置(ランプの中心から下へ)",
+  "comment_lightPitch": "光を下へ向ける角度(度。0 で真横、90 で真下)",
+  "comment_lightRange": "光が届く距離(遠いほど弱くなり、この距離で 0)",
+  "comment_pulse": "明滅。pulseAmount は深さ(0 で明滅しない)、pulseSpeed は 1 秒に何回",
+  "comment_rotateSpeed": "光がY軸で回る速さ(度 / 秒)",
+  "comment_tintColor": "鳴っている間、部屋(環境光とライトの色)に掛ける色。1 で元のまま。緑と青を下げると赤く見える",
+  "comment_tintStrength": "部屋を赤くする強さ(0 で赤くしない、1 で tintColor そのもの)。赤すぎて目が痛い時は下げる",
+  "fadeTime": 1.0789999961853027,
+  "lampModel": "Assets/modelData/Alarm/AlarmLamp.tkm",
+  "lampScale": 15.0,
+  "lamps": [
+    {
+      "comment": "メインホール 西",
+      "position": [
+        -457,
+        668,
+        446
+      ]
+    },
+    {
+      "comment": "メインホール 中央",
+      "position": [
+        443,
+        668,
+        446
+      ]
+    },
+    {
+      "comment": "メインホール 東",
+      "position": [
+        1343,
+        668,
+        446
+      ]
+    },
+    {
+      "comment": "東の部屋(前の階段の部屋)",
+      "position": [
+        2790,
+        668,
+        270
+      ]
+    }
+  ],
+  "lightAngle": 30.0,
+  "lightColor": [
+    4.0,
+    0.0,
+    0.0
+  ],
+  "lightDrop": 20.0,
+  "lightPitch": 45.0,
+  "lightRange": 2000.0,
+  "pulseAmount": 0.6830000281333923,
+  "pulseSpeed": 0.9760000109672546,
+  "rotateSpeed": 360.0,
+  "tintColor": [
+    1.0,
+    0.45098039507865906,
+    0.47058823704719543
+  ],
+  "tintStrength": 0.7929999828338623
+}
