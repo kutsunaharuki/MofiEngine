@@ -502,6 +502,8 @@ namespace app
 		std::vector<Vector3> thiefPositionList;
 		m_enemyController.CollectHoldingArtPositions(thiefPositionList);
 		m_guardController.SetChaseTargetList(thiefPositionList);
+		// 鳴り始めてから少したつと、増援の警備員が出てくる(止まったら戻って消える)
+		m_guardController.SetAlarm(isAlarm);
 
 		// 鳴っている間は、一般客をパニックにする(止まったら元に戻る)
 		// ※ 止めている階の人も、戻ってきた時に合うように、全部の階に知らせる

@@ -12,5 +12,19 @@
       "position":[1700,0,450],
       "rotationDegY":-90
     }
+  ],
+  "comment_reinforcement":"警報が鳴ってから何秒か経つとここから出てくる警備員(増援)。警報が止まると出てきた所へ戻って消える",
+  "reinforcementDelay":3.0,
+  "reinforcements":[
+    {
+      "comment":"西の非常口から増援(ドアは -771, 0, -582。ドアの位置だと壁の中なので、館内側の通れる所)",
+      "position":[-700,0,-430],
+      "rotationDegY":0
+    },
+    {
+      "comment":"南の非常口から増援",
+      "position":[3470,0,420],
+      "rotationDegY":-90
+    }
   ]
 }

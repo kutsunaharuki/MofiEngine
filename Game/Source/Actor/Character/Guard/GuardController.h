@@ -62,6 +62,12 @@ namespace app
 			 * @details 警報が鳴っている間は、絵を持っている悪党のうち、自分に一番近い 1 人へ走る
 			 */
 			void SetChaseTargetList(const std::vector<Vector3>& targetList) { m_chaseTargetList = targetList; }
+			/**
+			 * @brief 警報が鳴っているかを設定
+			 * @param isAlarm 警報が鳴っているか
+			 */
+			void SetAlarm(const bool isAlarm);
+
 			/** 更新処理(全員) */
 			void Update();
 			/**
@@ -141,6 +147,29 @@ namespace app
 			 * @details 詰まっている時は、詰まった所を避けて求め直す
 			 */
 			bool StartPath(GuardEntry& entry, const Vector3& goal, const bool isRefresh = false);
+			/**
+			 * @brief 警備員を作る
+			 * @param position 置く場所(増援なら出てくる場所)
+			 * @param rotationDegY 置くときの向き(度)
+			 * @param isBriefing ミッションを出す人か
+			 * @param isReinforcement 増援か(増援なら作った後に隠しておく)
+			 */
+			void AddGuard(const Vector3& position, const float rotationDegY, const bool isBriefing, const bool isReinforcement);
+			/**
+			 * @brief 時間が来たら増援を出す
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 */
+			void UpdateReinforcement(const float deltaTime);
+			/**
+			 * @brief 増援を出す(出てくる場所へワープ)
+			 * @param entry 警備員1人分
+			 */
+			void Appear(GuardEntry& entry);
+			/**
+			 * @brief 増援を隠す(床の下に隠す。描画も更新もしない)
+			 * @param entry 警備員1人分
+			 */
+			void Hide(GuardEntry& entry);
 
 
 		private:
@@ -163,6 +192,10 @@ namespace app
 				float repathTimer = 0.0f;
 				/** あきらめて立ち止まる残りの時間(秒) */
 				float waitTimer = 0.0f;
+				/** 増援か(警報で出てきて、止まったら戻って消える) */
+				bool isReinforcement = false;
+				/** 出ているか(false の間は、更新も描画もせず、捕まえる・逃げ込む先にもならない) */
+				bool isActive = true;
 			};
 
 
@@ -179,6 +212,13 @@ namespace app
 			const ai::NavGrid* m_navGrid;
 			/** 追いかける悪党の位置(絵を持っている悪党。空なら追いかけない) */
 			std::vector<Vector3> m_chaseTargetList;
+
+			/** 警報が鳴っているか */
+			bool m_isAlarm;
+			/** 警報が鳴ってから増援が出てくるまでの時間(秒) */
+			float m_reinforcementDelay;
+			/** 増援が出てくるまでの残り時間(0以下なら出さない) */
+			float m_reinforcementTimer;
 		};
 	}
 }

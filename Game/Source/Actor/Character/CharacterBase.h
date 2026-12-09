@@ -107,10 +107,19 @@ namespace app
 			 * @brief 指定した位置に移動させる(ワープ)
 			 * @param position 移動先
 			 * @details キャラクターコントローラーの位置も合わせて変えて、移動速度は 0 に戻す。
-			 *          SetPosition だけだと、次の更新でキャラクターコントローラーの位置に戻されるので、こちらを使う
+			 *          SetPosition だけだと、次の更新でキャラクターコントローラーの位置に戻されるので、こちらを使う。
+			 *          当たり判定の体もすぐ動かす(更新しないキャラクターの体が、前の場所に残らないように)
 			 */
 			void Warp(const Vector3& position)
 			{
+				// 当たり判定の体も一緒に動かす
+				// ※ キャラクターコントローラーの SetPosition は位置の数字を変えるだけで、体は次の更新(Execute)で動く。
+				//    隠している増援のように更新しないキャラクターは、体が前の場所に残って、ほかのキャラクターがぶつかってしまう
+				// ※ 体の真ん中は足元より上にある(カプセルの半分 + 半径)ので、今の足元との差をそのまま使う
+				btTransform& bodyTransform = m_characterController.GetRigidBody()->GetBody()->getWorldTransform();
+				const float bodyOffsetY = bodyTransform.getOrigin().y() - m_characterController.GetPosition().y;
+				bodyTransform.setOrigin(btVector3(position.x, position.y + bodyOffsetY, position.z));
+
 				m_characterController.SetPosition(position);
 				m_transform.SetLocalPosition(position);
 				m_moveSpeed = Vector3(0.0f, 0.0f, 0.0f);

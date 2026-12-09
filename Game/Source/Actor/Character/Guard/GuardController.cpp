@@ -9,7 +9,10 @@
 #include "Source/Util/JsonConverter.h"
 #include "Source/AI/Navigation/Pathfinder.h"
 #include "Source/AI/Navigation/PathFollower.h"
+#include "Source/AI/Navigation/NavGrid.h"
 #include <cfloat>
+#include <climits>
+#include <cstdlib>
 #include <vector>
 
 
@@ -25,6 +28,63 @@ namespace app
 			constexpr float MOVE_AMOUNT_THRESHOLD = 0.01f;
 			/** 続けて詰まりすぎた時に、立ち止まる時間(秒) */
 			constexpr float GIVE_UP_WAIT_TIME = 1.0f;
+			
+			/** 増援を隠しておく深さ */
+			constexpr float HIDE_DEPTH = 1000.0f;
+			/** 増援が出てくるまでの時間の初期値(秒) */
+			constexpr float DEFAULT_REINFORCEMENT_DELAY = 3.0f;
+			/** 通れるマスを探す時に、何マス先まで探すか */
+			constexpr int OPEN_CELL_SEARCH_RADIUS = 5;
+
+
+			/**
+			 * @brief 通れないマスにある場所を、一番近い通れるマスの真ん中へずらす
+			 * @param navGrid 地図(nullptr なら、ずらさない)
+			 * @param position 場所
+			 * @return 通れる場所(元が通れる時や、近くに通れるマスが無い時は、元の場所のまま)
+			 * @details 増援の出てくる場所が壁やドアに重なっていると、出てきた瞬間に挟まって動けなくなるため
+			 */
+			Vector3 MoveToOpenCell(const ai::NavGrid* navGrid, const Vector3& position)
+			{
+				if (navGrid == nullptr) return position;
+
+				int cellX = 0;
+				int cellZ = 0;
+				if (!navGrid->WorldToCell(position, cellX, cellZ)) return position;
+				if (!navGrid->IsBlocked(cellX, cellZ)) return position;
+
+				// 元のマスを囲む輪を、1 マスずつ広げながら探す(同じ輪の中では、近い方を選ぶ)
+				for (int radius = 1; radius <= OPEN_CELL_SEARCH_RADIUS; ++radius)
+				{
+					int bestX = 0;
+					int bestZ = 0;
+					int bestDistSq = INT_MAX;
+					for (int offsetZ = -radius; offsetZ <= radius; ++offsetZ)
+					{
+						for (int offsetX = -radius; offsetX <= radius; ++offsetX)
+						{
+							// 輪の上のマスだけ調べる(内側は前の輪で調べ終わっている)
+							if (std::abs(offsetX) != radius && std::abs(offsetZ) != radius) continue;
+							if (navGrid->IsBlocked(cellX + offsetX, cellZ + offsetZ)) continue;
+
+							const int distSq = offsetX * offsetX + offsetZ * offsetZ;
+							if (distSq < bestDistSq)
+							{
+								bestDistSq = distSq;
+								bestX = cellX + offsetX;
+								bestZ = cellZ + offsetZ;
+							}
+						}
+					}
+					if (bestDistSq != INT_MAX)
+					{
+						Vector3 openPosition = navGrid->CellToWorld(bestX, bestZ);
+						openPosition.y = position.y;
+						return openPosition;
+					}
+				}
+				return position;
+			}
 		}
 
 
@@ -34,6 +94,9 @@ namespace app
 			, m_pathfinder(nullptr)
 			, m_navGrid(nullptr)
 			, m_chaseTargetList()
+			, m_isAlarm(false)
+			, m_reinforcementDelay(DEFAULT_REINFORCEMENT_DELAY)
+			, m_reinforcementTimer(0.0f)
 		{}
 
 
@@ -53,34 +116,26 @@ namespace app
 
 			for (const nlohmann::json& item : json["guards"])
 			{
-				const Vector3 position = util::JsonConverter::ToVector3(item, "position");
-				Quaternion rotation;
-				rotation.SetRotationDegY(util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f));
+				AddGuard(
+					util::JsonConverter::ToVector3(item, "position"),
+					util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
+					util::JsonConverter::ToBool(item, "briefing", false),
+					false);
+			}
 
-				// 位置と向きを決めてから Start(キャラクターコントローラーを今の位置に作るため)
-				auto guard = std::make_unique<Guard>();
-				guard->SetPosition(position);
-				guard->SetRotation(rotation);
-				guard->Start();
-
-				// ミッションを出す人(最初に briefing が付いていた 1 人だけ)
-				if (m_briefingGuard == nullptr && util::JsonConverter::ToBool(item, "briefing", false))
+			// 増援(警報が鳴ってから出てくる。読み込みの時に作っておいて、出てくるまで隠しておく)
+			// ※ 鳴った瞬間に作ると、モデルを作る時間(Debug で 1 体約 1 秒)だけ画面が止まるため
+			m_reinforcementDelay = util::JsonConverter::ToFloat(json, "reinforcementDelay", DEFAULT_REINFORCEMENT_DELAY);
+			if (json.contains("reinforcements") && json["reinforcements"].is_array())
+			{
+				for (const nlohmann::json& item : json["reinforcements"])
 				{
-					m_briefingGuard = guard.get();
+					AddGuard(
+						util::JsonConverter::ToVector3(item, "position"),
+						util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
+						false,
+						true);
 				}
-
-				GuardEntry entry;
-				entry.guard = std::move(guard);
-				entry.floor = ToFloorIndex(position.y);
-				// 元の場所と向き(警報が止まったら、ここへ戻って同じ方を向く)
-				entry.homePosition = position;
-				entry.homeForward = Vector3::AxisZ;
-				rotation.Apply(entry.homeForward);
-				entry.pathFollower = std::make_unique<ai::PathFollower>();
-				entry.pathFollower->SetNavGrid(m_navGrid);
-				// 警備員は悪党より遅いので、詰まりは「自分が動けたか」で測る(距離が縮まらなくても、動けていれば詰まりではない)
-				entry.pathFollower->SetStuckByMovement(true);
-				m_guardList.push_back(std::move(entry));
 			}
 		}
 
@@ -96,12 +151,27 @@ namespace app
 		}
 
 
+		void GuardController::SetAlarm(const bool isAlarm)
+		{
+			// 鳴り始めた時だけ、増援が出てくるまでの時間を数え始める
+			if (isAlarm && !m_isAlarm) m_reinforcementTimer = m_reinforcementDelay;
+			m_isAlarm = isAlarm;
+		}
+
+
 		void GuardController::Update()
 		{
 			// 警備員はスローモーションにしない(ステートマシンと同じ)
 			const float deltaTime = g_gameTime->GetFrameDeltaTime();
+
+			// 時間が来たら、増援を出す
+			UpdateReinforcement(deltaTime);
+
 			for (GuardEntry& entry : m_guardList)
 			{
+				// 隠れている増援は、更新しない(床の下で落ちていかないように)
+				if (!entry.isActive) continue;
+
 				// 走る方向を決めてから更新する(ステートマシンが、走る・待機を選ぶ)
 				UpdateMove(entry, deltaTime);
 				entry.guard->Update();
@@ -193,7 +263,12 @@ namespace app
 				guard.SetFaceDirection(entry.homeForward);
 			}
 
-			// 3. 元の場所で立っている
+			// 3. 元の場所で立っている(増援は、出てきた所に戻ったら消える)
+			if (entry.isReinforcement)
+			{
+				Hide(entry);
+				return;
+			}
 			guard.SetMoveDirection(Vector3::Zero);
 		}
 
@@ -242,11 +317,92 @@ namespace app
 			return true;
 		}
 
+		
+		void GuardController::AddGuard(const Vector3& jsonPosition, const float rotationDegY, const bool isBriefing, const bool isReinforcement)
+		{
+			// 増援は出てきた後に歩くので、壁やドアに重なっていたら、近くの通れる所へずらす
+			// ※ ふつうの警備員は、置いた所に立っているだけなので、JSON のまま
+			const Vector3 position = isReinforcement ? MoveToOpenCell(m_navGrid, jsonPosition) : jsonPosition;
+
+			Quaternion rotation;
+			rotation.SetRotationDegY(rotationDegY);
+
+			// 位置と向きを決めてから Start(キャラクターコントローラーを今の位置に作るため)
+			auto guard = std::make_unique<Guard>();
+			guard->SetPosition(position);
+			guard->SetRotation(rotation);
+			guard->Start();
+
+			// ミッションを出す人(最初に briefing が付いていた 1 人だけ)
+			if (m_briefingGuard == nullptr && isBriefing)
+			{
+				m_briefingGuard = guard.get();
+			}
+
+			GuardEntry entry;
+			entry.guard = std::move(guard);
+			entry.floor = ToFloorIndex(position.y);
+			// 元の場所と向き(警報が止まったら、ここへ戻って同じ方を向く。増援は、ここへ戻って消える)
+			entry.homePosition = position;
+			entry.homeForward = Vector3::AxisZ;
+			rotation.Apply(entry.homeForward);
+			entry.pathFollower = std::make_unique<ai::PathFollower>();
+			entry.pathFollower->SetNavGrid(m_navGrid);
+			// 警備員は悪党より遅いので、詰まりは「自分が動けたか」で測る(距離が縮まらなくても、動けていれば詰まりではない)
+			entry.pathFollower->SetStuckByMovement(true);
+			entry.isReinforcement = isReinforcement;
+
+			// 増援は、警報が鳴るまで隠しておく
+			if (isReinforcement) Hide(entry);
+
+			m_guardList.push_back(std::move(entry));
+		}
+
+
+		void GuardController::UpdateReinforcement(const float deltaTime)
+		{
+			// 鳴っていない・もう出した時は何もしない(出る前に止まったら、出さない)
+			if (!m_isAlarm || m_reinforcementTimer <= 0.0f) return;
+
+			m_reinforcementTimer -= deltaTime;
+			if (m_reinforcementTimer > 0.0f) return;
+
+			// 隠れている増援を出す(戻る途中の増援は、そのまま追いかけ直す)
+			for (GuardEntry& entry : m_guardList)
+			{
+				if (entry.isReinforcement && !entry.isActive) Appear(entry);
+			}
+		}
+
+
+		void GuardController::Appear(GuardEntry& entry)
+		{
+			// 出てくる場所へワープして、追いかけ始める(悪党がいれば、次の UpdateMove で Chase になる)
+			entry.guard->Warp(entry.homePosition);
+			entry.isActive = true;
+			entry.mode = MoveMode::Stay;
+			entry.repathTimer = 0.0f;
+			entry.waitTimer = 0.0f;
+		}
+
+
+		void GuardController::Hide(GuardEntry& entry)
+		{
+			// 床の下へ(当たり判定の体を、館の中に残さないため)。更新しないので、落ちていくこともない
+			entry.guard->Warp(entry.homePosition - Vector3(0.0f, HIDE_DEPTH, 0.0f));
+			entry.guard->SetMoveDirection(Vector3::Zero);
+			entry.pathFollower->Clear();
+			entry.mode = MoveMode::Stay;
+			entry.isActive = false;
+		}
+
 
 		void GuardController::Render(RenderContext& rc)
 		{
 			for (GuardEntry& entry : m_guardList)
 			{
+				// 隠れている増援は描かない
+				if (!entry.isActive) continue;
 				entry.guard->Render(rc);
 			}
 		}
@@ -261,7 +417,8 @@ namespace app
 			float nearestDistanceSq = FLT_MAX;
 			for (const GuardEntry& entry : m_guardList)
 			{
-				if (entry.floor != floor) continue;
+				// ほかの階の人と、隠れている増援は選ばない
+				if (entry.floor != floor || !entry.isActive) continue;
 
 				const Vector3 toGuard = entry.guard->GetTransform().GetWorldPosition() - position;
 				const float distanceSq = toGuard.LengthSq();
