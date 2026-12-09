@@ -64,6 +64,21 @@ namespace app
 			 */
 			void Play(const EnSoundType type, const char* filePath);
 			/**
+			 * @brief 音をループで鳴らす(StopLoop を呼ぶまで鳴り続ける)
+			 * @param type 音の種類(音量はこの種類に従う)
+			 * @param filePath waveファイルのパス(SoundType.h の定数を使う)
+			 * @details 同じファイルがもうループで鳴っていれば、何もしない(重ねて鳴らさない)。
+			 *          SE でもループにできる(警報など)。止める時は、同じ種類の SE を全部止める Stop ではなく StopLoop を使う
+			 */
+			void PlayLoop(const EnSoundType type, const char* filePath);
+			/**
+			 * @brief PlayLoop で鳴らした音を止める
+			 * @param type 音の種類
+			 * @param filePath waveファイルのパス
+			 * @details 同じ種類の、ほかの音は止めない
+			 */
+			void StopLoop(const EnSoundType type, const char* filePath);
+			/**
 			 * @brief その種類の音を、全て止める
 			 * @param type 音の種類
 			 */
@@ -126,6 +141,8 @@ namespace app
 				SoundSource* source;
 				/** waveファイルの、WaveFileBank の番号 */
 				int bankNumber;
+				/** PlayLoop で鳴らしたか(StopLoop で探すのに使う) */
+				bool isLoop = false;
 			};
 
 

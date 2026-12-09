@@ -47,6 +47,8 @@ namespace app
 			constexpr const char* SHUTTER = "Assets/sound/SE/AS_1083733_Shutter.wav";
 			/** 革靴の足音(1 歩分。元の長い足音から 1 歩だけ切り出した) */
 			constexpr const char* FOOTSTEP = "Assets/sound/SE/AS_369829_Footstep.wav";
+			/** 警報(ループで鳴らす。SoundManager::PlayLoop / StopLoop) */
+			constexpr const char* ALARM = "Assets/sound/SE/Alarm.wav";
 		}
 
 

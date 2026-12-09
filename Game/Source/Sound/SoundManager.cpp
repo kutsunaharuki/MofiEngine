@@ -104,6 +104,52 @@ namespace app
 		}
 
 
+		void SoundManager::PlayLoop(const EnSoundType type, const char* filePath)
+		{
+			const int bankNumber = LoadAndGetBankNumber(filePath);
+			if (bankNumber == INVALID_BANK_NUMBER) return;
+
+			RemoveFinishedSound(type);
+			std::vector<PlayingSound>& playingList = m_playingList[ToIndex(type)];
+
+			// もうループで鳴っていれば、そのまま続ける(重ねると音が大きくなる)
+			for (const PlayingSound& sound : playingList)
+			{
+				if (sound.isLoop && sound.bankNumber == bankNumber) return;
+			}
+
+			// 種類と同じ名前で作る(鳴っている音を探す RemoveFinishedSound で見つかるように)
+			SoundSource* source = NewGO<SoundSource>(0, GetSetting(type).objectName);
+			source->Init(bankNumber);
+			source->SetVolume(ComputeVolume(type));
+			source->Play(true);
+
+			playingList.push_back({ source, bankNumber, true });
+		}
+
+
+		void SoundManager::StopLoop(const EnSoundType type, const char* filePath)
+		{
+			// まだ読み込んでいない音は、鳴っていない
+			auto it = m_bankNumberMap.find(filePath);
+			if (it == m_bankNumberMap.end()) return;
+			const int bankNumber = it->second;
+
+			RemoveFinishedSound(type);
+			std::vector<PlayingSound>& playingList = m_playingList[ToIndex(type)];
+			for (PlayingSound& sound : playingList)
+			{
+				if (!sound.isLoop || sound.bankNumber != bankNumber) continue;
+				sound.source->Stop();
+				DeleteGO(sound.source);
+			}
+			playingList.erase(
+				std::remove_if(playingList.begin(), playingList.end(),
+					[&](const PlayingSound& sound) { return sound.isLoop && sound.bankNumber == bankNumber; }),
+				playingList.end());
+		}
+
+
 		void SoundManager::Stop(const EnSoundType type)
 		{
 			RemoveFinishedSound(type);
