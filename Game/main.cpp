@@ -84,9 +84,6 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 			RenderingEngine::GetInstance().Execute(g_graphicsEngine->GetRenderContext());
 		}
 
-		// デモウィンドウを表示
-		//ImGui::ShowDemoWindow();
-
 #ifdef K2_PROFILER_ENABLED
 		// 処理時間のウィンドウ(ImGui::Render の前に呼ぶ)
 		profilerWindow.Draw();
