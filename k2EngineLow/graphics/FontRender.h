@@ -8,6 +8,9 @@
 
 namespace nsK2EngineLow
 {
+	struct FontData;
+
+
 	/**
 	 * @brief 文字を描画するクラス
 	 * @details SpriteRender と同じ使い方で、Draw を呼ぶと RenderingEngine の2Dパスで描画される。
@@ -84,15 +87,28 @@ namespace nsK2EngineLow
 			m_shadowOffset = shadowOffset;
 			m_shadowColor = shadowColor;
 		}
+		/**
+		 * @brief 使うフォントを設定
+		 * @param filePath .spritefont のパス(nullptr や 空なら、初期フォント)
+		 */
+		void SetFont(const wchar_t* filePath);
 
 		/**
 		 * @brief 文字列の大きさを取得(拡大前)
 		 * @return 横幅(x)と縦幅(y)
 		 */
 		Vector2 GetTextSize() const;
+		/**
+		 * @brief 実際に文字が描かれる範囲を取得(拡大前)
+		 * @return 左(x)・上(y)・右(z)・下(w)。文字列の左上が (0, 0) で、下が +Y
+		 * @details GetTextSize は行の高さ(上下のすき間込み)。下線などを文字の形に合わせたい時はこちらを使う
+		 */
+		Vector4 GetTextDrawBounds() const;
 
 
 	private:
+		/** 使うフォント */
+		const FontData* m_font;
 		/** 文字列 */
 		std::wstring m_text;
 		/** 位置 */

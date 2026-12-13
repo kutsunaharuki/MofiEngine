@@ -144,6 +144,13 @@ namespace
 					JsonConverter::ToVector4(item, "shadowColor", Vector4(0.0f, 0.0f, 0.0f, 1.0f))
 				);
 			}
+
+			// フォントは "font"を書いた時だけ変える(書かなければ初期フォント)
+			const std::wstring font = JsonConverter::ToWString(item, "font");
+			if (!font.empty())
+			{
+				ui->SetFont(font.c_str());
+			}
 			return ui;
 		}
 		if (type == "UIFrame")

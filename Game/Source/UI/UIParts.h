@@ -511,6 +511,11 @@ namespace app
 			 */
 			void SetText(const wchar_t* text) { m_fontRender.SetText(text); }
 			/**
+			 * @brief 使うフォントを設定
+			 * @param .spritefontのパス
+			 */
+			void SetFont(const wchar_t* filePath) { m_fontRender.SetFont(filePath); }
+			/**
 			 * @brief 文字列を取得
 			 * @return 文字列
 			 */
@@ -532,6 +537,12 @@ namespace app
 			 * @return 横幅(x)と縦幅(y)
 			 */
 			Vector2 GetSize() const override { return m_fontRender.GetTextSize(); }
+			/**
+			 * @brief 実際に文字が描かれる範囲を取得(スケール適用前)
+			 * @return 左(x)・上(y)・右(z)・下(w)。文字列の左上が (0, 0) で、下が +Y
+			 * @details GetSize は行の高さ(上下のすき間込み)。下線を文字の形に合わせる時などに使う
+			 */
+			Vector4 GetDrawBounds() const { return m_fontRender.GetTextDrawBounds(); }
 
 
 		private:

@@ -6,10 +6,10 @@
 #include "font.h"
 
 namespace nsK2EngineLow {
-	void Font::Begin(RenderContext& rc)
+	void Font::Begin(RenderContext& rc, const FontData* font)
 	{
 		auto& fontEngine = g_graphicsEngine->GetFontEngine();
-		fontEngine.BeginDraw(rc);
+		fontEngine.BeginDraw(rc, font);
 	}
 	void Font::End(RenderContext& rc)
 	{

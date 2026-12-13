@@ -18,6 +18,7 @@ namespace nsK2EngineLow
 		, m_isDrawShadow(false)
 		, m_shadowOffset(0.0f)
 		, m_shadowColor(0.0f, 0.0f, 0.0f, 1.0f)
+		, m_font(nullptr)
 	{}
 
 
@@ -55,7 +56,7 @@ namespace nsK2EngineLow
 
 		// ※ FontEngine::Draw の最後の引数は、そのまま DirectXTK の origin(ピクセル)として使われる
 		auto& fontEngine = g_graphicsEngine->GetFontEngine();
-		fontEngine.BeginDraw(rc);
+		fontEngine.BeginDraw(rc,m_font);
 
 		if (m_isDrawShadow)
 		{
@@ -73,17 +74,29 @@ namespace nsK2EngineLow
 			for (const Vector2& offset : offsetTable)
 			{
 				Vector2 shadowPosition(position.x + offset.x, position.y + offset.y);
-				fontEngine.Draw(text, shadowPosition, m_shadowColor, rotation, m_scale, origin);
+				fontEngine.Draw(text, shadowPosition, m_shadowColor, rotation, m_scale, origin, m_font);
 			}
 		}
 
-		fontEngine.Draw(text, position, m_color, rotation, m_scale, origin);
+		fontEngine.Draw(text, position, m_color, rotation, m_scale, origin, m_font);
 		fontEngine.EndDraw(rc);
+	}
+
+
+	void FontRender::SetFont(const wchar_t* filePath)
+	{
+		m_font = g_graphicsEngine->GetFontEngine().LoadFont(filePath);
 	}
 
 
 	Vector2 FontRender::GetTextSize() const
 	{
-		return g_graphicsEngine->GetFontEngine().MeasureString(m_text.c_str());
+		return g_graphicsEngine->GetFontEngine().MeasureString(m_text.c_str(),m_font);
+	}
+
+
+	Vector4 FontRender::GetTextDrawBounds() const
+	{
+		return g_graphicsEngine->GetFontEngine().MeasureDrawBounds(m_text.c_str(), m_font);
 	}
 }

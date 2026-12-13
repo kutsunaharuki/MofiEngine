@@ -7,21 +7,10 @@ using namespace DirectX;
 namespace nsK2EngineLow {
 	FontEngine::~FontEngine()
 	{
-		if (m_srvDescriptorHeap != nullptr) {
-			m_srvDescriptorHeap->Release();
-		}
 	}
 	void FontEngine::Init()
 	{
 		auto d3dDevice = g_graphicsEngine->GetD3DDevice();
-
-		// ディスクリプタヒープを作成。
-		D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc = {};
-
-		srvHeapDesc.NumDescriptors = 1;
-		srvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-		srvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-		auto hr = d3dDevice->CreateDescriptorHeap(&srvHeapDesc, IID_PPV_ARGS(&m_srvDescriptorHeap));
 
 		ResourceUploadBatch re(d3dDevice);
 		re.Begin();
@@ -46,42 +35,82 @@ namespace nsK2EngineLow {
 			re,
 			sprBatchDesc,
 			&viewport);
-		// SpriteFontを作成。
-		D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle = m_srvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
-		D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = m_srvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
-		m_spriteFont = make_unique<SpriteFont>(
-			d3dDevice,
-			re,
-			L"Assets/font/myfile.spritefont",
-			cpuHandle,
-			gpuHandle);
-
-		// フォントに無い文字があると、DrawString / MeasureString が例外を投げて止まるので、代わりの文字を設定する
-		if (m_spriteFont->ContainsCharacter(L'?')) {
-			m_spriteFont->SetDefaultCharacter(L'?');
-		}
 
 		re.End(g_graphicsEngine->GetCommandQueue());
+
+		// いつものフォント
+		m_defaultFont = CreateFontData(L"Assets/font/myfile.spritefont");
 	}
 
-	void FontEngine::BeginDraw(RenderContext& rc)
+	std::unique_ptr<FontData> FontEngine::CreateFontData(const wchar_t* filePath)
+	{
+		auto d3dDevice = g_graphicsEngine->GetD3DDevice();
+		auto font = make_unique<FontData>();
+
+		// フォントの画像を置く場所(フォント1つにつき1つ)
+		D3D12_DESCRIPTOR_HEAP_DESC srvHeapDesc = {};
+		srvHeapDesc.NumDescriptors = 1;
+		srvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+		srvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+		if (FAILED(d3dDevice->CreateDescriptorHeap(&srvHeapDesc, IID_PPV_ARGS(&font->srvDescriptorHeap)))) {
+			return nullptr;
+		}
+
+		try {
+			ResourceUploadBatch re(d3dDevice);
+			re.Begin();
+			font->spriteFont = make_unique<SpriteFont>(
+				d3dDevice,
+				re,
+				filePath,
+				font->srvDescriptorHeap->GetCPUDescriptorHandleForHeapStart(),
+				font->srvDescriptorHeap->GetGPUDescriptorHandleForHeapStart());
+			// 読み込みが終わるまで待つ(途中で描くと文字が出ないため)
+			re.End(g_graphicsEngine->GetCommandQueue()).wait();
+		}
+		catch (const std::exception&) {
+			// ファイルが無い・壊れている時はいつものフォントで描く
+			return nullptr;
+		}
+
+		if (font->spriteFont->ContainsCharacter(L'?')) {
+			font->spriteFont->SetDefaultCharacter(L'?');
+		}
+		return font;
+	}
+
+	const FontData* FontEngine::LoadFont(const wchar_t* filePath)
+	{
+		if (filePath == nullptr || filePath[0] == L'\0') {
+			return nullptr;
+		}
+		// 読み込み済みならそれを使う
+		auto it = m_fontMap.find(filePath);
+		if (it != m_fontMap.end()) {
+			return it->second.get();
+		}
+
+		// 失敗した時も nullptr を覚えておく(何度も読みに行かないように)
+		std::unique_ptr<FontData> font = CreateFontData(filePath);
+		const FontData* result = font.get();
+		m_fontMap.emplace(filePath, std::move(font));
+		return result;
+	}
+
+	void FontEngine::BeginDraw(RenderContext& rc, const FontData* font)
 	{
 		auto commandList = g_graphicsEngine->GetCommandList();
-		auto d3dDevice = g_graphicsEngine->GetD3DDevice();
-		m_spriteBatch->Begin(
-			commandList,
-			SpriteSortMode_Deferred,
-			g_matIdentity
-		);
-		commandList->SetDescriptorHeaps(1, &m_srvDescriptorHeap);
+		m_spriteBatch->Begin(commandList, SpriteSortMode_Deferred, g_matIdentity);
+		// 使うフォントの画像置き場をセット
+		commandList->SetDescriptorHeaps(1, &GetFont(font).srvDescriptorHeap);
 	}
-	Vector2 FontEngine::MeasureString(const wchar_t* text) const
+	Vector2 FontEngine::MeasureString(const wchar_t* text, const FontData* font) const
 	{
-		if (text == nullptr || m_spriteFont == nullptr) {
+		if (text == nullptr || m_defaultFont == nullptr) {
 			return Vector2(0.0f, 0.0f);
 		}
 		DirectX::XMFLOAT2 size;
-		DirectX::XMStoreFloat2(&size, m_spriteFont->MeasureString(text));
+		DirectX::XMStoreFloat2(&size, GetFont(font).spriteFont->MeasureString(text));
 		return Vector2(size.x, size.y);
 	}
 	void FontEngine::EndDraw(RenderContext& rc)
@@ -95,10 +124,11 @@ namespace nsK2EngineLow {
 		const Vector4& color,
 		float rotation,
 		float scale,
-		Vector2 pivot
+		Vector2 pivot,
+		const FontData* font
 	)
 	{
-		m_spriteFont->DrawString(
+		GetFont(font).spriteFont->DrawString(
 			m_spriteBatch.get(),
 			text,
 			position.vec,

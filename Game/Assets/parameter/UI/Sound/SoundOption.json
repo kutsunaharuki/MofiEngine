@@ -13,8 +13,9 @@
         "type":"UIText",
         "name":"SoundOptionMain",
         "text":"SoundOption",
+        "font":"Assets/font/UIMenu.spritefont",
         "position":[0,380,0],
-        "scale":[5,5,1],
+        "scale":[2,2,1],
         "pivot":[0.5,0.5]
       },
       {
@@ -22,8 +23,9 @@
         "type":"UIText",
         "name":"MasterText",
         "text":"Master",
+        "font":"Assets/font/UIMenu.spritefont",
         "position":[-450,180,0],
-        "scale":[3,3,1],
+        "scale":[1,1,1],
         "pivot":[0.5,0.5]
       },
       {
@@ -47,41 +49,13 @@
         "pivot":[0,0.5]
       },
       {
-        "comment":"ボイスのテキスト",
-        "type":"UIText",
-        "name":"VoiceText",
-        "text":"Voice",
-        "position":[-450,40,0],
-        "scale":[3,3,1],
-        "pivot":[0.5,0.5]
-      },
-      {
-        "type":"UIImage",
-        "name":"VoiceGaugeBack",
-        "asset":"Assets/spriteData/UI/Common/White.DDS",
-        "width":600,
-        "height":40,
-        "position":[-100,40,0],
-        "color":[0.2,0.2,0.2,0.8],
-        "pivot":[0,0.5]
-      },
-      {
-        "type":"UIGauge",
-        "name":"VoiceGauge",
-        "asset":"Assets/spriteData/UI/Common/White.DDS",
-        "width":600,
-        "height":40,
-        "position":[-100,40,0],
-        "color":[1,0.8,0.2,1],
-        "pivot":[0,0.5]
-      },
-      {
         "comment":"BGMのテキスト",
         "type":"UIText",
         "name":"BGMText",
         "text":"BGM",
-        "position":[-450,-100,0],
-        "scale":[3,3,1],
+        "font":"Assets/font/UIMenu.spritefont",
+        "position":[-450,40,0],
+        "scale":[1,1,1],
         "pivot":[0.5,0.5]
       },
       {
@@ -90,7 +64,7 @@
         "asset":"Assets/spriteData/UI/Common/White.DDS",
         "width":600,
         "height":40,
-        "position":[-100,-100,0],
+        "position":[-100,40,0],
         "color":[0.2,0.2,0.2,0.8],
         "pivot":[0,0.5]
       },
@@ -100,7 +74,7 @@
         "asset":"Assets/spriteData/UI/Common/White.DDS",
         "width":600,
         "height":40,
-        "position":[-100,-100,0],
+        "position":[-100,40,0],
         "color":[1,0.8,0.2,1],
         "pivot":[0,0.5]
       },
@@ -109,8 +83,9 @@
         "type":"UIText",
         "name":"SEText",
         "text":"SE",
-        "position":[-450,-240,0],
-        "scale":[3,3,1],
+        "font":"Assets/font/UIMenu.spritefont",
+        "position":[-450,-100,0],
+        "scale":[1,1,1],
         "pivot":[0.5,0.5]
       },
       {
@@ -119,7 +94,7 @@
         "asset":"Assets/spriteData/UI/Common/White.DDS",
         "width":600,
         "height":40,
-        "position":[-100,-240,0],
+        "position":[-100,-100,0],
         "color":[0.2,0.2,0.2,0.8],
         "pivot":[0,0.5]
       },
@@ -129,9 +104,40 @@
         "asset":"Assets/spriteData/UI/Common/White.DDS",
         "width":600,
         "height":40,
-        "position":[-100,-240,0],
+        "position":[-100,-100,0],
         "color":[1,0.8,0.2,1],
         "pivot":[0,0.5]
+      },
+      {
+        "comment":"スライダーのつまみ(x はコードで音量に合わせて動かす)",
+        "type":"UIImage",
+        "name":"MasterKnob",
+        "asset":"Assets/spriteData/UI/Common/White.DDS",
+        "width":16,
+        "height":64,
+        "position":[-100,180,0],
+        "color":[1,1,1,1],
+        "pivot":[0.5,0.5]
+      },
+      {
+        "type":"UIImage",
+        "name":"BGMKnob",
+        "asset":"Assets/spriteData/UI/Common/White.DDS",
+        "width":16,
+        "height":64,
+        "position":[-100,40,0],
+        "color":[1,1,1,1],
+        "pivot":[0.5,0.5]
+      },
+      {
+        "type":"UIImage",
+        "name":"SEKnob",
+        "asset":"Assets/spriteData/UI/Common/White.DDS",
+        "width":16,
+        "height":64,
+        "position":[-100,-100,0],
+        "color":[1,1,1,1],
+        "pivot":[0.5,0.5]
       },
       {
         "type":"UIText",
@@ -144,7 +150,7 @@
       },
       {
         "type":"UIText",
-        "name":"VoiceValue",
+        "name":"BGMValue",
         "text":"10",
         "position":[540,40,0],
         "scale":[1.5,1.5,1],
@@ -153,18 +159,9 @@
       },
       {
         "type":"UIText",
-        "name":"BGMValue",
-        "text":"10",
-        "position":[540,-100,0],
-        "scale":[1.5,1.5,1],
-        "color":[0,0,0,1],
-        "pivot":[0,0.5]
-      },
-      {
-        "type":"UIText",
         "name":"SEValue",
         "text":"10",
-        "position":[540,-240,0],
+        "position":[540,-100,0],
         "scale":[1.5,1.5,1],
         "color":[0,0,0,1],
         "pivot":[0,0.5]
@@ -184,7 +181,7 @@
         "asset":"Assets/spriteData/UI/Button/xbox_dpad_vertical.dds",
         "width":56,
         "height":56,
-        "position":[-295,-400,0],
+        "position":[325,-400,0],
         "color":[1,1,1,1],
         "pivot":[0.5,0.5]
       },
@@ -193,7 +190,7 @@
         "type":"UIText",
         "name":"SoundGuideTextDpadVertical",
         "text":"選ぶ",
-        "position":[-261,-400,0],
+        "position":[381,-400,0],
         "scale":[0.6,0.6,1],
         "color":[1,1,1,1],
         "pivot":[0,0.5],
@@ -208,7 +205,7 @@
         "asset":"Assets/spriteData/UI/Button/xbox_dpad_horizontal.dds",
         "width":56,
         "height":56,
-        "position":[-144,-400,0],
+        "position":[504,-400,0],
         "color":[1,1,1,1],
         "pivot":[0.5,0.5]
       },
@@ -217,31 +214,7 @@
         "type":"UIText",
         "name":"SoundGuideTextDpadHorizontal",
         "text":"音量",
-        "position":[-110,-400,0],
-        "scale":[0.6,0.6,1],
-        "color":[1,1,1,1],
-        "pivot":[0,0.5],
-        "shadow":true,
-        "shadowOffset":2,
-        "shadowColor":[0,0,0,1]
-      },
-      {
-        "comment":"ボタンの案内: A の絵(画像を上書きすれば差し替わる)",
-        "type":"UIIcon",
-        "name":"SoundGuideIconA",
-        "asset":"Assets/spriteData/UI/Button/Abutton.DDS",
-        "width":56,
-        "height":56,
-        "position":[6,-400,0],
-        "color":[1,1,1,1],
-        "pivot":[0.5,0.5]
-      },
-      {
-        "comment":"ボタンの案内: A で何をするか",
-        "type":"UIText",
-        "name":"SoundGuideTextA",
-        "text":"試し聞き",
-        "position":[40,-400,0],
+        "position":[550,-400,0],
         "scale":[0.6,0.6,1],
         "color":[1,1,1,1],
         "pivot":[0,0.5],
@@ -256,7 +229,7 @@
         "asset":"Assets/spriteData/UI/Button/Bbutton.DDS",
         "width":56,
         "height":56,
-        "position":[210,-400,0],
+        "position":[666,-400,0],
         "color":[1,1,1,1],
         "pivot":[0.5,0.5]
       },
@@ -265,7 +238,7 @@
         "type":"UIText",
         "name":"SoundGuideTextB",
         "text":"もどる",
-        "position":[244,-400,0],
+        "position":[700,-400,0],
         "scale":[0.6,0.6,1],
         "color":[1,1,1,1],
         "pivot":[0,0.5],

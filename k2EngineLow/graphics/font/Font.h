@@ -10,7 +10,7 @@ namespace nsK2EngineLow {
 		/// 描画開始
 		/// </summary>
 		/// <param name="rc">レンダリングコンテキスト。</param>
-		void Begin(RenderContext& rc);
+		void Begin(RenderContext& rc,const FontData* font = nullptr);
 		
 		/// <summary>
 		/// 描画終了

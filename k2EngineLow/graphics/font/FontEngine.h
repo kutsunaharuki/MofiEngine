@@ -1,13 +1,32 @@
 #pragma once
+#include <map>
+
 
 namespace nsK2EngineLow {
 	/// <summary>
-	/// ƒtƒHƒ“ƒgƒGƒ“ƒWƒ“B
+	/// ãƒ•ã‚©ãƒ³ãƒˆ1ã¤åˆ†(èª­ã¿è¾¼ã‚“ã ãƒ•ã‚©ãƒ³ãƒˆã¨ãã®ãƒ†ã‚¯ã‚¹ãƒãƒ£ã®ç½®ãå ´)
+	/// </summary> 
+	struct FontData : public Noncopyable {
+		~FontData()
+		{
+			if (srvDescriptorHeap != nullptr)
+			{
+				srvDescriptorHeap->Release();
+			}
+		}
+		// ã‚¹ãƒ—ãƒ©ã‚¤ãƒˆãƒ•ã‚©ãƒ³ãƒˆ
+		std::unique_ptr<DirectX::SpriteFont> spriteFont;
+		// SRVã®ãƒ‡ã‚£ã‚¹ã‚¯ãƒªãƒ—ã‚¿ãƒ’ãƒ¼ãƒ—
+		ID3D12DescriptorHeap* srvDescriptorHeap = nullptr;
+	};
+
+	/// <summary>
+	/// ï¿½tï¿½Hï¿½ï¿½ï¿½gï¿½Gï¿½ï¿½ï¿½Wï¿½ï¿½ï¿½B
 	/// </summary>
 	/// <remarks>
-	/// DirectXTK‚ÌƒtƒHƒ“ƒg•\¦ˆ—‚Ì‰Šú‰»`‰ğ•ú‚ğs‚¤ƒNƒ‰ƒXB
-	/// BeginDraw‚ÅƒtƒHƒ“ƒg‚Ì•`‰æŠJnADraw‚Å•`‰æƒŠƒNƒGƒXƒgAEnd‚ÅƒŠƒNƒGƒXƒg‚ğˆêŠ‡ˆ—B
-	/// ƒtƒHƒ“ƒg‚Ì•`‰æ‚Í‚Ü‚Æ‚ß‚Äs‚¤‚Ù‚Ç‚‘¬‚É‚È‚è‚Ü‚·B
+	/// DirectXTKï¿½Ìƒtï¿½Hï¿½ï¿½ï¿½gï¿½\ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ìï¿½ï¿½ï¿½ï¿½ï¿½ï¿½`ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½sï¿½ï¿½ï¿½Nï¿½ï¿½ï¿½Xï¿½B
+	/// BeginDrawï¿½Åƒtï¿½Hï¿½ï¿½ï¿½gï¿½Ì•`ï¿½ï¿½Jï¿½nï¿½ADrawï¿½Å•`ï¿½æƒŠï¿½Nï¿½Gï¿½Xï¿½gï¿½AEndï¿½Åƒï¿½ï¿½Nï¿½Gï¿½Xï¿½gï¿½ï¿½ï¿½êŠ‡ï¿½ï¿½ï¿½ï¿½ï¿½B
+	/// ï¿½tï¿½Hï¿½ï¿½ï¿½gï¿½Ì•`ï¿½ï¿½Í‚Ü‚Æ‚ß‚Äsï¿½ï¿½ï¿½Ù‚Çï¿½ï¿½ï¿½ï¿½É‚È‚ï¿½Ü‚ï¿½ï¿½B
 	/// </remarks>
 	/// <example>
 	/// Font font;
@@ -19,46 +38,87 @@ namespace nsK2EngineLow {
 
 	public:
 		/// <summary>
-		/// ƒfƒXƒgƒ‰ƒNƒ^B
+		/// ï¿½fï¿½Xï¿½gï¿½ï¿½ï¿½Nï¿½^ï¿½B
 		/// </summary>
 		~FontEngine();
 		/// <summary>
-		/// ‰Šú‰»B
+		/// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½B
 		/// </summary>
 		void Init();
 		/// <summary>
-		/// •`‰æŠJnB
+		/// ãƒ•ã‚©ãƒ³ãƒˆã‚’èª­ã¿è¾¼ã‚€(åŒã˜ãƒ‘ã‚¹ã¯1å›ã ã‘èª­ã¿è¾¼ã‚“ã§ã€è¦šãˆã¦ãŠã)ã€‚
 		/// </summary>
-		void BeginDraw(RenderContext& rc);
+		/// <param name="filePath">.spritefont ã®ãƒ‘ã‚¹</param>
+		/// <returns>ãƒ•ã‚©ãƒ³ãƒˆã€‚èª­ã¿è¾¼ã‚ãªã‹ã£ãŸã‚‰ nullptr(ã„ã¤ã‚‚ã®ãƒ•ã‚©ãƒ³ãƒˆã§æã‹ã‚Œã‚‹)</returns>
+		const FontData* LoadFont(const wchar_t* filePath);
 		/// <summary>
-		/// •¶š—ñ‚ğ•`‰æB
+		/// ï¿½`ï¿½ï¿½Jï¿½nï¿½B
 		/// </summary>
-		/// <param name="position">À•W</param>
-		/// <param name="color">ƒJƒ‰[</param>
-		/// <param name="rotation">‰ñ“]</param>
-		/// <param name="scale">Šg‘å</param>
-		/// <param name="pivot">ƒsƒ{ƒbƒg</param>
+		void BeginDraw(RenderContext& rc, const FontData* font);
+		/// <summary>
+		/// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½`ï¿½ï¿½B
+		/// </summary>
+		/// <param name="position">ï¿½ï¿½ï¿½W</param>
+		/// <param name="color">ï¿½Jï¿½ï¿½ï¿½[</param>
+		/// <param name="rotation">ï¿½ï¿½]</param>
+		/// <param name="scale">ï¿½gï¿½ï¿½</param>
+		/// <param name="pivot">ï¿½sï¿½{ï¿½bï¿½g</param>
 		void Draw(
 			const wchar_t* text,
 			const Vector2& position,
 			const Vector4& color,
 			float rotation,
 			float scale,
-			Vector2 pivot
+			Vector2 pivot,
+			const FontData* font = nullptr
 		);
 		/// <summary>
-		/// •`‰æI—¹B
+		/// ï¿½`ï¿½ï¿½Iï¿½ï¿½ï¿½B
 		/// </summary>
 		void EndDraw(RenderContext& rc);
 		/// <summary>
-		/// •¶š—ñ‚Ì‘å‚«‚³‚ğ‘ª‚é(Šg‘å‘O‚ÌƒsƒNƒZƒ‹”)B
+		/// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì‘å‚«ï¿½ï¿½ï¿½ğ‘ª‚ï¿½(ï¿½gï¿½ï¿½Oï¿½Ìƒsï¿½Nï¿½Zï¿½ï¿½ï¿½ï¿½)ï¿½B
 		/// </summary>
-		/// <param name="text">•¶š—ñ</param>
-		/// <returns>‰¡•(x)‚Æc•(y)B‰üs‚ª‚ ‚ê‚ÎA‘S‚Ä‚Ìs‚ğ‡‚í‚¹‚½‘å‚«‚³</returns>
-		Vector2 MeasureString(const wchar_t* text) const;
+		/// <param name="text">ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½</param>
+		/// <returns>ï¿½ï¿½ï¿½ï¿½(x)ï¿½Æcï¿½ï¿½(y)ï¿½Bï¿½ï¿½ï¿½sï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ÎAï¿½Sï¿½Ä‚Ìsï¿½ï¿½ï¿½ï¿½ï¿½í‚¹ï¿½ï¿½ï¿½å‚«ï¿½ï¿½</returns>
+		Vector2 MeasureString(const wchar_t* text,const FontData* font) const;
+		/// <summary>
+		/// å®Ÿéš›ã«æ–‡å­—ãŒæã‹ã‚Œã‚‹ç¯„å›²ã‚’æ¸¬ã‚‹(æ‹¡å¤§å‰ã®ãƒ”ã‚¯ã‚»ãƒ«æ•°)ã€‚
+		/// </summary>
+		/// <remarks>
+		/// MeasureString ã¯è¡Œã®é«˜ã•(ä¸Šä¸‹ã®ã™ãé–“è¾¼ã¿)ã‚’è¿”ã™ãŒã€ã“ã¡ã‚‰ã¯æ–‡å­—ã®å½¢ãã®ã‚‚ã®ã®ç¯„å›²ã‚’è¿”ã™ã€‚
+		/// æ–‡å­—åˆ—ã®å·¦ä¸Šã‚’ (0, 0) ã¨ã—ã¦ã€ä¸‹ãŒ +Yã€‚
+		/// </remarks>
+		/// <param name="text">æ–‡å­—åˆ—</param>
+		/// <param name="font">ãƒ•ã‚©ãƒ³ãƒˆ(nullptr ãªã‚‰ã€ã„ã¤ã‚‚ã®ãƒ•ã‚©ãƒ³ãƒˆ)</param>
+		/// <returns>å·¦(x)ãƒ»ä¸Š(y)ãƒ»å³(z)ãƒ»ä¸‹(w)</returns>
+		Vector4 MeasureDrawBounds(const wchar_t* text, const FontData* font = nullptr) const
+		{
+			if (text == nullptr || m_defaultFont == nullptr) {
+				return Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+			}
+			const RECT rect = GetFont(font).spriteFont->MeasureDrawBounds(text, DirectX::XMFLOAT2(0.0f, 0.0f));
+			return Vector4(
+				static_cast<float>(rect.left),
+				static_cast<float>(rect.top),
+				static_cast<float>(rect.right),
+				static_cast<float>(rect.bottom));
+		}
 	private:
-		std::unique_ptr<DirectX::SpriteBatch> m_spriteBatch;	//ƒXƒvƒ‰ƒCƒgƒoƒbƒ`B
-		std::unique_ptr<DirectX::SpriteFont>	m_spriteFont;	//ƒXƒvƒ‰ƒCƒgƒtƒHƒ“ƒgB
-		ID3D12DescriptorHeap* m_srvDescriptorHeap = nullptr;	//SRV‚ÌƒfƒBƒXƒNƒŠƒvƒ^ƒq[ƒvB
+		/// <summary>
+		/// ãƒ•ã‚©ãƒ³ãƒˆã‚’1ã¤ä½œã‚‹ã€‚
+		/// </summary>
+		std::unique_ptr<FontData> CreateFontData(const wchar_t* filePath);
+		/// <summary>
+		/// æŒ‡å®šãŒç„¡ã‘ã‚Œã°ã€ã„ã¤ã‚‚ã®ãƒ•ã‚©ãƒ³ãƒˆã‚’è¿”ã™ã€‚
+		/// </summary>
+		const FontData& GetFont(const FontData* font) const
+		{
+			return font != nullptr ? *font : *m_defaultFont;
+		}
+	private:
+		std::unique_ptr<DirectX::SpriteBatch> m_spriteBatch;
+		std::unique_ptr<FontData> m_defaultFont;
+		std::map<std::wstring, std::unique_ptr<FontData>> m_fontMap;
 	};
 }
