@@ -2476,8 +2476,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting18_1.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting18_1",
+      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting10.tkm",
+      "name": "SM_Picture01__Fbx_Default_Material_Painting10",
       "position": [
         1758.140380859375,
         279.00921630859375,
@@ -2796,8 +2796,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting25.tkm",
-      "name": "SM_PicturePlane__Painting25",
+      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting16.tkm",
+      "name": "SM_PicturePlane__Painting16",
       "position": [
         788.3927612304688,
         318.7792663574219,
@@ -2836,8 +2836,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting08.tkm",
-      "name": "SM_PicturePlane__Painting08",
+      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint06.tkm",
+      "name": "SM_PicturePlane__PicturePaint06",
       "position": [
         -359.23846435546875,
         430.52294921875,
@@ -2856,8 +2856,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting18_1.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting18_1",
+      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting20.tkm",
+      "name": "SM_Picture01__Fbx_Default_Material_Painting20",
       "position": [
         1721.46337890625,
         279.00921630859375,
@@ -2896,8 +2896,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting29.tkm",
-      "name": "SM_PicturePlane__Painting29",
+      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting19.tkm",
+      "name": "SM_PicturePlane__Painting19",
       "position": [
         -564.0748291015625,
         187.94866943359375,
@@ -2916,8 +2916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture02__Painting30.tkm",
-      "name": "SM_Picture02__Painting30",
+      "model": "Assets/modelData/Stage/SM_Picture02__Painting06.tkm",
+      "name": "SM_Picture02__Painting06",
       "position": [
         146.0277557373047,
         201.53347778320312,
@@ -2936,8 +2936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting27.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting27",
+      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting07.tkm",
+      "name": "SM_Picture01__Fbx_Default_Material_Painting07",
       "position": [
         -111.67094421386719,
         279.00921630859375,
@@ -3016,8 +3016,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting18_1.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting18_1",
+      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting22.tkm",
+      "name": "SM_Picture01__Fbx_Default_Material_Painting22",
       "position": [
         872.4837036132812,
         279.00921630859375,
@@ -3096,8 +3096,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting24.tkm",
-      "name": "SM_PicturePlane__Painting24",
+      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint05.tkm",
+      "name": "SM_PicturePlane__PicturePaint05",
       "position": [
         1110.1182861328125,
         199.64706420898438,
@@ -3136,8 +3136,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting08.tkm",
-      "name": "SM_PicturePlane__Painting08",
+      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint02.tkm",
+      "name": "SM_PicturePlane__PicturePaint02",
       "position": [
         1128.376708984375,
         432.6960144042969,
@@ -4336,8 +4336,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_Painting03_1.tkm",
-      "name": "SM_Picture03__PictureFrames01_Painting03_1",
+      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint04.tkm",
+      "name": "SM_Picture03__PictureFrames01_PicturePaint04",
       "position": [
         138.74696350097656,
         389.5703125,
@@ -4356,8 +4356,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_Painting03_1.tkm",
-      "name": "SM_Picture03__PictureFrames01_Painting03_1",
+      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint07.tkm",
+      "name": "SM_Picture03__PictureFrames01_PicturePaint07",
       "position": [
         44.519920349121094,
         420.1998291015625,
@@ -4396,8 +4396,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_Painting03_1.tkm",
-      "name": "SM_Picture03__PictureFrames01_Painting03_1",
+      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint08.tkm",
+      "name": "SM_Picture03__PictureFrames01_PicturePaint08",
       "position": [
         633.7404174804688,
         174.49359130859375,
@@ -4416,8 +4416,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_Painting03_1.tkm",
-      "name": "SM_Picture03__PictureFrames01_Painting03_1",
+      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint03.tkm",
+      "name": "SM_Picture03__PictureFrames01_PicturePaint03",
       "position": [
         -166.0017547607422,
         420.1998291015625,
@@ -7816,8 +7816,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting24.tkm",
-      "name": "SM_PicturePlane__Painting24",
+      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint01.tkm",
+      "name": "SM_PicturePlane__PicturePaint01",
       "position": [
         2137.09130859375,
         197.06878662109375,
