@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Source/Actor/Actor.h"
+#include "Source/Stage/Object/OutlineParameter.h"
 
 
 namespace app
@@ -62,10 +63,11 @@ namespace app
 			/**
 			 * @brief 初期化処理
 			 * @param modelData モデルデータ
+			 * @param outlineType 輪郭線の種類(線の色と太さは Outline.json の種類ごとの設定)
 			 * @details モデルデータは共通して使うものなので用意している。
 			 *          アニメーションクリップの読み込みと、モデルの初期化を行う
 			 */
-			void Init(const ModelData& modelData);
+			void Init(const ModelData& modelData, const stage::OutlineType outlineType);
 
 
 		public:

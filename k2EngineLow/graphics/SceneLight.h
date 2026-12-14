@@ -105,6 +105,36 @@ namespace nsK2EngineLow
 		};
 
 
+		/** 輪郭線の種類の数(シェーダーの MAX_OUTLINE_TYPES と PSMainOutline0〜7 の数と必ず合わせる) */
+		static constexpr int MAX_OUTLINE_TYPES = 8;
+
+
+		/**
+		 * @brief 輪郭線(アウトライン)の 1 種類ぶんのパラメータの構造体
+		 * @details ディファードライティングで、輪郭線を付ける印(G-Buffer のワールド座標の w = 2 + 種類の番号)の
+		 *          まわりを塗る。ライティングと同じ定数バッファで送るので、ここに置く
+		 *          どの種類を何に使うか(警備員・少年など)はゲーム側で決める
+		 */
+		struct OutlineParam
+		{
+			Vector3 color;                  // 線の色(solid = 1 の時。0〜1)
+			float widthRate;                // 太さの倍率(基本の太さ × これ。0 なら付けない)
+			float solid;                    // 1 = color の単色、0 = キャラのテクスチャの色 × darkRate
+			float darkRate;                 // テクスチャの色を暗くする割合(0.3 なら 3 割の明るさ)
+			float distanceFade;             // 遠くで細くする強さ(0 = 細くしない、1 = 一番遠いと 0 まで細くなる)
+			float pad;                      // パディング(空けるだけ)
+
+			OutlineParam()
+				: color(Vector3(0.0f, 0.0f, 0.0f))
+				, widthRate(0.0f)
+				, solid(1.0f)
+				, darkRate(0.3f)
+				, distanceFade(0.0f)
+				, pad(0.0f)
+			{}
+		};
+
+
 		/**
 		 * @brief ライトの定数バッファの構造体
 		 * @details: これまで入れた物をまとめて定数バッファに入れるための構造体
@@ -121,6 +151,14 @@ namespace nsK2EngineLow
 			PTLight ptLights[MAX_POINT_LIGHTS];    // ポイントライト
 			int numPointLights;                    // 今使っているポイントライトの数
 			Vector3 pad7;                          // パディング(空けるだけ)
+			// 輪郭線(シェーダーの並びと必ず合わせる。deferredLighting.fx)
+			OutlineParam outlineList[MAX_OUTLINE_TYPES]; // 種類ごとの線の設定
+			float outlineBaseWidth;                // 基本の太さ(ピクセル。倍率 1.0 の太さ)
+			float outlineDepthThreshold;           // 手前と奥のキャラの間にも線を引く、距離の差
+			float outlineMaxWidth;                 // 全部の種類の中で一番太い線(ピクセル。シェーダーがまわりを調べる範囲)
+			float outlineFadeStart;                // この距離から細くなり始める
+			float outlineFadeEnd;                  // この距離で一番細くなる
+			float pad8[3];                         // パディング(空けるだけ)
 
 
 			LightCB()
@@ -130,6 +168,12 @@ namespace nsK2EngineLow
 				, mLVP()
 				, shadowParam(ShadowParam())
 				, numPointLights(0)
+				, outlineBaseWidth(0.0f)
+				, outlineDepthThreshold(50.0f)
+				, outlineMaxWidth(0.0f)
+				, outlineFadeStart(380.0f)
+				, outlineFadeEnd(1100.0f)
+				, pad8{ 0.0f, 0.0f, 0.0f }
 			{}
 		};
 		
@@ -205,6 +249,38 @@ namespace nsK2EngineLow
 		}
 
 		/**
+		 * @brief 輪郭線(アウトライン)の 1 種類ぶんを設定
+		 * @param type 種類の番号(0 〜 MAX_OUTLINE_TYPES - 1)
+		 * @param param 線の設定(色・太さの倍率・単色かテクスチャの色か・遠くで細くする強さ)
+		 * @details 線が付くのは、ModelRender::SetOutlineType(type) にしたモデルだけ
+		 */
+		void SetOutline(const int type, const OutlineParam& param)
+		{
+			if (type < 0 || type >= MAX_OUTLINE_TYPES)
+			{
+				return;
+			}
+			m_lightCB.outlineList[type] = param;
+			UpdateOutlineMaxWidth();
+		}
+
+		/**
+		 * @brief 輪郭線の全種類共通の設定
+		 * @param baseWidth 基本の太さ(ピクセル。倍率 1.0 の太さ。0 なら線を出さない)
+		 * @param depthThreshold 手前と奥のキャラの間にも線を引く、距離の差(小さいほど、近いキャラ同士の間にも線が出る)
+		 * @param fadeStart この距離から細くなり始める(distanceFade が 0 より大きい種類だけ)
+		 * @param fadeEnd この距離で一番細くなる
+		 */
+		void SetOutlineCommon(const float baseWidth, const float depthThreshold, const float fadeStart, const float fadeEnd)
+		{
+			m_lightCB.outlineBaseWidth = baseWidth;
+			m_lightCB.outlineDepthThreshold = depthThreshold;
+			m_lightCB.outlineFadeStart = fadeStart;
+			m_lightCB.outlineFadeEnd = fadeEnd;
+			UpdateOutlineMaxWidth();
+		}
+
+		/**
 		 * @brief ライトの定数バッファを取得
 		 * @return ライトの定数バッファ
 		 * @details: b1に渡す構造体
@@ -218,6 +294,23 @@ namespace nsK2EngineLow
 		 * @details; privateにすることで、外部からのインスタンス化を防ぐことができる
 		 */
 		SceneLight() {}
+
+		/**
+		 * @brief シェーダーがまわりを調べる範囲(一番太い線の太さ)を計算し直す
+		 * @details 遠くで細くするのは調べた後なので、ここでは近くの一番太い太さで決める
+		 */
+		void UpdateOutlineMaxWidth()
+		{
+			float maxRate = 0.0f;
+			for (const OutlineParam& outline : m_lightCB.outlineList)
+			{
+				if (outline.widthRate > maxRate)
+				{
+					maxRate = outline.widthRate;
+				}
+			}
+			m_lightCB.outlineMaxWidth = m_lightCB.outlineBaseWidth * maxRate;
+		}
 
 
 		/** ライトの定数バッファ */

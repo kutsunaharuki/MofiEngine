@@ -1,0 +1,56 @@
+{
+  "comment":"キャラクターの輪郭線(アウトライン)。書き換えると、ゲーム中でもすぐ反映する。色は \"#RRGGBB\" か [r,g,b](0〜1)",
+  "enable":true,
+  "colorByType":true,
+  "colorByTypeComment":"true = 種類ごとに色分け、false = 全員 uniform の線(今までの見た目。比較・デバッグ用)",
+  "baseWidth":2.0,
+  "baseWidthComment":"基本の太さ(ピクセル)。各種類の widthRate を掛けた太さになる",
+  "depthThreshold":50.0,
+  "fadeStartDistance":380.0,
+  "fadeEndDistance":1100.0,
+  "fadeComment":"distanceFade が 0 より大きい種類は、fadeStartDistance から細くなり始め、fadeEndDistance で一番細くなる",
+  "uniform":{
+    "comment":"全員同じ線(colorByType が false の時)",
+    "enable":true,
+    "color":"#000000",
+    "solid":true,
+    "widthRate":1.0,
+    "distanceFade":0.0
+  },
+  "boy":{
+    "comment":"プレイヤー(少年)。今の色のまま、はっきり",
+    "enable":true,
+    "color":"#1A1A1A",
+    "solid":true,
+    "darkRate":0.3,
+    "widthRate":1.0,
+    "distanceFade":0.0
+  },
+  "villain":{
+    "comment":"悪党(ねずみ男・大男)。深い赤で一番目立たせる。色覚の差に備えて線も太くする",
+    "enable":true,
+    "color":"#D62246",
+    "solid":true,
+    "darkRate":0.3,
+    "widthRate":1.3,
+    "distanceFade":0.0
+  },
+  "guard":{
+    "comment":"警備員。一般客寄りの扱い",
+    "enable":true,
+    "color":"#1F3A68",
+    "solid":true,
+    "darkRate":0.3,
+    "widthRate":0.8,
+    "distanceFade":0.0
+  },
+  "visitor":{
+    "comment":"一般客。目立たせない。solid を true にすると color(温かい灰色)の単色になる",
+    "enable":true,
+    "color":"#5A5148",
+    "solid":true,
+    "darkRate":0.3,
+    "widthRate":0.6,
+    "distanceFade":0.7
+  }
+}

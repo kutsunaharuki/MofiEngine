@@ -88,6 +88,11 @@ namespace app
 			 */
 			nlohmann::json& GetJson() { return m_json; }
 			/**
+			 * @brief JSON を取得(読むだけ)
+			 * @return JSON(入れ子のオブジェクトを Read で読むときに使う)
+			 */
+			const nlohmann::json& GetJson() const { return m_json; }
+			/**
 			 * @brief ファイルのパスを取得
 			 * @return ファイルのパス
 			 */

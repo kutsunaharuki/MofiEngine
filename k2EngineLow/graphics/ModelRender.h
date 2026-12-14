@@ -81,6 +81,17 @@ namespace nsK2EngineLow
 		}
 
 		/**
+		 * @brief 輪郭線(アウトライン)の種類を設定
+		 * @param outlineType 種類の番号(0 〜 SceneLight::MAX_OUTLINE_TYPES - 1。-1 なら線を付けない)
+		 * @details Init より前に呼ぶ(G-Buffer に「線を付ける」印を書くシェーダーを、Init の時に選ぶため)。
+		 *          線の色と太さは、種類ごとに SceneLight::SetOutline で決める
+		 */
+		void SetOutlineType(const int outlineType)
+		{
+			m_outlineType = outlineType;
+		}
+
+		/**
 		 * @brief 描画処理
 		 */
 		void Draw(RenderContext& rc);
@@ -200,6 +211,8 @@ namespace nsK2EngineLow
 		bool m_isReceiveShadow;
 		/** クリップを渡されたかどうか */
 		bool m_isAnimted;
+		/** 輪郭線の種類の番号(-1 = 付けない。Init の前に決める) */
+		int m_outlineType;
 		/** アニメーション再生速度 */
 		float m_animationSpeed;
 	};

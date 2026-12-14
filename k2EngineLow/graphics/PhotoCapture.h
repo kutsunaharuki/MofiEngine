@@ -14,12 +14,27 @@ namespace nsK2EngineLow
 		float focusRange;    // ピントの合う幅
 		float sharpRange;    // くっきり見える幅
 		float pad0;			 // パディング(16バイトに揃える)
+		// 輪郭線(SceneLight の輪郭線の設定をそのまま使う。dof.fx の並びと必ず合わせる)
+		SceneLight::OutlineParam outlineList[SceneLight::MAX_OUTLINE_TYPES]; // 種類ごとの線の設定
+		float outlineBaseWidth;        // 基本の太さ(ピクセル。倍率 1.0 の太さ)
+		float outlineDepthThreshold;   // キャラ同士が重なったとき、この距離より手前なら線を出す
+		float outlineMaxWidth;         // 全部の種類の中で一番太い線(0 なら線を出さない)
+		float outlineFadeStart;        // この距離から細くなり始める
+		float outlineFadeEnd;          // この距離で一番細くなる
+		float pad1[3];                 // パディング(16バイトに揃える)
 
 
 		FinderDoFCB()
 			: focusDistance(1.0f)
 			, focusRange(100.0f)
 			, sharpRange(0.0f)
+			, pad0(0.0f)
+			, outlineBaseWidth(0.0f)
+			, outlineDepthThreshold(0.0f)
+			, outlineMaxWidth(0.0f)
+			, outlineFadeStart(0.0f)
+			, outlineFadeEnd(1.0f)
+			, pad1{ 0.0f, 0.0f, 0.0f }
 		{}
 	};
 

@@ -135,7 +135,7 @@ namespace app
 			m_gravity = parameter.gravity;
 
 			// モデルとアニメーションの読み込み
-			Init(BOY_MODEL_DATA);
+			Init(BOY_MODEL_DATA, stage::OutlineType::Boy);
 
 			// 手に持つカメラ(ボーンは Update で探す)
 			m_handCamera.Init(HAND_CAMERA_MODEL_PATH);

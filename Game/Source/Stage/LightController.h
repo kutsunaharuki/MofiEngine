@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Source/Stage/Object/LightParameter.h"
+#include "Source/Stage/Object/OutlineParameter.h"
 #include "Source/Util/ParameterManager.h"
 #include <vector>
 
@@ -60,6 +61,8 @@ namespace app
 		private:
 			/** 明かりの設定(Light.json) */
 			util::Parameter<LightParameter> m_parameter;
+			/** キャラクターの輪郭線のパラメーター(Outline.json) */
+			util::Parameter<OutlineParameter> m_outlineParameter;
 			/** 階ごとの影の範囲(0 = 1 階) */
 			std::vector<ShadowArea> m_shadowAreaList;
 		};

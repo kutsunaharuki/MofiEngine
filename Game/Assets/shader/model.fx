@@ -278,7 +278,11 @@ float3 CalcSpotLight(PTLight pt, float3 normal, float3 worldPos)
 // Pixel shader.
 // For now: just output the albedo texture. Add your lighting here.
 ////////////////////////////////////////////////
-float4 PSMain(SPSIn In) : SV_Target0
+// 輪郭線の種類ごとに、α の距離をずらす幅(ファインダーの遠平面 10000 より大きくする。dof.fx と合わせる)
+static const float OUTLINE_TYPE_DISTANCE_STRIDE = 100000.0f;
+
+// outlineType : 輪郭線の種類の番号(-1 = 線を付けない普通のモデル)
+float4 PSMainCore(SPSIn In, uniform int outlineType)
 {
     // 長かったから関数を作って省略
     // 法線を復元
@@ -321,5 +325,29 @@ float4 PSMain(SPSIn In) : SV_Target0
     //   float3 ambient = float3(0.3, 0.3, 0.3);
     //   albedoColor.xyz *= ambient;
 
-    return float4(finalColor.xyz, length(In.worldPos - light.eyePos));
+    // α には、カメラからの距離を入れる(DoF のピントに使う)
+    float distance = length(In.worldPos - light.eyePos);
+    if (outlineType >= 0)
+    {
+        // 輪郭線を付けるモデルは、-(距離 + 種類の番号 × ずらす幅) にして印にする(dof.fx で距離と種類に戻す)
+        distance = -(distance + outlineType * OUTLINE_TYPE_DISTANCE_STRIDE);
+    }
+    return float4(finalColor.xyz, distance);
 }
+
+// 普通のモデル
+float4 PSMain(SPSIn In) : SV_Target0
+{
+    return PSMainCore(In, -1);
+}
+
+// 輪郭線を付けるモデル(ModelRender::SetOutlineType(種類の番号) のとき使う)
+// 種類の数は SceneLight::MAX_OUTLINE_TYPES と合わせる
+float4 PSMainOutline0(SPSIn In) : SV_Target0 { return PSMainCore(In, 0); }
+float4 PSMainOutline1(SPSIn In) : SV_Target0 { return PSMainCore(In, 1); }
+float4 PSMainOutline2(SPSIn In) : SV_Target0 { return PSMainCore(In, 2); }
+float4 PSMainOutline3(SPSIn In) : SV_Target0 { return PSMainCore(In, 3); }
+float4 PSMainOutline4(SPSIn In) : SV_Target0 { return PSMainCore(In, 4); }
+float4 PSMainOutline5(SPSIn In) : SV_Target0 { return PSMainCore(In, 5); }
+float4 PSMainOutline6(SPSIn In) : SV_Target0 { return PSMainCore(In, 6); }
+float4 PSMainOutline7(SPSIn In) : SV_Target0 { return PSMainCore(In, 7); }

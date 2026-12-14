@@ -533,7 +533,7 @@ namespace app
 			SetScale(parameter.scale);
 
 			// モデルとアニメーションを読み込む
-			Init(*VISITOR_MODEL_DATA_LIST[static_cast<int>(m_type)]);
+			Init(*VISITOR_MODEL_DATA_LIST[static_cast<int>(m_type)], stage::OutlineType::Visitor);
 
 			// 訪問者(一般客)のステートマシンを作成
 			m_characterStateMachine = std::make_unique<VisitorStateMachine>(this);

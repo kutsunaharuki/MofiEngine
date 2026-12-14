@@ -95,7 +95,8 @@ namespace nsK2EngineLow
 		finderInitData.m_vsSkinEntryPointFunc = "VSMainSkinInstancing";
 		finderInitData.m_modelUpAxis = upAxis;
 		finderInitData.m_cullMode = cullMode;
-		finderInitData.m_colorBufferFormat[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
+		// ※ ファインダーのRT(PhotoCapture)と同じ。輪郭線の印を α に入れるため R32 にしている
+		finderInitData.m_colorBufferFormat[0] = DXGI_FORMAT_R32G32B32A32_FLOAT;
 		finderInitData.m_expandConstantBuffer = &SceneLight::GetInstance().GetLightCB();
 		finderInitData.m_expandConstantBufferSize = sizeof(SceneLight::LightCB);
 		finderInitData.m_expandShaderResoruceView = expandSRV;

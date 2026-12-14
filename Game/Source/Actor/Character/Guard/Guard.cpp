@@ -55,7 +55,7 @@ namespace app
 			SetScale(m_parameter.Get().scale);
 
 			// モデルとアニメーションを読み込む
-			Init(GUARD_MODEL_DATA);
+			Init(GUARD_MODEL_DATA, stage::OutlineType::Guard);
 
 			// 警備員のステートマシンを作成(最初のステートは、最初の Update で決まる)
 			m_characterStateMachine = std::make_unique<GuardStateMachine>(this);

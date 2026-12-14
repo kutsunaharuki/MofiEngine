@@ -43,7 +43,7 @@ namespace app
 		{}
 		
 		
-		void CharacterBase::Init(const ModelData & data)
+		void CharacterBase::Init(const ModelData & data, const stage::OutlineType outlineType)
 		{
 			// クリップ数とupAxisを保持
 			m_clipNum = data.clipNum;
@@ -65,6 +65,8 @@ namespace app
 			// モデルの初期化
 			{
 				debug::ScopedLoadTime loadTime("Character Model Init");
+				// 全部のキャラクターに輪郭線を付ける(線の色と太さは Outline.json の種類ごとの設定。Init より前に決める)
+				m_modelRender.SetOutlineType(static_cast<int>(outlineType));
 				m_modelRender.Init(data.fileName, m_animationClips.get(), m_upAxis, m_clipNum);
 			}
 		}

@@ -141,7 +141,7 @@ namespace app
 				SAMPLE_RT_HEIGHT,
 				1,
 				1,
-				DXGI_FORMAT_R16G16B16A16_FLOAT,		// フォワード用のモデル(model.fx)の描き先と同じ
+				DXGI_FORMAT_R32G32B32A32_FLOAT,		// フォワード用のモデル(model.fx)の描き先と同じ(ModelRender のファインダー用モデル)
 				DXGI_FORMAT_D32_FLOAT,
 				clearColor
 			);

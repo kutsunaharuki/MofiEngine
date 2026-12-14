@@ -192,7 +192,7 @@ namespace app
 			SetScale(parameter.initialScale);
 
 			// モデルとアニメーションを読み込む
-			Init(*ENEMY_MODEL_DATA_LIST[type]);
+			Init(*ENEMY_MODEL_DATA_LIST[type], stage::OutlineType::Villain);
 
 
 			// 頭のボーンの番号を探す(1回だけ見る)

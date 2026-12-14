@@ -614,6 +614,9 @@
     <ClInclude Include="Source\Stage\Object\LightParameter.h">
       <Filter>Source\Stage\Object</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Stage\Object\OutlineParameter.h">
+      <Filter>Source\Stage\Object</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Actor\Character\Visitor\Visitor.h">
       <Filter>Source\Actor\Character\Visitor</Filter>
     </ClInclude>

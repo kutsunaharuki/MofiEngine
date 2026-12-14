@@ -15,6 +15,8 @@ namespace app
 		{
 			/** 明かりのパラメーターのパス */
 			constexpr const char* LIGHT_PARAMETER_PATH = "Assets/parameter/Light/Light.json";
+			/** キャラクターの輪郭線のパラメーターのパス */
+			constexpr const char* OUTLINE_PARAMETER_PATH = "Assets/parameter/Light/Outline.json";
 			/**
 			 * 影の範囲の上下の余白(床の厚みの分)
 			 * ※ 下の階の範囲は、上の階の床より少し下で終わる(上の階のキャラクターの足が、下の階の影にならないように)
@@ -35,6 +37,7 @@ namespace app
 
 		LightController::LightController()
 			: m_parameter()
+			, m_outlineParameter()
 			, m_shadowAreaList()
 		{}
 
@@ -46,6 +49,7 @@ namespace app
 		void LightController::Initialize(const StageLayout* layout)
 		{
 			m_parameter.Initialize(LIGHT_PARAMETER_PATH);
+			m_outlineParameter.Initialize(OUTLINE_PARAMETER_PATH);
 			if (layout == nullptr) return;
 
 			BuildShadowAreaList(*layout);
@@ -68,6 +72,17 @@ namespace app
 			sceneLight.SetColor(light.directionColor);
 			sceneLight.SetAmbient(light.ambient);
 			sceneLight.SetDirection(light.directionDir);
+
+			// キャラクターの輪郭線(ライティングと同じ定数バッファで送る。付けない時は太さ 0)
+			// 種類(警備員・少年・悪党・一般客)ごとに、線の色・太さの倍率・色の作り方・遠くで細くする強さを送る
+			// ※ colorByType が false の時は、全員 uniform の設定(全員同じ線。比較・デバッグ用)
+			const OutlineParameter& outline = m_outlineParameter.Get();
+			sceneLight.SetOutlineCommon(outline.baseWidth, outline.depthThreshold, outline.fadeStartDistance, outline.fadeEndDistance);
+			for (int i = 0; i < static_cast<int>(OutlineType::Num); i++)
+			{
+				const OutlineTypeParameter& type = outline.GetType(static_cast<OutlineType>(i));
+				sceneLight.SetOutline(i, type.ToEngineParam(outline.isEnable));
+			}
 		}
 
 

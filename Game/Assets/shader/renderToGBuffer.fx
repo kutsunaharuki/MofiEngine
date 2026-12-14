@@ -63,7 +63,9 @@ SPSIn VSMainCore(SVSIn vsIn, float4x4 mWorldLocal, uniform bool isUsePreComputed
 }
 
 
-SPSOut PSMain(SPSIn In)
+// modelMark : G-Buffer のワールド座標の w に入れる印
+//   1 = ふつうのモデル、2 以上 = 輪郭線を付けるモデル(2 + 種類の番号)。0 は背景(クリア色)
+SPSOut PSMainCore(SPSIn In, float modelMark)
 {
     SPSOut psOut;
     // アルベド : テクスチャの色をそのまま
@@ -76,7 +78,27 @@ SPSOut PSMain(SPSIn In)
     psOut.normal.w = specularMap.Sample(Sampler, In.uv).r;
 
     // ワールド座標 : R32G32B32A32_FLOAT なので生の値をそのまま入れられる
-    // w = 1 は「ここにモデルが描かれた」という印。クリア色の w = 0 のところは背景(空)になる
-    psOut.worldPos = float4(In.worldPos, 1.0f);
+    // w は「ここにモデルが描かれた」という印(modelMark)。クリア色の w = 0 のところは背景(空)になる
+    psOut.worldPos = float4(In.worldPos, modelMark);
     return psOut;
 }
+
+
+// ふつうのモデル
+SPSOut PSMain(SPSIn In)
+{
+    return PSMainCore(In, 1.0f);
+}
+
+
+// 輪郭線を付けるモデル(ModelRender::SetOutlineType(種類の番号) にしたキャラクター)
+// 印は 2 + 種類の番号(種類ごとに線の色と太さを変えるため)。種類の数は SceneLight::MAX_OUTLINE_TYPES と合わせる
+// ※ 線そのものは deferredLighting.fx で、この印のまわりを塗って描く
+SPSOut PSMainOutline0(SPSIn In) { return PSMainCore(In, 2.0f); }
+SPSOut PSMainOutline1(SPSIn In) { return PSMainCore(In, 3.0f); }
+SPSOut PSMainOutline2(SPSIn In) { return PSMainCore(In, 4.0f); }
+SPSOut PSMainOutline3(SPSIn In) { return PSMainCore(In, 5.0f); }
+SPSOut PSMainOutline4(SPSIn In) { return PSMainCore(In, 6.0f); }
+SPSOut PSMainOutline5(SPSIn In) { return PSMainCore(In, 7.0f); }
+SPSOut PSMainOutline6(SPSIn In) { return PSMainCore(In, 8.0f); }
+SPSOut PSMainOutline7(SPSIn In) { return PSMainCore(In, 9.0f); }

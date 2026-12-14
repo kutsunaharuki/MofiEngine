@@ -101,7 +101,9 @@ namespace nsK2EngineLow
 			FINDER_FRAME_BUFFER_H,              // 縦の解像度
 			1,                                  // ミップマップレベル
 			1,                                  // テクスチャ配列のサイズ
-			DXGI_FORMAT_R16G16B16A16_FLOAT,     // カラーバッファ
+			// カラーバッファ(α に「距離 + 輪郭線の種類」を入れるので、精度の高い R32 にする。model.fx / dof.fx)
+			// ※ ファインダー用のモデル(ModelRender / InstancedModelRender)の描き先フォーマットと必ず合わせる
+			DXGI_FORMAT_R32G32B32A32_FLOAT,
 			DXGI_FORMAT_D32_FLOAT,              // 深度ステンシルバッファ
 			clearColor
 		);
@@ -267,6 +269,17 @@ namespace nsK2EngineLow
 		m_finderDoFCB.focusRange = m_focusBlurRange;
 		// くっきり見える範囲をDOFの定数バッファに設定
 		m_finderDoFCB.sharpRange = m_focusTolerance;
+		// 輪郭線の設定は、メインの画面と同じもの(SceneLight)を使う
+		const SceneLight::LightCB& lightCB = SceneLight::GetInstance().GetLightCB();
+		for (int i = 0; i < SceneLight::MAX_OUTLINE_TYPES; i++)
+		{
+			m_finderDoFCB.outlineList[i] = lightCB.outlineList[i];
+		}
+		m_finderDoFCB.outlineBaseWidth = lightCB.outlineBaseWidth;
+		m_finderDoFCB.outlineDepthThreshold = lightCB.outlineDepthThreshold;
+		m_finderDoFCB.outlineMaxWidth = lightCB.outlineMaxWidth;
+		m_finderDoFCB.outlineFadeStart = lightCB.outlineFadeStart;
+		m_finderDoFCB.outlineFadeEnd = lightCB.outlineFadeEnd;
 
 		// 書き込める状態になるまで待つ
 		rc.WaitUntilToPossibleSetRenderTarget(m_finderResultRT);

@@ -7,6 +7,30 @@
 
 namespace nsK2EngineLow
 {
+	namespace
+	{
+		/**
+		 * @brief 輪郭線の種類の番号から、印を書くピクセルシェーダーの名前を取得
+		 * @param outlineType 種類の番号(0 〜 SceneLight::MAX_OUTLINE_TYPES - 1)
+		 * @return シェーダーの名前(線を付けない・番号が範囲外なら nullptr)
+		 * @details renderToGBuffer.fx と model.fx の両方に、同じ名前の関数を用意している
+		 */
+		const char* GetOutlinePsEntryPoint(const int outlineType)
+		{
+			static const char* const PS_ENTRY_POINT_LIST[SceneLight::MAX_OUTLINE_TYPES] =
+			{
+				"PSMainOutline0", "PSMainOutline1", "PSMainOutline2", "PSMainOutline3",
+				"PSMainOutline4", "PSMainOutline5", "PSMainOutline6", "PSMainOutline7",
+			};
+			if (outlineType < 0 || outlineType >= SceneLight::MAX_OUTLINE_TYPES)
+			{
+				return nullptr;
+			}
+			return PS_ENTRY_POINT_LIST[outlineType];
+		}
+	}
+
+
 	ModelRender::ModelRender()
 		: m_modelInitData()
 		, m_shadowModelInitData()
@@ -19,6 +43,7 @@ namespace nsK2EngineLow
 		, m_isReceiveShadow(false)
 		, m_animationSpeed(1.0f)
 		, m_isAnimted(false)
+		, m_outlineType(-1)
 		, m_skeleton()
 	{}
 
@@ -65,6 +90,13 @@ namespace nsK2EngineLow
 		// スキン(骨で頂点を動かす)用の頂点シェーダーを指定する
 		// ※ 指定しないと既定の "VSMain" になり、アニメーションしても画面のモデルは T ポーズのまま動かない
 		deferredInitData.m_vsSkinEntryPointFunc = "VSMainSkin";
+		// 輪郭線を付けるモデルは、G-Buffer に「線を付ける」印を書く(ワールド座標の w = 2 + 種類の番号)
+		// ※ 線そのものは、ディファードライティングで印のまわりを塗って描く
+		const char* outlinePsEntryPoint = GetOutlinePsEntryPoint(m_outlineType);
+		if (outlinePsEntryPoint != nullptr)
+		{
+			deferredInitData.m_psEntryPointFunc = outlinePsEntryPoint;
+		}
 		// モデルの上方向(フォワード用・ファインダー用と合わせる)
 		deferredInitData.m_modelUpAxis = upAxis;
 		// どちらの面を描かないか(反転したモデルは表と裏が入れ替わるので、フォワード用・影用とも合わせる)
@@ -96,7 +128,14 @@ namespace nsK2EngineLow
 		// カリングモードを設定
 		m_modelInitData.m_cullMode = cullMode;
 
-		m_modelInitData.m_colorBufferFormat[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
+		// 輪郭線を付けるモデルは、ファインダーでも「線を付ける」印を書く(距離の α に種類を混ぜてマイナスにする)
+		// ※ 線そのものは、ファインダーの DoF 合成(dof.fx)で印のまわりを塗って描く
+		// ※ 印を入れると α の値が大きくなるので、ファインダーのRTは R32G32B32A32_FLOAT にしている(PhotoCapture と合わせる)
+		m_modelInitData.m_colorBufferFormat[0] = DXGI_FORMAT_R32G32B32A32_FLOAT;
+		if (outlinePsEntryPoint != nullptr)
+		{
+			m_modelInitData.m_psEntryPointFunc = outlinePsEntryPoint;
+		}
 		// 影を落とすかどうかを設定
 		m_isShadowCaster = isShadow;
 		// 影を受けるかどうかを設定
