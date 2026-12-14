@@ -31,6 +31,7 @@
 #include "Source/UI/PauseMenu/PauseMenu.h"
 #include "Source/UI/FoundMenu/FoundMenu.h"
 #include "Source/UI/BriefingMenu/BriefingMenu.h"
+#include "Source/UI/ArrowMenu/ArrowMenu.h"
 #include "Source/Util/ScreenPosition.h"
 #include "Source/Mission/MissionText.h"
 #include "imgui.h"
@@ -59,6 +60,15 @@ namespace app
 		constexpr float BRIEFING_HEIGHT_RANGE = 200.0f;
 		/** 「！」を出す高さ(悪党の頭から上へ) */
 		constexpr float FOUND_MARK_HEIGHT = 35.0f;
+		/** ミッションをくれる警備員の方を指す矢印のレイアウトのパス */
+		constexpr const char* ARROW_LAYOUT_PATH = "Assets/parameter/UI/Arrow/Arrow.json";
+		/** 矢印を出す高さ(警備員の足元から。頭の少し上) */
+		constexpr float ARROW_HEIGHT = 230.0f;
+		/** 画面の端の矢印を出す場所(真ん中からの距離。警備員がこれより外に写っていたら、端に出す) */
+		constexpr float ARROW_EDGE_X = 820.0f;
+		constexpr float ARROW_EDGE_Y = 420.0f;
+		/** 頭の上で下を指す時の角度(度) */
+		constexpr float ARROW_DOWN_DEG = 180.0f;
 		/** ミッションの一覧のパス */
 		constexpr const char* MISSION_LIST_PATH = "Assets/parameter/Mission/MissionList.json";
 		/** ステージの配置(エディタで保存する JSON) */
@@ -89,6 +99,7 @@ namespace app
 		, m_briefingMenu(nullptr)
 		, m_briefingLineIndex(0)
 		, m_isMissionGiven(false)
+		, m_arrowMenu(nullptr)
 		, m_remainTime(0.0f)
 		, m_isTimeUp(false)
 		, m_pauseMenu(nullptr)
@@ -167,6 +178,9 @@ namespace app
 			// 警備員からミッションを受け取る時の UI(「A 話す」とセリフの枠)
 			m_briefingLayout.Initialize<ui::BriefingMenu>(BRIEFING_LAYOUT_PATH);
 			m_briefingMenu = m_briefingLayout.GetMenu<ui::BriefingMenu>();
+			// ミッションをくれる警備員の方を指す矢印(受け取るまで出す)
+			m_arrowLayout.Initialize<ui::ArrowMenu>(ARROW_LAYOUT_PATH);
+			m_arrowMenu = m_arrowLayout.GetMenu<ui::ArrowMenu>();
 			// 照合ジャッジの UI(撮った直後に開く)
 			m_judgeController.Initialize(JUDGE_LAYOUT_PATH);
 			// 制限時間の UI(のこり時間はミッションの JSON から決める)
@@ -572,6 +586,8 @@ namespace app
 		m_timerLayout.Update();
 		// 警備員からミッションを受け取る時の UI の更新(セリフが出てくる動き)
 		m_briefingLayout.Update();
+		// 警備員の方を指す矢印の UI の更新(行ったり来たりの動き。場所と向きを決めるのは UpdateArrow)
+		m_arrowLayout.Update();
 
 		// つかまったら、ゲームオーバーの場面にする(この後は戻らない)
 		// ※ 見つかって追いかけられている間は、いつも通り動ける(隠れて見失わせれば、元に戻る)
@@ -685,6 +701,9 @@ namespace app
 		// 警備員の更新(全員)
 		m_guardController.Update();
 
+		// ミッションを受け取る前は、警備員の方を指す矢印を出す(カメラと警備員を動かした後に決める)
+		UpdateArrow();
+
 		// ドア(主人公・悪党・警備員のだれかが近くにいれば開く)
 		m_enemyController.CollectPositions(m_doorPersonPositionList);
 		m_doorPersonPositionList.push_back(m_boy->GetTransform().GetWorldPosition());
@@ -784,6 +803,12 @@ namespace app
 		if (m_isMissionGiven)
 		{
 			m_timerLayout.Render(rc);
+		}
+
+		// 警備員の方を指す矢印(ミッションを受け取る前だけ。覗いている間・近くにいる間は、メニューの中で何も描画されない)
+		if (!m_isMissionGiven)
+		{
+			m_arrowLayout.Render(rc);
 		}
 
 		// 「A 話す」とセリフの枠(出していない時は、メニューの中で何も描画されない)
@@ -1198,6 +1223,58 @@ namespace app
 		Vector2 screenPosition;
 		const bool isVisible = util::CalcScreenPosition(*g_camera3D, headPosition, screenPosition);
 		m_foundMenu->SetMarkPosition(screenPosition, isVisible);
+	}
+
+
+	void InGameScene::UpdateArrow()
+	{
+		if (m_arrowMenu == nullptr) return;
+
+		// ミッションを受け取った後・警備員がいない・近くで「A 話す」が出ている・覗いている間は出さない
+		actor::Guard* guard = m_guardController.GetBriefingGuard();
+		if (m_isMissionGiven || guard == nullptr || IsNearBriefingGuard() || m_photoCapture.IsFinderActive())
+		{
+			m_arrowMenu->SetArrow(Vector2::Zero, 0.0f, false);
+			return;
+		}
+
+		Vector3 targetPosition = guard->GetTransform().GetWorldPosition();
+		targetPosition.y += ARROW_HEIGHT;
+
+		// ① 警備員が画面に写っていれば、頭の上で下を指す
+		Vector2 screenPosition;
+		if (util::CalcScreenPosition(*g_camera3D, targetPosition, screenPosition)
+			&& std::fabs(screenPosition.x) <= ARROW_EDGE_X
+			&& std::fabs(screenPosition.y) <= ARROW_EDGE_Y)
+		{
+			m_arrowMenu->SetArrow(screenPosition, ARROW_DOWN_DEG, true);
+			return;
+		}
+
+		// ② 写っていなければ、画面の端で警備員の方を指す(カメラから見て、右か左か・前か後ろか)
+		// ※ カメラの後ろにいると画面の位置は取れないので、カメラの右と前の向きで測る
+		Vector3 forward = g_camera3D->GetForward();
+		forward.y = 0.0f;
+		forward.Normalize();
+		Vector3 right = g_camera3D->GetRight();
+		right.y = 0.0f;
+		right.Normalize();
+		const Vector3 toGuard = targetPosition - g_camera3D->GetPosition();
+		float directionX = toGuard.Dot(right);
+		float directionY = toGuard.Dot(forward);
+		const float length = std::sqrt(directionX * directionX + directionY * directionY);
+		if (length < 0.0001f)
+		{
+			m_arrowMenu->SetArrow(Vector2::Zero, 0.0f, false);
+			return;
+		}
+		directionX /= length;
+		directionY /= length;
+
+		const Vector2 edgePosition(directionX * ARROW_EDGE_X, directionY * ARROW_EDGE_Y);
+		// 上向きの絵を、(directionX, directionY) を指すまで回す角度
+		const float angleDeg = Math::RadToDeg(std::atan2(-directionX, directionY));
+		m_arrowMenu->SetArrow(edgePosition, angleDeg, true);
 	}
 
 

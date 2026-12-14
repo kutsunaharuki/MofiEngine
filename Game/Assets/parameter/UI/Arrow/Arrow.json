@@ -1,0 +1,17 @@
+{
+  "canvas": {
+    "elements": [
+      {
+        "comment":"ミッションをくれる警備員の方を指す矢印(ミッションを受け取る前だけ。絵は上向き。場所と向きは InGameScene が決める)",
+        "type":"UIIcon",
+        "name":"Arrow",
+        "asset":"Assets/spriteData/UI/Arrow/Arrow.DDS",
+        "width":72,
+        "height":72,
+        "position":[0,0,0],
+        "color":[1,1,1,1],
+        "pivot":[0.5,0.5]
+      }
+    ]
+  }
+}

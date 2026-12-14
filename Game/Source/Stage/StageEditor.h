@@ -39,6 +39,10 @@ namespace app
 		 *                          Alt + 右ドラッグで回す、中ドラッグで移動、ホイールで近づく・離れる
 		 *          どの画面でも、左クリックで選ぶ(Place by click なら置く)
 		 *          Delete キーで選んでいる物を消す。Ctrl + Z で 1 つ前に戻す(消した・置いた・動かした)
+		 *
+		 *          親子付け：親(JewelCase)を動かす・複製する・消すと、中の子(JewelGem)も一緒にする
+		 *          (子は、親を囲む球の中に入っている物。子だけを選べば、子だけを動かせる)
+		 *          ※ エディタの中だけの決まりで、JSON には親子を書かない(宝石は盗まれるので、ゲーム中は別々に動く)
 		 */
 		class StageEditor
 		{
@@ -100,6 +104,19 @@ namespace app
 				/** 操作した置物(消した物は、消す前のアドレス。作り直したら、新しいアドレスに置き換える) */
 				const actor::StageObject* object;
 				/** 操作の前の中身 */
+				ObjectData before;
+				/** 1 つ前の記録と一緒に戻すか(親子で一緒に動かした・消した・置いた子の記録) */
+				bool isLinked = false;
+			};
+
+			/**
+			 * @brief 親と一緒に動かす子
+			 */
+			struct ChildLink
+			{
+				/** 子の置物 */
+				actor::StageObject* object;
+				/** 動かす前の中身(元に戻すため) */
 				ObjectData before;
 			};
 
@@ -286,8 +303,26 @@ namespace app
 			 * @param object 追加した置物
 			 */
 			void OnObjectAdded(const actor::StageObject* object);
-			/** 1 つ前に戻す */
+			/** 1 つ前に戻す(親子で一緒に記録した物は、まとめて戻す) */
 			void Undo();
+			/**
+			 * @brief 記録を 1 つだけ戻す
+			 * @param record 記録
+			 */
+			void UndoOne(const UndoRecord& record);
+			/**
+			 * @brief 親と一緒に動かす子を探す
+			 * @param parent 親
+			 * @param childList 見つけた子を入れる
+			 * @details 親の名前が決まりの表にある時だけ探す。子の囲む球の中心が、親の囲む球の中にある物
+			 *          (2 つの親の両方に入っていたら、近い方の子にする)
+			 */
+			void FindChildList(const actor::StageObject* parent, std::vector<actor::StageObject*>& childList);
+			/**
+			 * @brief 親を動かしている間、子を親と同じ位置・回転・スケールにする
+			 * @details 宝石はケースと原点が同じモデルなので、同じ値にすれば中に収まる
+			 */
+			void SyncChildTransform();
 			/** 元に戻す記録を全部消す(読み直しなどで、置物が全部作り直された時) */
 			void ClearUndo();
 			/**
@@ -384,6 +419,8 @@ namespace app
 			const actor::StageObject* m_transformBeforeObject;
 			/** 動かす前の中身 */
 			ObjectData m_transformBefore;
+			/** 選んでいる親と一緒に動かす子(触っていない間に探し直す) */
+			std::vector<ChildLink> m_childList;
 
 			/** ポリゴン数のまとめを作り直すか(読み直しなど、数が同じでも中身が変わる時) */
 			bool m_isObjectCacheDirty;

@@ -97,6 +97,8 @@ namespace app
 		class FoundMenu;
 		/** 警備員からミッションを受け取る時の表示 */
 		class BriefingMenu;
+		/** ミッションをくれる警備員の方を指す矢印 */
+		class ArrowMenu;
 	}
 
 
@@ -266,6 +268,11 @@ namespace app
 		 * @return 同じ階で、横の距離が talkDistance の中なら true
 		 */
 		bool IsNearBriefingGuard();
+		/**
+		 * @brief ミッションをくれる警備員の方を指す矢印の、場所と向きを決める
+		 * @details ミッションを受け取る前だけ出す。警備員が画面に写っていれば頭の上で下を指し、写っていなければ画面の端で警備員の方を指す
+		 */
+		void UpdateArrow();
 
 
 	private:
@@ -383,6 +390,10 @@ namespace app
 		int m_briefingLineIndex;
 		/** ミッションを受け取ったか(受け取るまでは、ミッションの欄を出さず、ファインダーも使えない。時間は始まった時から減る) */
 		bool m_isMissionGiven;
+		/** ミッションをくれる警備員の方を指す矢印のUIレイアウト */
+		ui::UILayout m_arrowLayout;
+		/** ミッションをくれる警備員の方を指す矢印のメニュー */
+		ui::ArrowMenu* m_arrowMenu;
 		/** ポーズ画面のUIレイアウト */
 		ui::UILayout m_pauseLayout;
 		/** ポーズ画面のメニュー */

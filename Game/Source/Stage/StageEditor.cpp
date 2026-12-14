@@ -111,6 +111,20 @@ namespace app
 			constexpr int MAX_UNDO_COUNT = 50;
 
 			/**
+			 * @brief 親子付けの決まり(親の名前の始まりと、一緒に動かす子の名前の始まり)
+			 */
+			struct ChildRule
+			{
+				const char* parentPrefix;
+				const char* childPrefix;
+			};
+			/** 親子付けの決まりの表 */
+			const ChildRule CHILD_RULE_LIST[] =
+			{
+				{ "JewelCase", "JewelGem" },	// 宝石のケースと、中の宝石
+			};
+
+			/**
 			 * ImGui に登録した視点の描き先の番号
 			 * ※ 描き先は RenderingEngine がずっと持っているので、登録もゲーム中に 1 回だけにする(imgui のヒープは 64 個しかない)
 			 */
@@ -163,6 +177,33 @@ namespace app
 				const size_t dot = modelPath.find_last_of('.');
 				const size_t end = (dot == std::string::npos || dot < start) ? modelPath.size() : dot;
 				return modelPath.substr(start, end - start);
+			}
+
+
+			/**
+			 * @brief 文字列が、決まった文字で始まっているか
+			 * @param text 文字列
+			 * @param prefix 始まりの文字
+			 * @return 始まっていれば true
+			 */
+			bool StartsWith(const std::string& text, const char* prefix)
+			{
+				return text.rfind(prefix, 0) == 0;
+			}
+
+
+			/**
+			 * @brief 親の名前に合う、親子付けの決まりを探す
+			 * @param name 親の名前
+			 * @return 決まり(無ければ nullptr)
+			 */
+			const ChildRule* FindChildRule(const std::string& name)
+			{
+				for (const ChildRule& rule : CHILD_RULE_LIST)
+				{
+					if (StartsWith(name, rule.parentPrefix)) return &rule;
+				}
+				return nullptr;
 			}
 
 
@@ -280,6 +321,7 @@ namespace app
 				m_isInspectorEditing = false;
 				UpdateViews();
 				UpdateGizmo();
+				SyncChildTransform();
 				UpdateTransformUndo();
 				return;
 			}
@@ -308,6 +350,9 @@ namespace app
 
 			// ギズモはウィンドウの外(ゲームの画面)に出す
 			UpdateGizmo();
+
+			// 親(宝石のケース)を動かしている間は、中の子(宝石)も一緒に動かす
+			SyncChildTransform();
 
 			// 動かし終わったら、元に戻せるように記録する(ギズモと数値の欄を触った後に呼ぶ)
 			UpdateTransformUndo();
@@ -604,6 +649,11 @@ namespace app
 			ImGui::Text("%s", object->GetName().c_str());
 			ImGui::TextDisabled("%s", object->GetModelPath().c_str());
 			ImGui::Text("Triangles: %s", FormatNumber(object->GetTriangleCount()).c_str());
+			// 一緒に動かす子(宝石のケースの中の宝石など)がいれば、数を出す
+			if (m_transformBeforeObject == object && !m_childList.empty())
+			{
+				ImGui::Text("Linked children: %d (move with this)", static_cast<int>(m_childList.size()));
+			}
 
 			// 値を変えている間は見た目だけ動かして、放した時にコリジョンを作り直す
 			bool isEditEnd = false;
@@ -656,6 +706,10 @@ namespace app
 
 			if (ImGui::Button("Duplicate"))
 			{
+				// 子(ケースの中の宝石など)も一緒に複製するので、先に探しておく
+				std::vector<actor::StageObject*> childList;
+				FindChildList(object, childList);
+
 				// 重ならないように、少しずらした位置に作る
 				Vector3 newPosition = object->GetPosition();
 				newPosition.Add(DUPLICATE_OFFSET);
@@ -663,6 +717,25 @@ namespace app
 				if (duplicated != nullptr)
 				{
 					OnObjectAdded(duplicated);
+
+					// 子も同じだけずらして作る(元に戻す時は、親と一緒に消える)
+					for (const actor::StageObject* child : childList)
+					{
+						Vector3 childPosition = child->GetPosition();
+						childPosition.Add(DUPLICATE_OFFSET);
+						const actor::StageObject* duplicatedChild = m_stage->AddObject(child->GetName(), child->GetModelPath(), childPosition, child->GetRotationDeg(), child->GetScale(), child->IsCollision());
+						if (duplicatedChild == nullptr) continue;
+
+						UndoRecord record;
+						record.type = UndoType::Add;
+						record.object = duplicatedChild;
+						record.before = MakeObjectData(*duplicatedChild);
+						record.isLinked = true;
+						PushUndo(record);
+					}
+
+					// 子を足すと一覧の最後が子になるので、複製した親を選び直す
+					m_selectedIndex = FindObjectIndex(duplicated);
 					m_message = "Duplicated.";
 				}
 				return;
@@ -1336,6 +1409,10 @@ namespace app
 			actor::StageObject* object = m_stage->GetStageObject(m_selectedIndex);
 			if (object == nullptr) return;
 
+			// 子(ケースの中の宝石など)も一緒に消すので、親を消す前に探しておく
+			std::vector<actor::StageObject*> childList;
+			FindChildList(object, childList);
+
 			// 消す前の中身を覚えておいて、戻す時に作り直す
 			UndoRecord record;
 			record.type = UndoType::Remove;
@@ -1344,8 +1421,27 @@ namespace app
 			PushUndo(record);
 
 			m_stage->RemoveObject(m_selectedIndex);
+
+			// 子も消す(元に戻す時は、親と一緒に作り直す)
+			// ※ 消すと番号がずれるので、1 つずつ番号を探し直す
+			for (actor::StageObject* child : childList)
+			{
+				const int childIndex = FindObjectIndex(child);
+				if (childIndex < 0) continue;
+
+				UndoRecord childRecord;
+				childRecord.type = UndoType::Remove;
+				childRecord.object = child;
+				childRecord.before = MakeObjectData(*child);
+				childRecord.isLinked = true;
+				PushUndo(childRecord);
+
+				m_stage->RemoveObject(childIndex);
+			}
+
 			m_selectedIndex = -1;
 			m_transformBeforeObject = nullptr;
+			m_childList.clear();
 			m_message = "Deleted. (Ctrl+Z to undo)";
 			MarkDirty();
 		}
@@ -1373,9 +1469,29 @@ namespace app
 				return;
 			}
 
-			const UndoRecord record = m_undoList.back();
-			m_undoList.pop_back();
+			// 親子で一緒に記録した物は、まとめて戻す
+			// ※ 子の記録は親の後ろに積んであって「1 つ前と一緒」の印が付いているので、印が無い記録(親)まで続けて戻す
+			bool isLinked = true;
+			while (isLinked && !m_undoList.empty())
+			{
+				const UndoRecord record = m_undoList.back();
+				m_undoList.pop_back();
+				UndoOne(record);
+				isLinked = record.isLinked;
+			}
 
+			// 戻した後の値を「動かす前」として覚え直す(戻したこと自体を、動かしたと記録しないように)
+			actor::StageObject* selected = m_stage->GetStageObject(m_selectedIndex);
+			m_transformBeforeObject = selected;
+			if (selected != nullptr) m_transformBefore = MakeObjectData(*selected);
+			// 子は、次に触っていないフレームで探し直す
+			m_childList.clear();
+			MarkDirty();
+		}
+
+
+		void StageEditor::UndoOne(const UndoRecord& record)
+		{
 			switch (record.type)
 			{
 			case UndoType::Add:
@@ -1419,18 +1535,13 @@ namespace app
 			default:
 				break;
 			}
-
-			// 戻した後の値を「動かす前」として覚え直す(戻したこと自体を、動かしたと記録しないように)
-			actor::StageObject* selected = m_stage->GetStageObject(m_selectedIndex);
-			m_transformBeforeObject = selected;
-			if (selected != nullptr) m_transformBefore = MakeObjectData(*selected);
-			MarkDirty();
 		}
 
 
 		void StageEditor::ClearUndo()
 		{
 			m_undoList.clear();
+			m_childList.clear();
 			m_transformBeforeObject = nullptr;
 			m_isTransformEditing = false;
 		}
@@ -1470,6 +1581,21 @@ namespace app
 						record.object = m_transformBeforeObject;
 						record.before = m_transformBefore;
 						PushUndo(record);
+
+						// 一緒に動かした子も記録する(親と一緒に戻す)。動かし終わったので、コリジョンも作り直す
+						for (const ChildLink& link : m_childList)
+						{
+							if (FindObjectIndex(link.object) < 0) continue;
+
+							UndoRecord childRecord;
+							childRecord.type = UndoType::Transform;
+							childRecord.object = link.object;
+							childRecord.before = link.before;
+							childRecord.isLinked = true;
+							PushUndo(childRecord);
+
+							link.object->RebuildCollision();
+						}
 					}
 				}
 			}
@@ -1479,8 +1605,84 @@ namespace app
 			{
 				m_transformBeforeObject = selected;
 				if (selected != nullptr) m_transformBefore = MakeObjectData(*selected);
+
+				// 一緒に動かす子も、探し直して今の値を覚えておく
+				m_childList.clear();
+				if (selected != nullptr)
+				{
+					std::vector<actor::StageObject*> childList;
+					FindChildList(selected, childList);
+					for (actor::StageObject* child : childList)
+					{
+						m_childList.push_back({ child, MakeObjectData(*child) });
+					}
+				}
 			}
 			m_isTransformEditing = isEditing;
+		}
+
+
+		void StageEditor::FindChildList(const actor::StageObject* parent, std::vector<actor::StageObject*>& childList)
+		{
+			if (parent == nullptr) return;
+			// 親子付けの決まりに無い物は、子を持たない(毎フレーム全部を調べないように、先に分ける)
+			const ChildRule* rule = FindChildRule(parent->GetName());
+			if (rule == nullptr) return;
+
+			const Vector3& parentCenter = parent->GetBoundingCenter();
+			const float parentRadius = parent->GetBoundingRadius();
+			for (int i = 0; i < m_stage->GetObjectCount(); ++i)
+			{
+				actor::StageObject* child = m_stage->GetStageObject(i);
+				if (child == parent || !StartsWith(child->GetName(), rule->childPrefix)) continue;
+
+				// 子の真ん中が、親を囲む球の中に入っている物だけ(ケースの中の宝石)
+				const float distanceSq = (child->GetBoundingCenter() - parentCenter).LengthSq();
+				if (distanceSq > parentRadius * parentRadius) continue;
+
+				// ほかの親の方が近ければ、そちらの子にする(ケースを並べて置いた時に、隣の宝石まで動かさないように)
+				bool isCloserToOther = false;
+				for (int j = 0; j < m_stage->GetObjectCount(); ++j)
+				{
+					const actor::StageObject* other = m_stage->GetStageObject(j);
+					if (other == parent || !StartsWith(other->GetName(), rule->parentPrefix)) continue;
+					if ((child->GetBoundingCenter() - other->GetBoundingCenter()).LengthSq() < distanceSq)
+					{
+						isCloserToOther = true;
+						break;
+					}
+				}
+				if (isCloserToOther) continue;
+
+				childList.push_back(child);
+			}
+		}
+
+
+		void StageEditor::SyncChildTransform()
+		{
+			if (m_childList.empty()) return;
+			// 親を動かしている間だけ(ギズモか数値の欄を触っている)
+			if (!ImGuizmo::IsUsing() && !m_isInspectorEditing) return;
+
+			// 触り始める前に子を探した親と、今選んでいる物が同じ時だけ
+			const actor::StageObject* parent = m_stage->GetStageObject(m_selectedIndex);
+			if (parent == nullptr || parent != m_transformBeforeObject) return;
+
+			const bool isParentMirrored = actor::StageObject::IsMirrored(parent->GetScale());
+			for (const ChildLink& link : m_childList)
+			{
+				// 消えていたら使わない
+				if (FindObjectIndex(link.object) < 0) continue;
+
+				const bool isChildMirrored = actor::StageObject::IsMirrored(link.object->GetScale());
+				// 宝石はケースと原点が同じモデルなので、同じ値にすれば中に収まる
+				link.object->SetPosition(parent->GetPosition());
+				link.object->SetRotationDeg(parent->GetRotationDeg());
+				link.object->SetScale(parent->GetScale());
+				// 反転の有無が変わったら、表と裏のどちらを描くかが変わるので、描画のグループを移す
+				if (isChildMirrored != isParentMirrored) m_stage->RefreshObjectGroup(link.object);
+			}
 		}
 
 

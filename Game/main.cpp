@@ -66,6 +66,18 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPWSTR lpCmdLi
 		// imguiのフレーム開始
 		ImGui_ImplDX12_NewFrame();
 		ImGui_ImplWin32_NewFrame();
+		{
+			// 窓の中の大きさ(タイトルバーと枠を除いた所)は、フレームバッファ(1920x1080)より小さい
+			// 絵はフレームバッファに描いてから窓に縮めて映すので、その倍率を imgui に教える
+			// (教えないと、imgui の絵だけが左上に縮んで、マウスの位置とずれる)
+			ImGuiIO& io = ImGui::GetIO();
+			if (io.DisplaySize.x > 0.0f && io.DisplaySize.y > 0.0f)
+			{
+				io.DisplayFramebufferScale = ImVec2(
+					static_cast<float>(FRAME_BUFFER_W) / io.DisplaySize.x,
+					static_cast<float>(FRAME_BUFFER_H) / io.DisplaySize.y);
+			}
+		}
 		ImGui::NewFrame();
 		// ギズモ(ステージエディタで使う)のフレーム開始。ImGui::NewFrame の後に呼ぶ
 		ImGuizmo::BeginFrame();

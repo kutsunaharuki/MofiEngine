@@ -18,13 +18,14 @@ namespace app
 	{
 		namespace
 		{
-			/** 美術品の名前の始まり(絵画と彫刻) */
+			/** 美術品の名前の始まり(絵画と彫刻と宝石) */
 			constexpr const char* ART_NAME_PREFIX_LIST[] =
 			{
 				"SM_Picture",       // 絵画(額付き・絵だけ)
 				"SM_OvalPainting",  // 絵画(楕円の額)
 				"SM_Hebe",          // 彫刻(ヘーベー像)
 				"SM_Philosopher",   // 彫刻(哲学者の像)
+				"JewelGem",         // 宝石(ケースの JewelCase は盗まれず、その場に残る)
 			};
 			/** 美術品から外す名前の始まり(SM_Picture で始まるが、作品の説明プレート) */
 			constexpr const char* EXCLUDE_NAME_PREFIX = "SM_PictureLabel";
