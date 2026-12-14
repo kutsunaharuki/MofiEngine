@@ -312,6 +312,8 @@ namespace app
 			m_lightController.Initialize(m_stageLayout.get());
 			// 警報(天井の赤いランプ)
 			m_alarmController.Initialize();
+			// 西の端のドア(人が近づくと開く)
+			m_doorController.Initialize();
 
 			// ファインダーコントローラーに敵を登録する
 			for (auto& enemy : m_enemyList)
@@ -683,6 +685,13 @@ namespace app
 		// 警備員の更新(全員)
 		m_guardController.Update();
 
+		// ドア(主人公・悪党・警備員のだれかが近くにいれば開く)
+		m_enemyController.CollectPositions(m_doorPersonPositionList);
+		m_doorPersonPositionList.push_back(m_boy->GetTransform().GetWorldPosition());
+		m_guardController.AppendPositions(m_doorPersonPositionList);
+		m_doorController.SetPersonPositionList(m_doorPersonPositionList);
+		m_doorController.Update();
+
 		// 主人公を見つけた悪党がいれば、「！」を出す。見失ったら消す
 		CheckFound();
 		UpdateFoundMark();
@@ -807,6 +816,9 @@ namespace app
 
 		// 警備員の描画(全員)
 		m_guardController.Render(rc);
+
+		// ドアの描画
+		m_doorController.Render(rc);
 
 		// 一般客の描画(主人公と同じ階で、カメラに映っている人だけ)
 		{

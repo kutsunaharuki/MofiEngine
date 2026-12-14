@@ -75,6 +75,12 @@ namespace app
 			 * @param rc レンダリングコンテキスト
 			 */
 			void Render(RenderContext& rc);
+			/**
+			 * @brief 出ている警備員の位置を、一覧の後ろに足す
+			 * @param positionList 位置の一覧(中身は消さずに足す)
+			 * @details 隠れている増援は入れない(ドアが開くかどうかを決めるのに使う)
+			 */
+			void AppendPositions(std::vector<Vector3>& positionList) const;
 
 
 		public:

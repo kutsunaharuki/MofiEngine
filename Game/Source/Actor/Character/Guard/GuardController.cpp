@@ -408,6 +408,17 @@ namespace app
 		}
 
 
+		void GuardController::AppendPositions(std::vector<Vector3>& positionList) const
+		{
+			for (const GuardEntry& entry : m_guardList)
+			{
+				// 隠れている増援は、床の下にいるので入れない
+				if (!entry.isActive) continue;
+				positionList.push_back(entry.guard->GetTransform().GetWorldPosition());
+			}
+		}
+
+
 		Guard* GuardController::FindNearestGuard(const Vector3& position) const
 		{
 			// ほかの階の警備員は、近くても選ばない(床をはさんでいるため)

@@ -110,9 +110,11 @@ def build_mesh_part(obj, depsgraph):
                 normal = corner_normal_list[loop_index].vector
                 uv = uv_layer.data[loop_index].uv if uv_layer is not None else (0.0, 0.0)
                 vertex = (tuple(position), tuple(normal), (uv[0], uv[1]))
-                # 位置と UV が同じなら、同じ頂点を使い回す
-                # (法線はエンジンが読む時に作り直すので、法線のちがいでは分けない。TkmFile.cpp の Load)
-                key = tuple(round(value, KEY_DIGITS) for value in (*vertex[0], *vertex[2]))
+                # 位置・法線・UV が同じなら、同じ頂点を使い回す
+                # ※ エンジンは読む時に、同じ頂点を使う面の向きを平均して法線を作り直す(TkmFile.cpp の Load)。
+                #    角(かど)で頂点を分けないと、正面と横の面の向きが混ざって、正面が斜めに光る(白っぽくなる)ため、
+                #    法線がちがう頂点は分けておく
+                key = tuple(round(value, KEY_DIGITS) for value in (*vertex[0], *vertex[1], *vertex[2]))
                 index = vertex_index_map.get(key)
                 if index is None:
                     index = len(vertex_list)

@@ -17,6 +17,7 @@
 #include "Source/DebugTool/AlarmDebugWindow.h"
 #include "Source/Stage/LightController.h"
 #include "Source/Stage/AlarmController.h"
+#include "Source/Stage/DoorController.h"
 #include "Source/Actor/Character/Boy/PhotoChance.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
 #include <atomic>
@@ -348,6 +349,10 @@ namespace app
 		stage::LightController m_lightController;
 		/** 警報(天井の赤いランプ。絵を持った悪党がいる間だけ光って回る) */
 		stage::AlarmController m_alarmController;
+		/** 西の端のドア(人が近づくと開く) */
+		stage::DoorController m_doorController;
+		/** ドアに渡す人の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
+		std::vector<Vector3> m_doorPersonPositionList;
 		/** 警報の見た目の調整ウィンドウ(Debug の時だけ) */
 		debug::AlarmDebugWindow m_alarmDebugWindow;
 
