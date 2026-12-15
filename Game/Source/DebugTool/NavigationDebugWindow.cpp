@@ -519,6 +519,9 @@ namespace app
 
 			for (auto& enemy : enemyList)
 			{
+				// 捕まった悪党は描かない
+				if (enemy->IsArrested()) continue;
+
 				const ai::Vision& vision = enemy->GetVision();
 				const ai::VisionSetting& setting = vision.GetSetting();
 

@@ -144,7 +144,7 @@ namespace app
 					titlePosition.y - MISSION_TEXT_SPACING * static_cast<float>(i + 1),
 					titlePosition.z);
 
-				const std::wstring missionText = row.text;
+				const std::wstring missionText = MISSION_TEXT_MARK + row.text;
 				text->Initialize(
 					missionText.c_str(),
 					position,

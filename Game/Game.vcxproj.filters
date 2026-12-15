@@ -282,6 +282,9 @@
     <ClCompile Include="Source\Stage\AlarmController.cpp">
       <Filter>Source\Stage</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Stage\GuideArrowController.cpp">
+      <Filter>Source\Stage</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Stage\DoorController.cpp">
       <Filter>Source\Stage</Filter>
     </ClCompile>
@@ -561,6 +564,9 @@
       <Filter>Source\Stage</Filter>
     </ClInclude>
     <ClInclude Include="Source\Stage\AlarmController.h">
+      <Filter>Source\Stage</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Stage\GuideArrowController.h">
       <Filter>Source\Stage</Filter>
     </ClInclude>
     <ClInclude Include="Source\Stage\DoorController.h">

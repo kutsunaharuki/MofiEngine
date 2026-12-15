@@ -37,6 +37,26 @@ namespace app
 				tolerance.position = util::JsonConverter::ToFloat(item, "position", base.position);
 				return tolerance;
 			}
+
+
+			/**
+			 * @brief 警備員のセリフを読む
+			 * @param item ミッション 1 つ分の JSON
+			 * @param key セリフの名前("briefing" か "report")
+			 * @return セリフの一覧(上から順。無ければ空)
+			 */
+			std::vector<std::wstring> ReadLineList(const nlohmann::json& item, const char* key)
+			{
+				std::vector<std::wstring> lineList;
+				if (!item.contains(key) || !item[key].is_array()) return lineList;
+
+				for (const nlohmann::json& lineItem : item[key])
+				{
+					const std::wstring line = util::JsonConverter::ToWString(lineItem, "text");
+					if (!line.empty()) lineList.push_back(line);
+				}
+				return lineList;
+			}
 		}
 
 
@@ -60,22 +80,11 @@ namespace app
 			m_missionList.clear();
 			m_countedStealList.clear();
 			m_shotRecordList.clear();
-			m_briefingLineList.clear();
 
 			// 全部のミッションに共通の許容値
 			m_commonTolerance = ReadTolerance(json, MatchTolerance());
 			// 制限時間(書いていなければ、決めておいた時間)
 			m_timeLimit = util::JsonConverter::ToFloat(json, "timeLimit", DEFAULT_TIME_LIMIT);
-
-			// 警備員がミッションを渡す時のセリフ(上から順に出す。無ければセリフを出さずに渡す)
-			if (json.contains("briefing") && json["briefing"].is_array())
-			{
-				for (const nlohmann::json& item : json["briefing"])
-				{
-					const std::wstring line = util::JsonConverter::ToWString(item, "text");
-					if (!line.empty()) m_briefingLineList.push_back(line);
-				}
-			}
 
 			// ないなら読まない
 			if (!json.contains("missions") || !json["missions"].is_array()) return;
@@ -92,6 +101,9 @@ namespace app
 				mission.target = ToEnemyType(util::JsonConverter::ToString(item, "target"));
 				// これは何枚撮ればいいか
 				mission.requiredCount = util::JsonConverter::ToInt(item, "count", 0);
+				// 警備員のセリフ(上から順に出す。無ければ、セリフを出さずに受け取る・渡す)
+				mission.briefingLineList = ReadLineList(item, "briefing");
+				mission.reportLineList = ReadLineList(item, "report");
 
 				// 許容値: 共通の値を初期値にして、ミッションに書いた項目だけ上書き
 				// ※ json(ファイル全体)ではなく item(このミッション)を渡す。json だと共通の値がそのまま入るだけになる
@@ -136,7 +148,8 @@ namespace app
 			bool hasResult = false;
 			for (const MissionData& mission : m_missionList)
 			{
-				if (mission.state != MissionState::Progress) continue;
+				// まだ受け取っていないミッションと、終わったミッションは見ない
+				if (mission.phase != MissionPhase::Shooting) continue;
 
 				const MatchResult result = MissionJudge::Judge(shot, mission);
 				// 狙いの悪党のミッションが見つかったら、それを使う
@@ -181,8 +194,8 @@ namespace app
 			{
 				MissionData& mission = m_missionList[missionIndex];
 
-				// 終わったミッションはもう数えない
-				if (mission.state != MissionState::Progress) continue;
+				// まだ受け取っていないミッションと、終わったミッションは数えない
+				if (mission.phase != MissionPhase::Shooting) continue;
 
 				// 見本と撮った写真を照合
 				const MatchResult result = MissionJudge::Judge(shot, mission);
@@ -213,10 +226,11 @@ namespace app
 				record.missionIndex = missionIndex;
 
 				++mission.currentCount;
-				// 必要な枚数を撮ったら達成
+				// 必要な枚数を撮ったら達成(次は、警備員に証拠写真を渡しに行く)
 				if (mission.currentCount >= mission.requiredCount)
 				{
 					mission.state = MissionState::Achievement;
+					mission.phase = MissionPhase::Reporting;
 				}
 				isCounted = true;
 			}
@@ -234,8 +248,8 @@ namespace app
 		{
 			for (MissionData& mission : m_missionList)
 			{
-				// 達成していないミッションは失敗
-				if (mission.state == MissionState::Progress)
+				// 証拠写真を警備員に渡していないミッションは失敗(撮っただけでは、悪党は捕まらない)
+				if (mission.phase < MissionPhase::Arresting)
 				{
 					mission.state = MissionState::Failed;
 				}
@@ -248,13 +262,14 @@ namespace app
 			if (index < 0 || index >= static_cast<int>(m_missionList.size())) return false;
 
 			MissionData& mission = m_missionList[index];
-			if (mission.state != MissionState::Progress) return false;
+			if (mission.phase != MissionPhase::Shooting) return false;
 
 			// 撮って数えた時と同じ: 1 枚増やして、必要な枚数になったら達成
 			++mission.currentCount;
 			if (mission.currentCount >= mission.requiredCount)
 			{
 				mission.state = MissionState::Achievement;
+				mission.phase = MissionPhase::Reporting;
 			}
 			return true;
 		}
@@ -264,11 +279,17 @@ namespace app
 		{
 			for (MissionData& mission : m_missionList)
 			{
-				if (mission.state != MissionState::Progress) continue;
-
 				mission.currentCount = mission.requiredCount;
 				mission.state = MissionState::Achievement;
+				mission.phase = MissionPhase::Done;
 			}
+		}
+
+
+		void MissionManager::SetPhase(const int index, const MissionPhase phase)
+		{
+			if (index < 0 || index >= static_cast<int>(m_missionList.size())) return;
+			m_missionList[index].phase = phase;
 		}
 
 
@@ -290,6 +311,40 @@ namespace app
 			for (const MissionData& mission : m_missionList)
 			{
 				if (mission.state != MissionState::Achievement) return false;
+			}
+			return true;
+		}
+
+
+		bool MissionManager::IsAnyReceived() const
+		{
+			for (const MissionData& mission : m_missionList)
+			{
+				if (mission.phase != MissionPhase::NotReceived) return true;
+			}
+			return false;
+		}
+
+
+		bool MissionManager::IsAllReported() const
+		{
+			if (m_missionList.empty()) return false;
+
+			for (const MissionData& mission : m_missionList)
+			{
+				if (mission.phase < MissionPhase::Arresting) return false;
+			}
+			return true;
+		}
+
+
+		bool MissionManager::IsAllDone() const
+		{
+			if (m_missionList.empty()) return false;
+
+			for (const MissionData& mission : m_missionList)
+			{
+				if (mission.phase != MissionPhase::Done) return false;
 			}
 			return true;
 		}

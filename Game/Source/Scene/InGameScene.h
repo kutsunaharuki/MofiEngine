@@ -18,6 +18,7 @@
 #include "Source/Stage/LightController.h"
 #include "Source/Stage/AlarmController.h"
 #include "Source/Stage/DoorController.h"
+#include "Source/Stage/GuideArrowController.h"
 #include "Source/Actor/Character/Boy/PhotoChance.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
 #include <atomic>
@@ -97,8 +98,6 @@ namespace app
 		class FoundMenu;
 		/** 警備員からミッションを受け取る時の表示 */
 		class BriefingMenu;
-		/** ミッションをくれる警備員の方を指す矢印 */
-		class ArrowMenu;
 	}
 
 
@@ -250,28 +249,54 @@ namespace app
 		 */
 		void UpdateFound();
 		/**
-		 * @brief ミッションを受け取る前に、警備員の近くで「A 話す」を出す
+		 * @brief 用のある警備員の近くで「A 話す」を出す
 		 * @return A で話しかけたら true(このフレームは、主人公を動かさない)
-		 * @details MVP の Presenter の役目。ミッションを出す警備員の近く(同じ階・talkDistance の中)にいる時だけ出す
+		 * @details MVP の Presenter の役目。ミッションを受け取る時と、証拠写真を渡す時の両方で使う。
+		 *          その警備員の近く(同じ階・talkDistance の中)にいる時だけ出す。
+		 *          ファインダーを覗いている間と、悪党に追いかけられている間は話せない
 		 */
 		bool UpdateBriefingPrompt();
 		/**
-		 * @brief 警備員と話している間の更新(A でセリフを進めて、全部読んだらミッションを渡す)
+		 * @brief 警備員と話している間の更新(A でセリフを進めて、全部読んだら FinishTalk)
 		 * @details MVP の Presenter の役目。主人公は入力を止めて待機させる。カメラは動かさない。悪党・一般客・警備員は動かし続ける
 		 */
 		void UpdateBriefing();
 		/**
-		 * @brief ミッションを渡す(ミッションの欄と制限時間を出して、時間を減らし始める)
+		 * @brief 警備員と話し終わった時の処理(m_talkMissionIndex のミッションを 1 段階進める)
+		 * @details 受け取る前なら、ミッションを受け取る(その悪党が盗み始める)。
+		 *          写真がそろっていれば、証拠写真を渡す(警備員がその悪党を捕まえに行く)
 		 */
-		void GiveMission();
+		void FinishTalk();
 		/**
-		 * @brief 主人公が、ミッションを出す警備員の近くにいるか
+		 * @brief 今話している警備員のセリフを取得
+		 * @return セリフの一覧(受け取る時と、写真を渡す時で違う)
+		 */
+		const std::vector<std::wstring>& GetTalkLineList() const;
+		/**
+		 * @brief 近くにいる、用のある警備員を探す(ミッションを受け取る前か、写真がそろった時)
+		 * @return その警備員が受け持つミッションの番号(いなければ NO_MISSION)
+		 */
+		int FindTalkMission();
+		/**
+		 * @brief 警備員に用があるか(ミッションを受け取る前か、証拠写真がそろった時)
+		 * @param mission ミッション
+		 * @return 用があれば true
+		 */
+		static bool IsTalkNeeded(const mission::MissionData& mission);
+		/**
+		 * @brief 主人公が、警備員の近くにいるか
+		 * @param guard 警備員(nullptr なら false)
 		 * @return 同じ階で、横の距離が talkDistance の中なら true
 		 */
-		bool IsNearBriefingGuard();
+		bool IsNearGuard(actor::Guard* guard);
 		/**
-		 * @brief ミッションをくれる警備員の方を指す矢印の、場所と向きを決める
-		 * @details ミッションを受け取る前だけ出す。警備員が画面に写っていれば頭の上で下を指し、写っていなければ画面の端で警備員の方を指す
+		 * @brief 証拠写真を渡した警備員に、悪党を捕まえさせる(全員捕まったら、リザルトまでの時間を数える)
+		 * @details 悪党の更新の後、警備員の更新の前に呼ぶ
+		 */
+		void UpdateArrest();
+		/**
+		 * @brief 用のある警備員の方を指す矢印(主人公のまわりに浮く 3D のモデル)を更新する
+		 * @details 話せる近さにいる時と、ファインダーを覗いている間は出さない
 		 */
 		void UpdateArrow();
 
@@ -300,7 +325,7 @@ namespace app
 		enum class PlayMode : uint8_t
 		{
 			Playing,		// ふつうに遊んでいる(見つかって追いかけられている間もこれ)
-			Briefing,		// 警備員と話している(ミッションを受け取る。主人公は止まる)
+			Briefing,		// 警備員と話している(ミッションを受け取る・証拠写真を渡す。主人公は止まる)
 			Judge,			// 照合ジャッジを開いている(時間が止まる)
 			Pause,			// ポーズ画面を開いている(時間が止まる)
 			Caught			// 悪党につかまった(ゲームオーバーの演出だけ進める)
@@ -363,6 +388,10 @@ namespace app
 		int m_lastStolenCount;
 		/** 西の端のドア(人が近づくと開く) */
 		stage::DoorController m_doorController;
+		/** 用のある警備員の方を指す矢印(主人公のまわりに浮く 3D のモデル) */
+		stage::GuideArrowController m_guideArrowController;
+		/** 矢印で指す警備員の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
+		std::vector<Vector3> m_arrowTargetList;
 		/** ドアに渡す人の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
 		std::vector<Vector3> m_doorPersonPositionList;
 		/** 警報の見た目の調整ウィンドウ(Debug の時だけ) */
@@ -393,12 +422,10 @@ namespace app
 		ui::BriefingMenu* m_briefingMenu;
 		/** 今出している警備員のセリフの番号 */
 		int m_briefingLineIndex;
-		/** ミッションを受け取ったか(受け取るまでは、ミッションの欄を出さず、ファインダーも使えない。時間は始まった時から減る) */
-		bool m_isMissionGiven;
-		/** ミッションをくれる警備員の方を指す矢印のUIレイアウト */
-		ui::UILayout m_arrowLayout;
-		/** ミッションをくれる警備員の方を指す矢印のメニュー */
-		ui::ArrowMenu* m_arrowMenu;
+		/** 今話している警備員が受け持つミッションの番号(話していなければ NO_MISSION) */
+		int m_talkMissionIndex;
+		/** 悪党が全員捕まってからの時間(秒。CLEAR_WAIT_TIME になったらリザルトへ) */
+		float m_clearTimer;
 		/** ポーズ画面のUIレイアウト */
 		ui::UILayout m_pauseLayout;
 		/** ポーズ画面のメニュー */
@@ -431,7 +458,7 @@ namespace app
 
 		/** 敵の入力(ステージから美術品を探して、盗みに行く一覧を敵に渡す) */
 		actor::EnemyController m_enemyController;
-		/** 警備員(階ごとに置く。ミッションを出す人もこの中) */
+		/** 警備員(階ごとに置く。ミッションを受け持つ人もこの中) */
 		actor::GuardController m_guardController;
 
 		/** ミッションの管理(シーンと同じ寿命。リトライで作り直される) */

@@ -151,6 +151,43 @@ namespace app
 		}
 
 
+		void EnemyController::SetStealAllowed(const EnemyBase::EnemyType type, const bool isAllowed)
+		{
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy == nullptr || entry.enemy->GetEnemyType() != type) continue;
+				entry.enemy->SetStealAllowed(isAllowed);
+			}
+		}
+
+
+		EnemyBase* EnemyController::FindEnemyByType(const EnemyBase::EnemyType type) const
+		{
+			for (const EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy != nullptr && entry.enemy->GetEnemyType() == type) return entry.enemy;
+			}
+			return nullptr;
+		}
+
+
+		void EnemyController::Arrest(EnemyBase* enemy)
+		{
+			if (enemy == nullptr || enemy->IsArrested()) return;
+
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy != enemy) continue;
+
+				// 手に持っている絵を壁に戻して、盗み・追いかけるのを全部やめさせる
+				// ※ この中で非常口へ出直すので、必ずこの後に SetArrested で隠す
+				OnCaught(entry);
+				enemy->SetArrested();
+				return;
+			}
+		}
+
+
 		void EnemyController::CollectHoldingArtPositions(std::vector<Vector3>& outPositionList) const
 		{
 			outPositionList.clear();
@@ -166,6 +203,9 @@ namespace app
 		{
 			for (EnemyEntry& entry : m_enemyList)
 			{
+				// 捕まった悪党は床の下にいるので、階を見ない
+				if (entry.enemy->IsArrested()) continue;
+
 				// 階が変わった時だけ渡し直す(渡し直すと、目的地モードが最初からやり直すため)
 				const int floor = ToFloorIndex(entry.enemy->GetTransform().GetWorldPosition().y);
 				if (floor != entry.floor)
@@ -406,6 +446,8 @@ namespace app
 			positionList.clear();
 			for (const EnemyEntry& entry : m_enemyList)
 			{
+				// 捕まった悪党は、もう館の中にいない
+				if (entry.enemy->IsArrested()) continue;
 				positionList.push_back(entry.enemy->GetTransform().GetWorldPosition());
 			}
 		}

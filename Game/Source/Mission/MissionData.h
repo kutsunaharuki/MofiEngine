@@ -77,6 +77,20 @@ namespace app
 
 
 		/**
+		 * @brief ミッションの流れの段階(上から順に進む)
+		 * @details MissionState は「成功か失敗か」(リザルトでも使う)、こちらは「今どこまで進んだか」
+		 */
+		enum class MissionPhase : uint8_t
+		{
+			NotReceived,   // まだ警備員から受け取っていない
+			Shooting,      // 証拠写真を撮っている
+			Reporting,     // 枚数がそろった(警備員に渡しに行く)
+			Arresting,     // 警備員が捕まえに行っている
+			Done           // 捕まえた
+		};
+
+
+		/**
 		 * @brief ミッションデータ
 		 */
 		struct MissionData
@@ -91,6 +105,12 @@ namespace app
 			int currentCount = 0;
 			// ミッションの進捗状態
 			MissionState state = MissionState::Progress;
+			// ミッションの流れの段階
+			MissionPhase phase = MissionPhase::NotReceived;
+			// 警備員がミッションを渡す時のセリフ(上から順)
+			std::vector<std::wstring> briefingLineList;
+			// 警備員に証拠写真を渡す時のセリフ(上から順)
+			std::vector<std::wstring> reportLineList;
 			/** 見本があるか(無いミッションは、角度・大きさ・位置を見ない) */
 			bool hasSample = false;
 			/** 見本の写り方 */

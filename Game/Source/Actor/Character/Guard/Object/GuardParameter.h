@@ -23,6 +23,10 @@ namespace app
 			Vector3 scale;
 			/** 走る速度(泥棒を追いかける・駆けつける時) */
 			float runSpeed;
+			/** 証拠写真をもらって、悪党を捕まえに行く時の走る速度(歩いている悪党より速くする) */
+			float arrestRunSpeed;
+			/** 捕まえに行く時間の上限(秒)。過ぎたら捕まえたことにする(引っかかって、ゲームが終わらなくなるのを防ぐ) */
+			float arrestTimeLimit;
 			/** 向きを変える速さ(大きいほど、すぐ向く) */
 			float rotateSpeed;
 			/** アニメーションを切り替える時に混ぜる時間(秒) */
@@ -40,6 +44,8 @@ namespace app
 			GuardParameter()
 				: scale(Vector3::One)
 				, runSpeed(400.0f)
+				, arrestRunSpeed(350.0f)
+				, arrestTimeLimit(20.0f)
 				, rotateSpeed(8.0f)
 				, animationBlendTime(0.2f)
 				, talkDistance(200.0f)
@@ -57,6 +63,8 @@ namespace app
 			{
 				scale = file.GetVector3("scale", scale);
 				runSpeed = file.GetFloat("runSpeed", runSpeed);
+				arrestRunSpeed = file.GetFloat("arrestRunSpeed", arrestRunSpeed);
+				arrestTimeLimit = file.GetFloat("arrestTimeLimit", arrestTimeLimit);
 				rotateSpeed = file.GetFloat("rotateSpeed", rotateSpeed);
 				animationBlendTime = file.GetFloat("animationBlendTime", animationBlendTime);
 				talkDistance = file.GetFloat("talkDistance", talkDistance);

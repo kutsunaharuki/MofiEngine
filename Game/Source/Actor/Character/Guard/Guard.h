@@ -90,6 +90,17 @@ namespace app
 			const Vector3& GetMoveDirection() const { return m_moveDirection; }
 
 			/**
+			 * @brief 証拠写真をもらった悪党を、捕まえに行っているかを設定
+			 * @param isArresting 捕まえに行っているなら true(arrestRunSpeed で走る)
+			 */
+			void SetArresting(const bool isArresting) { m_isArresting = isArresting; }
+			/**
+			 * @brief 証拠写真をもらった悪党を、捕まえに行っているか
+			 * @return 捕まえに行っているなら true
+			 */
+			bool IsArresting() const { return m_isArresting; }
+
+			/**
 			 * @brief 警備員の調整パラメーターを取得
 			 * @return 調整パラメーター(JSON の値)
 			 */
@@ -105,6 +116,8 @@ namespace app
 			Vector3 m_faceDirection;
 			/** 右手を差し出している途中か */
 			bool m_isOffering;
+			/** 証拠写真をもらった悪党を、捕まえに行っているか */
+			bool m_isArresting;
 		};
 	}
 }

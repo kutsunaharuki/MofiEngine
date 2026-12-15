@@ -92,7 +92,6 @@ namespace app
 
 		GuardController::GuardController()
 			: m_layout(nullptr)
-			, m_briefingGuard(nullptr)
 			, m_pathfinder(nullptr)
 			, m_navGrid(nullptr)
 			, m_chaseTargetList()
@@ -110,7 +109,6 @@ namespace app
 		{
 			m_layout = layout;
 			m_guardList.clear();
-			m_briefingGuard = nullptr;
 
 			nlohmann::json json;
 			if (!util::JsonConverter::LoadFile(spawnFilePath, json)) return;
@@ -121,7 +119,7 @@ namespace app
 				AddGuard(
 					util::JsonConverter::ToVector3(item, "position"),
 					util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
-					util::JsonConverter::ToBool(item, "briefing", false),
+					util::JsonConverter::ToInt(item, "missionIndex", NO_MISSION),
 					false,
 					util::JsonConverter::ToInt(item, "protectCount", DEFAULT_PROTECT_COUNT));
 			}
@@ -136,7 +134,7 @@ namespace app
 					AddGuard(
 						util::JsonConverter::ToVector3(item, "position"),
 						util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
-						false,
+						NO_MISSION,
 						true,
 						util::JsonConverter::ToInt(item, "protectCount", 0));
 				}
@@ -176,6 +174,9 @@ namespace app
 				// 隠れている増援は、更新しない(床の下で落ちていかないように)
 				if (!entry.isActive) continue;
 
+				// 捕まえに行っている時間を数える(長すぎたら、捕まえたことにする。IsArrestFinished)
+				if (entry.hasArrestTarget) entry.arrestTimer += deltaTime;
+
 				// 走る方向を決めてから更新する(ステートマシンが、走る・待機を選ぶ)
 				UpdateMove(entry, deltaTime);
 				entry.guard->Update();
@@ -191,7 +192,7 @@ namespace app
 			// 道順を求めるものが無ければ、動かない(今までどおり立っているだけ)
 			if (m_pathfinder == nullptr) return;
 
-			// 1. 絵を持った悪党がいれば、一番近い悪党へ走る
+			// 1. 証拠写真をもらった悪党か、絵を持った悪党がいれば、その悪党へ走る
 			Vector3 target;
 			if (FindChaseTarget(entry, target))
 			{
@@ -279,6 +280,13 @@ namespace app
 
 		bool GuardController::FindChaseTarget(const GuardEntry& entry, Vector3& outTarget) const
 		{
+			// 証拠写真をもらった悪党がいれば、その悪党だけを追いかける
+			if (entry.hasArrestTarget)
+			{
+				outTarget = entry.arrestTarget;
+				return true;
+			}
+
 			// ほかの階の悪党は追いかけない(床をはさんでいるため)
 			const Vector3& position = entry.guard->GetTransform().GetWorldPosition();
 			float nearestDistanceSq = FLT_MAX;
@@ -322,7 +330,7 @@ namespace app
 		}
 
 		
-		void GuardController::AddGuard(const Vector3& jsonPosition, const float rotationDegY, const bool isBriefing, const bool isReinforcement, const int protectCount)
+		void GuardController::AddGuard(const Vector3& jsonPosition, const float rotationDegY, const int missionIndex, const bool isReinforcement, const int protectCount)
 		{
 			// 増援は出てきた後に歩くので、壁やドアに重なっていたら、近くの通れる所へずらす
 			// ※ ふつうの警備員は、置いた所に立っているだけなので、JSON のまま
@@ -337,12 +345,6 @@ namespace app
 			guard->SetRotation(rotation);
 			guard->Start();
 
-			// ミッションを出す人(最初に briefing が付いていた 1 人だけ)
-			if (m_briefingGuard == nullptr && isBriefing)
-			{
-				m_briefingGuard = guard.get();
-			}
-
 			GuardEntry entry;
 			entry.guard = std::move(guard);
 			entry.floor = ToFloorIndex(position.y);
@@ -356,6 +358,7 @@ namespace app
 			entry.pathFollower->SetStuckByMovement(true);
 			entry.isReinforcement = isReinforcement;
 			entry.protectCount = protectCount;
+			entry.missionIndex = missionIndex;
 
 			// 増援は、警報が鳴るまで隠しておく
 			if (isReinforcement) Hide(entry);
@@ -421,6 +424,72 @@ namespace app
 				if (!entry.isActive) continue;
 				positionList.push_back(entry.guard->GetTransform().GetWorldPosition());
 			}
+		}
+
+
+		const GuardController::GuardEntry* GuardController::FindMissionEntry(const int missionIndex) const
+		{
+			if (missionIndex == NO_MISSION) return nullptr;
+
+			for (const GuardEntry& entry : m_guardList)
+			{
+				if (entry.missionIndex == missionIndex) return &entry;
+			}
+			return nullptr;
+		}
+
+
+		Guard* GuardController::GetMissionGuard(const int missionIndex) const
+		{
+			const GuardEntry* entry = FindMissionEntry(missionIndex);
+			return entry != nullptr ? entry->guard.get() : nullptr;
+		}
+
+
+		void GuardController::SetArrestTarget(const int missionIndex, const Vector3& position)
+		{
+			for (GuardEntry& entry : m_guardList)
+			{
+				if (entry.missionIndex != missionIndex) continue;
+
+				// 追いかけ始めた時だけ、時間を数え直す
+				if (!entry.hasArrestTarget) entry.arrestTimer = 0.0f;
+				entry.hasArrestTarget = true;
+				entry.arrestTarget = position;
+				entry.guard->SetArresting(true);
+				return;
+			}
+		}
+
+
+		void GuardController::ClearArrestTarget(const int missionIndex)
+		{
+			for (GuardEntry& entry : m_guardList)
+			{
+				if (entry.missionIndex != missionIndex) continue;
+
+				// 次の UpdateMove で、追いかける相手がいないので元の場所へ戻る
+				entry.hasArrestTarget = false;
+				entry.guard->SetArresting(false);
+				return;
+			}
+		}
+
+
+		bool GuardController::IsArrestFinished(const int missionIndex) const
+		{
+			const GuardEntry* entry = FindMissionEntry(missionIndex);
+			// 捕まえに行く人がいなければ、待っても捕まらないので、捕まえたことにする
+			if (entry == nullptr) return true;
+			if (!entry->hasArrestTarget) return false;
+
+			const GuardParameter& parameter = entry->guard->GetParameter();
+			if (entry->arrestTimer >= parameter.arrestTimeLimit) return true;
+
+			// 横の距離だけ見る(背の高さの違いで届かなくならないように)
+			Vector3 toTarget = entry->arrestTarget - entry->guard->GetTransform().GetWorldPosition();
+			toTarget.y = 0.0f;
+			return toTarget.LengthSq() <= parameter.catchDistance * parameter.catchDistance;
 		}
 
 

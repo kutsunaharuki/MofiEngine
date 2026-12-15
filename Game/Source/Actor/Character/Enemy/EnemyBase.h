@@ -184,6 +184,22 @@ namespace app
 			 */
 			void GiveUpChase();
 			/**
+			 * @brief 証拠写真が警備員に渡って、追われる身になる
+			 * @details 盗み・警戒・主人公を追いかけるのを全部やめて、館の中をうろうろする(主人公のことはもう見ない)。
+			 *          Start 前・もう追われている時は何もしない
+			 */
+			void SetWanted();
+			/**
+			 * @brief 警備員に捕まった(館の中からいなくなる。この後は更新も描画もしない)
+			 * @details 持っている絵を壁に戻すのは EnemyController(EnemyController::Arrest から呼ぶ)
+			 */
+			void SetArrested();
+			/**
+			 * @brief 警備員に捕まったか
+			 * @return 捕まっていれば true
+			 */
+			bool IsArrested() const { return m_isArrested; }
+			/**
 			 * @brief 盗んでよいかを設定
 			 * @param isAllowed 盗んでよいなら true
 			 * @details Start より前に呼んでもよい(目的地モードを作った時に渡す)
@@ -460,6 +476,10 @@ namespace app
 			bool m_isAlarm;
 			/** 追いかけるのをあきらめてから、主人公を見ない残りの時間(秒。警備員に守られた時) */
 			float m_giveUpTimer;
+			/** 証拠写真が警備員に渡って、追われているか(主人公を見ない) */
+			bool m_isWanted;
+			/** 警備員に捕まったか(更新も描画もしない) */
+			bool m_isArrested;
 		};
 	}
 }

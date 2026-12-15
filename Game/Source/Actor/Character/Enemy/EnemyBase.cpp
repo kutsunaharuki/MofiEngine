@@ -26,6 +26,8 @@ namespace app
 		{
 			/** 悪党の 1 歩の長さ(足音を鳴らす間かく) */
 			constexpr float ENEMY_FOOTSTEP_STRIDE = 90.0f;
+			/** 捕まった悪党を隠す深さ(床の下へ。当たり判定の体を館の中に残さないため) */
+			constexpr float ARREST_HIDE_DEPTH = 1000.0f;
 			/** 主人公とこの長さより近い時だけ、悪党の足音を鳴らす */
 			constexpr float ENEMY_FOOTSTEP_HEAR_DISTANCE = 1200.0f;
 			/** 壁から手へ動かす開始値 */
@@ -189,6 +191,8 @@ namespace app
 			, m_waryTimer(0.0f)
 			, m_isAlarm(false)
 			, m_giveUpTimer(0.0f)
+			, m_isWanted(false)
+			, m_isArrested(false)
 			, m_isStealAllowed(true)
 			, m_spawnPosition(Vector3::Zero)
 		{}
@@ -250,6 +254,9 @@ namespace app
 
 		void EnemyBase::Update()
 		{
+			// 捕まった後は何もしない(床の下で落ちていかないように)
+			if (m_isArrested) return;
+
 			const EnemyParameter& parameter = m_enemyParameter.Get();
 
 			// ピントの高さを覚えておく
@@ -360,6 +367,29 @@ namespace app
 			// 目的地モードができるまで預かっておく(出直した時にも渡す)
 			m_isStealAllowed = isAllowed;
 			if (m_destinationMode) m_destinationMode->SetStealAllowed(isAllowed);
+		}
+
+
+		void EnemyBase::SetWanted()
+		{
+			if (m_isWanted || m_characterStateMachine == nullptr) return;
+			m_isWanted = true;
+
+			// 主人公を追いかける・警戒・盗む・逃げるを全部やめる
+			GiveUpChase();
+			EndAlert();
+			EnemyStateMachine* stateMachine = GetEnemyStateMachine();
+			stateMachine->SetStealing(false);
+			stateMachine->SetFleeing(false);
+			// 盗んではいけない間と同じで、館の中をうろうろする
+			SetStealAllowed(false);
+		}
+
+
+		void EnemyBase::SetArrested()
+		{
+			m_isArrested = true;
+			Warp(m_transform.GetWorldPosition() - Vector3(0.0f, ARREST_HIDE_DEPTH, 0.0f));
 		}
 
 
@@ -715,8 +745,8 @@ namespace app
 
 		void EnemyBase::HearShutterSound(const Vector3& soundPosition, const bool isPhotographed)
 		{
-			// 見つけた後は、主人公を追いかけるだけ
-			if (m_isFound || m_alertMode == nullptr) return;
+			// 見つけた後は、主人公を追いかけるだけ。警備員に追われている時は、見に行かない
+			if (m_isFound || m_isWanted || m_alertMode == nullptr) return;
 
 			// 遠くの音は聞こえない
 			const Vector3 toSound = soundPosition - m_transform.GetWorldPosition();
@@ -887,7 +917,8 @@ namespace app
 
 			// 主人公がカメラを構えていない時と、警備員に守られて追いかけるのをあきらめた後しばらくは、見つからない
 			// (見えていた時間も 0 に戻す)
-			if (!m_player->CanBeFound() || m_giveUpTimer > 0.0f)
+			// 証拠写真が警備員に渡った後も、逃げ場を探してうろうろするだけで、主人公は見ない
+			if (!m_player->CanBeFound() || m_giveUpTimer > 0.0f || m_isWanted)
 			{
 				m_vision.Reset();
 				return;

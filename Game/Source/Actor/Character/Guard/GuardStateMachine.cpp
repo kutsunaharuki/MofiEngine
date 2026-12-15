@@ -52,7 +52,8 @@ namespace app
 			direction.Normalize();
 
 			// 縦(y)はそのまま残して、横だけ変える
-			const float speed = GetParameter().runSpeed;
+			// 証拠写真をもらった悪党を捕まえに行く時は、速く走る
+			const float speed = m_guardOwner->IsArresting() ? GetParameter().arrestRunSpeed : GetParameter().runSpeed;
 			Vector3 moveSpeed = m_guardOwner->GetMoveSpeed();
 			moveSpeed.x = direction.x * speed;
 			moveSpeed.z = direction.z * speed;

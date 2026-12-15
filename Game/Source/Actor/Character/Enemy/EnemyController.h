@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "Source/Stage/HidePoint.h"
+#include "Source/Actor/Character/Enemy/EnemyBase.h"
 #include "Source/Actor/Character/Enemy/EnemyDestinationMode.h"
 
 
@@ -28,7 +29,6 @@ namespace app
 	namespace actor
 	{
 		/** 前方宣言 */
-		class EnemyBase;
 		class StageObject;
 		class GuardController;
 
@@ -113,6 +113,24 @@ namespace app
 			 * @param isAllowed 盗んでよいなら true(ミッションを受け取るまでは false)
 			 */
 			void SetStealAllowed(const bool isAllowed);
+			/**
+			 * @brief 指定した種類の悪党だけに、盗んでよいかを設定(受け取ったミッションの悪党だけ盗み始める)
+			 * @param type 悪党の種類
+			 * @param isAllowed 盗んでよいなら true
+			 */
+			void SetStealAllowed(const EnemyBase::EnemyType type, const bool isAllowed);
+			/**
+			 * @brief 指定した種類の悪党を探す
+			 * @param type 悪党の種類
+			 * @return 悪党(いなければ nullptr)
+			 */
+			EnemyBase* FindEnemyByType(const EnemyBase::EnemyType type) const;
+			/**
+			 * @brief 悪党を捕まえる(証拠写真をもらった警備員が追いついた時)
+			 * @param enemy 捕まえる悪党
+			 * @details 手に持っている絵は壁に戻る。悪党は館の中からいなくなる(新しい悪党は出てこない)
+			 */
+			void Arrest(EnemyBase* enemy);
 			/**
 			 * @brief 盗んだ絵を持っている悪党の位置を集める(警備員が追いかける相手)
 			 * @param outPositionList 足の位置の一覧(前の中身は消す)

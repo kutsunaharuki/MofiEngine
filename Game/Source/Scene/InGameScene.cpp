@@ -31,7 +31,6 @@
 #include "Source/UI/PauseMenu/PauseMenu.h"
 #include "Source/UI/FoundMenu/FoundMenu.h"
 #include "Source/UI/BriefingMenu/BriefingMenu.h"
-#include "Source/UI/ArrowMenu/ArrowMenu.h"
 #include "Source/Util/ScreenPosition.h"
 #include "Source/Mission/MissionText.h"
 #include "imgui.h"
@@ -60,15 +59,10 @@ namespace app
 		constexpr float BRIEFING_HEIGHT_RANGE = 200.0f;
 		/** 「！」を出す高さ(悪党の頭から上へ) */
 		constexpr float FOUND_MARK_HEIGHT = 35.0f;
-		/** ミッションをくれる警備員の方を指す矢印のレイアウトのパス */
-		constexpr const char* ARROW_LAYOUT_PATH = "Assets/parameter/UI/Arrow/Arrow.json";
-		/** 矢印を出す高さ(警備員の足元から。頭の少し上) */
-		constexpr float ARROW_HEIGHT = 230.0f;
-		/** 画面の端の矢印を出す場所(真ん中からの距離。警備員がこれより外に写っていたら、端に出す) */
-		constexpr float ARROW_EDGE_X = 820.0f;
-		constexpr float ARROW_EDGE_Y = 420.0f;
-		/** 頭の上で下を指す時の角度(度) */
-		constexpr float ARROW_DOWN_DEG = 180.0f;
+		/** 話しているミッションが無い時の番号 */
+		constexpr int NO_MISSION = -1;
+		/** 悪党が全員捕まってから、リザルトへ移るまでの時間(秒) */
+		constexpr float CLEAR_WAIT_TIME = 3.0f;
 		/** ミッションの一覧のパス */
 		constexpr const char* MISSION_LIST_PATH = "Assets/parameter/Mission/MissionList.json";
 		/** ステージの配置(エディタで保存する JSON) */
@@ -98,8 +92,8 @@ namespace app
 		, m_timerMenu(nullptr)
 		, m_briefingMenu(nullptr)
 		, m_briefingLineIndex(0)
-		, m_isMissionGiven(false)
-		, m_arrowMenu(nullptr)
+		, m_talkMissionIndex(NO_MISSION)
+		, m_clearTimer(0.0f)
 		, m_alarmTimer(0.0f)
 		, m_lastStolenCount(0)
 		, m_remainTime(0.0f)
@@ -175,14 +169,10 @@ namespace app
 			// ミッション(Model)から行を作って、ミッションの UI(View)に渡す
 			UpdateMissionMenu();
 			// ミッションの欄は、警備員から受け取るまで出さない(ボタンの案内は出す)
-			m_isMissionGiven = false;
 			if (m_missionMenu) m_missionMenu->SetMissionVisible(false);
 			// 警備員からミッションを受け取る時の UI(「A 話す」とセリフの枠)
 			m_briefingLayout.Initialize<ui::BriefingMenu>(BRIEFING_LAYOUT_PATH);
 			m_briefingMenu = m_briefingLayout.GetMenu<ui::BriefingMenu>();
-			// ミッションをくれる警備員の方を指す矢印(受け取るまで出す)
-			m_arrowLayout.Initialize<ui::ArrowMenu>(ARROW_LAYOUT_PATH);
-			m_arrowMenu = m_arrowLayout.GetMenu<ui::ArrowMenu>();
 			// 照合ジャッジの UI(撮った直後に開く)
 			m_judgeController.Initialize(JUDGE_LAYOUT_PATH);
 			// 制限時間の UI(のこり時間はミッションの JSON から決める)
@@ -268,8 +258,8 @@ namespace app
 				enemy->SetNavigation(m_pathfinder.get(), m_navGrid.get());
 				// 敵の入力に登録する(美術品の一覧が渡される)
 				m_enemyController.RegisterEnemy(enemy.get());
-				// ミッションを受け取るまでは、見て回るだけで盗まない
-				enemy->SetStealAllowed(m_isMissionGiven);
+				// その悪党のミッションを受け取るまでは、見て回るだけで盗まない(FinishTalk で盗み始める)
+				enemy->SetStealAllowed(false);
 				enemy->Start();
 			}
 			m_loadTimeWindow.Mark("Enemy Start");
@@ -330,6 +320,8 @@ namespace app
 			m_alarmController.Initialize();
 			// 西の端のドア(人が近づくと開く)
 			m_doorController.Initialize();
+			// 用のある警備員の方を指す矢印(同時に指すのは、多くてもミッションの数)
+			m_guideArrowController.Initialize(static_cast<int>(m_missionManager.GetMissionList().size()));
 
 			// ファインダーコントローラーに敵を登録する
 			for (auto& enemy : m_enemyList)
@@ -606,8 +598,6 @@ namespace app
 		m_timerLayout.Update();
 		// 警備員からミッションを受け取る時の UI の更新(セリフが出てくる動き)
 		m_briefingLayout.Update();
-		// 警備員の方を指す矢印の UI の更新(行ったり来たりの動き。場所と向きを決めるのは UpdateArrow)
-		m_arrowLayout.Update();
 
 		// つかまったら、ゲームオーバーの場面にする(この後は戻らない)
 		// ※ 見つかって追いかけられている間は、いつも通り動ける(隠れて見失わせれば、元に戻る)
@@ -667,15 +657,15 @@ namespace app
 		// のこり時間を減らす(ミッションを受け取る前から減る。ジャッジ・ポーズ・サウンドオプション・警備員と話している間は、ここまで来ないので止まる)
 		UpdateTimeLimit();
 
-		// ミッションを受け取る前は、警備員の近くで「A 話す」を出す(話しかけたら、このフレームは主人公を動かさない)
-		if (!m_isMissionGiven && UpdateBriefingPrompt())
+		// 用のある警備員の近くで「A 話す」を出す(話しかけたら、このフレームは主人公を動かさない)
+		if (UpdateBriefingPrompt())
 		{
 			return;
 		}
 
 		// ファインダーの操作(覗く・十字の上下でピント・RB1/LB1)でズーム・RT で撮影
 		// ※ ミッションを受け取るまでは、撮る物が無いので構えられない
-		const bool isShot = m_isMissionGiven ? m_finderController.Update() : false;
+		const bool isShot = m_missionManager.IsAnyReceived() ? m_finderController.Update() : false;
 
 		// 主人公の更新(ファインダーを覗いている間は、撮影ステートになる)
 		m_boy->SetIsFinderActive(m_photoCapture.IsFinderActive());
@@ -718,10 +708,12 @@ namespace app
 			UpdateVisitors();
 		}
 
+		// 証拠写真を渡した警備員に、悪党を追いかけさせる・捕まえさせる
+		UpdateArrest();
 		// 警備員の更新(全員)
 		m_guardController.Update();
 
-		// ミッションを受け取る前は、警備員の方を指す矢印を出す(カメラと警備員を動かした後に決める)
+		// 用のある警備員の方を指す矢印(主人公と警備員を動かした後に決める)
 		UpdateArrow();
 
 		// ドア(主人公・悪党・警備員のだれかが近くにいれば開く)
@@ -820,15 +812,9 @@ namespace app
 
 		// 制限時間(ミッションを受け取ってから出す。覗いている間も、のこり時間が分かるように出す)
 		// ※ 受け取る前は時間も減らさない(UpdateTimeLimit)ので、出しても意味がない
-		if (m_isMissionGiven)
+		if (m_missionManager.IsAnyReceived())
 		{
 			m_timerLayout.Render(rc);
-		}
-
-		// 警備員の方を指す矢印(ミッションを受け取る前だけ。覗いている間・近くにいる間は、メニューの中で何も描画されない)
-		if (!m_isMissionGiven)
-		{
-			m_arrowLayout.Render(rc);
 		}
 
 		// 「A 話す」とセリフの枠(出していない時は、メニューの中で何も描画されない)
@@ -856,11 +842,19 @@ namespace app
 		// 敵の描画
 		for (auto& enemy : m_enemyList)
 		{
+			// 捕まった悪党は、もう館の中にいない
+			if (enemy->IsArrested()) continue;
 			enemy->Render(rc);
 		}
 
 		// 警備員の描画(全員)
 		m_guardController.Render(rc);
+
+		// 用のある警備員の方を指す矢印(話している間・ジャッジなどの間は出さない)
+		if (m_playMode == PlayMode::Playing)
+		{
+			m_guideArrowController.Render(rc);
+		}
 
 		// ドアの描画
 		m_doorController.Render(rc);
@@ -933,9 +927,9 @@ namespace app
 
 
 		// TODO : ゲームオーバーの条件を作る
-		// ゴール：全てのミッションを達成したら、すぐにリザルトへ
+		// ゴール：悪党が全員捕まって、少し(CLEAR_WAIT_TIME)たったらリザルトへ
 		// 時間切れ：のこり時間が 0 になったら、リザルトへ
-		const bool isAllAchieved = m_missionManager.IsAllAchieved();
+		const bool isAllAchieved = m_missionManager.IsAllDone() && m_clearTimer >= CLEAR_WAIT_TIME;
 		if (isAllAchieved || m_isTimeUp || m_isFinishRequested)
 		{
 			// どう終わったか(全部達成が先。最後の 1 枚と時間切れが同じフレームなら、達成にする)
@@ -1079,26 +1073,43 @@ namespace app
 		ImGui::Begin("Game Loop");
 
 		bool isChanged = false;
+		// 段階の名前(MissionPhase の順番)
+		constexpr const char* PHASE_NAME_LIST[] = { "NotReceived", "Shooting", "Reporting", "Arresting", "Done" };
+
 		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
 		for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
 		{
 			const mission::MissionData& mission = missionList[i];
-			const char* stateName = "Progress";
-			if (mission.state == mission::MissionState::Achievement) stateName = "Achievement";
-			else if (mission.state == mission::MissionState::Failed) stateName = "Failed";
 
 			// ボタンの名前が同じだと ImGui が区別できないので、番号を ID にする
 			ImGui::PushID(i);
-			ImGui::Text("Mission %d : %d / %d  %s", i, mission.currentCount, mission.requiredCount, stateName);
+			ImGui::Text("Mission %d : %d / %d  %s", i, mission.currentCount, mission.requiredCount,
+				PHASE_NAME_LIST[static_cast<int>(mission.phase)]);
 			ImGui::SameLine();
 			if (ImGui::Button("+1"))
 			{
 				isChanged |= m_missionManager.DebugAddCount(i);
 			}
+			// 警備員と話さずに、ミッションを受け取る・証拠写真を渡す(すぐ遊びたい時の近道)
+			if (m_playMode == PlayMode::Playing && IsTalkNeeded(mission))
+			{
+				ImGui::SameLine();
+				if (ImGui::Button(mission.phase == mission::MissionPhase::NotReceived ? "Receive" : "Report"))
+				{
+					m_talkMissionIndex = i;
+					FinishTalk();
+				}
+			}
+			// 受け持つ警備員が、右手を差し出す(アニメーションの確認用)
+			ImGui::SameLine();
+			if (ImGui::Button("Guard Offer"))
+			{
+				if (actor::Guard* guard = m_guardController.GetMissionGuard(i)) guard->PlayOffer();
+			}
 			ImGui::PopID();
 		}
 
-		// 全部達成にする(次の RequestScene でリザルトへ移る)
+		// 全部達成にして、悪党も捕まったことにする(CLEAR_WAIT_TIME の後にリザルトへ移る)
 		if (ImGui::Button("Achieve all -> Result"))
 		{
 			m_missionManager.DebugAchieveAll();
@@ -1108,16 +1119,6 @@ namespace app
 		if (ImGui::Button("Finish -> Result"))
 		{
 			m_isFinishRequested = true;
-		}
-		// ミッションを出す警備員が、右手を差し出す(アニメーションの確認用)
-		if (ImGui::Button("Guard Offer"))
-		{
-			if (actor::Guard* guard = m_guardController.GetBriefingGuard()) guard->PlayOffer();
-		}
-		// 警備員と話さずに、ミッションを受け取る(すぐ遊びたい時の近道)
-		if (!m_isMissionGiven && m_playMode == PlayMode::Playing && ImGui::Button("Give Mission"))
-		{
-			GiveMission();
 		}
 
 		ImGui::End();
@@ -1138,10 +1139,22 @@ namespace app
 		std::vector<ui::MissionRowData> rowList;
 		for (const mission::MissionData& mission : m_missionManager.GetMissionList())
 		{
+			// まだ受け取っていないミッションは出さない
+			if (mission.phase == mission::MissionPhase::NotReceived) continue;
+
 			ui::MissionRowData row;
-			// 文の後ろに、今の枚数を付ける(例: (1/3))
-			row.text = mission.GetDisplayText()
-				+ L" (" + std::to_wstring(mission.currentCount) + L"/" + std::to_wstring(mission.requiredCount) + L")";
+			const std::wstring enemyName = mission::GetEnemyName(mission.target);
+			switch (mission.phase)
+			{
+			case mission::MissionPhase::Reporting: row.text = enemyName + L"の証拠写真を警備員に渡せ"; break;
+			case mission::MissionPhase::Arresting: row.text = L"警備員が" + enemyName + L"を追いかけている"; break;
+			case mission::MissionPhase::Done:      row.text = enemyName + L"が捕まった"; break;
+			default:
+				// 撮っている間は、文の後ろに今の枚数を付ける(例: (1/3))
+				row.text = mission.GetDisplayText()
+					+ L" (" + std::to_wstring(mission.currentCount) + L"/" + std::to_wstring(mission.requiredCount) + L")";
+				break;
+			}
 
 			switch (mission.state)
 			{
@@ -1158,9 +1171,9 @@ namespace app
 	void InGameScene::UpdateTimeLimit()
 	{
 		// ミッションを受け取るまでは減らさない(警備員の話を聞く前から時間が減るのは不公平なので)
-		if (!m_isMissionGiven) return;
-		// 時間切れの後と、全部達成した後は減らさない(リザルトに移るのを待つ)
-		if (m_isTimeUp || m_missionManager.IsAllAchieved()) return;
+		if (!m_missionManager.IsAnyReceived()) return;
+		// 時間切れの後と、証拠写真を全部渡した後は減らさない(あとは警備員が捕まえるのを待つだけなので)
+		if (m_isTimeUp || m_missionManager.IsAllReported()) return;
 
 		m_remainTime -= g_gameTime->GetFrameDeltaTime();
 		if (m_remainTime <= 0.0f)
@@ -1248,59 +1261,70 @@ namespace app
 
 	void InGameScene::UpdateArrow()
 	{
-		if (m_arrowMenu == nullptr) return;
+		m_arrowTargetList.clear();
 
-		// ミッションを受け取った後・警備員がいない・近くで「A 話す」が出ている・覗いている間は出さない
-		actor::Guard* guard = m_guardController.GetBriefingGuard();
-		if (m_isMissionGiven || guard == nullptr || IsNearBriefingGuard() || m_photoCapture.IsFinderActive())
+		// 覗いている間は、写真の邪魔になるので出さない
+		if (!m_photoCapture.IsFinderActive())
 		{
-			m_arrowMenu->SetArrow(Vector2::Zero, 0.0f, false);
-			return;
+			const Vector3& boyPosition = m_boy->GetTransform().GetWorldPosition();
+			const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
+			for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
+			{
+				if (!IsTalkNeeded(missionList[i])) continue;
+
+				// 警備員がいない・もう話せる近さにいる(「A 話す」が出ている)時は指さない
+				actor::Guard* guard = m_guardController.GetMissionGuard(i);
+				if (guard == nullptr || IsNearGuard(guard)) continue;
+
+				// ほかの階の警備員は指さない
+				const Vector3& guardPosition = guard->GetTransform().GetWorldPosition();
+				if (std::fabs(guardPosition.y - boyPosition.y) > BRIEFING_HEIGHT_RANGE) continue;
+
+				m_arrowTargetList.push_back(guardPosition);
+			}
 		}
 
-		Vector3 targetPosition = guard->GetTransform().GetWorldPosition();
-		targetPosition.y += ARROW_HEIGHT;
-
-		// ① 警備員が画面に写っていれば、頭の上で下を指す
-		Vector2 screenPosition;
-		if (util::CalcScreenPosition(*g_camera3D, targetPosition, screenPosition)
-			&& std::fabs(screenPosition.x) <= ARROW_EDGE_X
-			&& std::fabs(screenPosition.y) <= ARROW_EDGE_Y)
-		{
-			m_arrowMenu->SetArrow(screenPosition, ARROW_DOWN_DEG, true);
-			return;
-		}
-
-		// ② 写っていなければ、画面の端で警備員の方を指す(カメラから見て、右か左か・前か後ろか)
-		// ※ カメラの後ろにいると画面の位置は取れないので、カメラの右と前の向きで測る
-		Vector3 forward = g_camera3D->GetForward();
-		forward.y = 0.0f;
-		forward.Normalize();
-		Vector3 right = g_camera3D->GetRight();
-		right.y = 0.0f;
-		right.Normalize();
-		const Vector3 toGuard = targetPosition - g_camera3D->GetPosition();
-		float directionX = toGuard.Dot(right);
-		float directionY = toGuard.Dot(forward);
-		const float length = std::sqrt(directionX * directionX + directionY * directionY);
-		if (length < 0.0001f)
-		{
-			m_arrowMenu->SetArrow(Vector2::Zero, 0.0f, false);
-			return;
-		}
-		directionX /= length;
-		directionY /= length;
-
-		const Vector2 edgePosition(directionX * ARROW_EDGE_X, directionY * ARROW_EDGE_Y);
-		// 上向きの絵を、(directionX, directionY) を指すまで回す角度
-		const float angleDeg = Math::RadToDeg(std::atan2(-directionX, directionY));
-		m_arrowMenu->SetArrow(edgePosition, angleDeg, true);
+		m_guideArrowController.Update(m_boy->GetTransform().GetWorldPosition(), m_arrowTargetList);
 	}
 
 
-	bool InGameScene::IsNearBriefingGuard()
+	void InGameScene::UpdateArrest()
 	{
-		actor::Guard* guard = m_guardController.GetBriefingGuard();
+		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
+		for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
+		{
+			if (missionList[i].phase != mission::MissionPhase::Arresting) continue;
+
+			actor::EnemyBase* enemy = m_enemyController.FindEnemyByType(missionList[i].target);
+			if (enemy != nullptr)
+			{
+				// 悪党は動くので、毎フレーム位置を渡す
+				m_guardController.SetArrestTarget(i, enemy->GetTransform().GetWorldPosition());
+				if (!m_guardController.IsArrestFinished(i)) continue;
+
+				// 捕まえた: もうピントを合わせない。警備員は元の場所へ戻る
+				m_finderController.UnregisterSubject(enemy);
+				m_enemyController.Arrest(enemy);
+				m_guardController.ClearArrestTarget(i);
+			}
+			m_missionManager.SetPhase(i, mission::MissionPhase::Done);
+			UpdateMissionMenu();
+		}
+
+		// 全員捕まったら、リザルトへ移るまでの時間を数える(RequestScene で見る)
+		if (m_missionManager.IsAllDone()) m_clearTimer += g_gameTime->GetFrameDeltaTime();
+	}
+
+
+	bool InGameScene::IsTalkNeeded(const mission::MissionData& mission)
+	{
+		return mission.phase == mission::MissionPhase::NotReceived
+			|| mission.phase == mission::MissionPhase::Reporting;
+	}
+
+
+	bool InGameScene::IsNearGuard(actor::Guard* guard)
+	{
 		if (guard == nullptr || m_boy == nullptr) return false;
 
 		const Vector3 toGuard = guard->GetTransform().GetWorldPosition() - m_boy->GetTransform().GetWorldPosition();
@@ -1313,14 +1337,37 @@ namespace app
 	}
 
 
+	int InGameScene::FindTalkMission()
+	{
+		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
+		for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
+		{
+			if (!IsTalkNeeded(missionList[i])) continue;
+			if (IsNearGuard(m_guardController.GetMissionGuard(i))) return i;
+		}
+		return NO_MISSION;
+	}
+
+
+	const std::vector<std::wstring>& InGameScene::GetTalkLineList() const
+	{
+		// ※ m_talkMissionIndex は、話している間だけ正しい番号が入っている
+		const mission::MissionData& mission = m_missionManager.GetMissionList()[m_talkMissionIndex];
+		return mission.phase == mission::MissionPhase::Reporting ? mission.reportLineList : mission.briefingLineList;
+	}
+
+
 	bool InGameScene::UpdateBriefingPrompt()
 	{
-		const bool isNear = IsNearBriefingGuard();
-		if (m_briefingMenu) m_briefingMenu->SetPromptVisible(isNear);
-		if (!isNear || !g_pad[0]->IsTrigger(enButtonA)) return false;
+		// 覗いている間と、追いかけられている間は話せない(話している間は主人公が止まって、逃げられないため)
+		const bool canTalk = !m_photoCapture.IsFinderActive() && m_foundEnemy == nullptr;
+		const int missionIndex = canTalk ? FindTalkMission() : NO_MISSION;
+		if (m_briefingMenu) m_briefingMenu->SetPromptVisible(missionIndex != NO_MISSION);
+		if (missionIndex == NO_MISSION || !g_pad[0]->IsTrigger(enButtonA)) return false;
 
-		// 話しかけた: 警備員が主人公の方を向いて、右手を差し出す
-		actor::Guard* guard = m_guardController.GetBriefingGuard();
+		// 話しかけた: 警備員が主人公の方を向いて、右手を差し出す(ミッションを渡す・証拠写真を受け取る)
+		m_talkMissionIndex = missionIndex;
+		actor::Guard* guard = m_guardController.GetMissionGuard(missionIndex);
 		const Vector3 toBoy = m_boy->GetTransform().GetWorldPosition() - guard->GetTransform().GetWorldPosition();
 		// ※ 差し出し終わって待機に戻っても、話し終わるまで主人公の方を向き続ける
 		guard->SetFaceDirection(toBoy);
@@ -1329,11 +1376,11 @@ namespace app
 		// 歩いていても走っていても、その場で止める(話し終わるまで、入力を受けない)
 		m_boy->SetIsInputLocked(true);
 
-		// セリフが無ければ、すぐ渡す
-		const std::vector<std::wstring>& lineList = m_missionManager.GetBriefingLineList();
+		// セリフが無ければ、すぐ話し終わる
+		const std::vector<std::wstring>& lineList = GetTalkLineList();
 		if (lineList.empty())
 		{
-			GiveMission();
+			FinishTalk();
 			return true;
 		}
 
@@ -1362,44 +1409,59 @@ namespace app
 			enemy->Update();
 		}
 		UpdateVisitors();
+		// 先に証拠写真を渡した警備員は、話している間も悪党を追いかける
+		UpdateArrest();
 		m_guardController.Update();
 		m_lightController.Update();
 		UpdateAlarm();
 
-		// A で次のセリフへ。全部読んだらミッションを渡す
+		// A で次のセリフへ。全部読んだら話し終わる
 		if (!g_pad[0]->IsTrigger(enButtonA)) return;
 		sound::SoundManager::GetInstance()->Play(sound::EnSoundType::SE, sound::se::DECIDE);
 
-		const std::vector<std::wstring>& lineList = m_missionManager.GetBriefingLineList();
+		const std::vector<std::wstring>& lineList = GetTalkLineList();
 		++m_briefingLineIndex;
 		if (m_briefingLineIndex < static_cast<int>(lineList.size()))
 		{
 			if (m_briefingMenu) m_briefingMenu->SetLine(lineList[m_briefingLineIndex]);
 			return;
 		}
-		GiveMission();
+		FinishTalk();
 	}
 
 
-	void InGameScene::GiveMission()
+	void InGameScene::FinishTalk()
 	{
-		m_isMissionGiven = true;
+		const int missionIndex = m_talkMissionIndex;
+		m_talkMissionIndex = NO_MISSION;
 		m_playMode = PlayMode::Playing;
 		// 主人公の入力を戻す
 		if (m_boy) m_boy->SetIsInputLocked(false);
 		// 警備員は、今の向きのまま止まる(主人公を追って向き続けない)
-		if (actor::Guard* guard = m_guardController.GetBriefingGuard()) guard->ClearFaceDirection();
+		if (actor::Guard* guard = m_guardController.GetMissionGuard(missionIndex)) guard->ClearFaceDirection();
 
-		// セリフの枠と「A 話す」を消して、ミッションの欄を出す
+		// セリフの枠と「A 話す」を消す
 		if (m_briefingMenu)
 		{
 			m_briefingMenu->CloseTalk();
 			m_briefingMenu->SetPromptVisible(false);
 		}
-		if (m_missionMenu) m_missionMenu->SetMissionVisible(true);
 
-		// ミッションを受け取ったので、悪党が盗み始める
-		m_enemyController.SetStealAllowed(true);
+		const mission::MissionData& mission = m_missionManager.GetMissionList()[missionIndex];
+		if (mission.phase == mission::MissionPhase::NotReceived)
+		{
+			// ミッションを受け取った: ミッションの欄を出す。狙いの悪党が盗み始める
+			m_missionManager.SetPhase(missionIndex, mission::MissionPhase::Shooting);
+			m_enemyController.SetStealAllowed(mission.target, true);
+			if (m_missionMenu) m_missionMenu->SetMissionVisible(true);
+		}
+		else
+		{
+			// 証拠写真を渡した: 警備員が捕まえに行く(UpdateArrest)。悪党は盗むのも主人公を追うのもやめる
+			m_missionManager.SetPhase(missionIndex, mission::MissionPhase::Arresting);
+			if (actor::EnemyBase* enemy = m_enemyController.FindEnemyByType(mission.target)) enemy->SetWanted();
+		}
+		UpdateMissionMenu();
 	}
 
 

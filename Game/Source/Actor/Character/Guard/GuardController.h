@@ -34,7 +34,7 @@ namespace app
 		/**
 		 * @brief 警備員をまとめて持つクラス
 		 * @details JSON の数だけ警備員を作って持ち、まとめて更新・描画する。
-		 *          ミッションを出す警備員と、同じ階で一番近い警備員(逃げ込む先)を渡す。
+		 *          ミッションを受け持つ警備員(1 人 1 つ)と、同じ階で一番近い警備員(逃げ込む先)を渡す。
 		 *          JSON : Assets/parameter/Actor/Character/Guard/GuardSpawn.json
 		 */
 		class GuardController final : public Noncopyable
@@ -85,10 +85,30 @@ namespace app
 
 		public:
 			/**
-			 * @brief ミッションを出す警備員を取得
-			 * @return 警備員(JSON に briefing が無ければ nullptr)
+			 * @brief ミッションを受け持つ警備員を取得(1 人が受け持つミッションは 1 つ)
+			 * @param missionIndex ミッションの番号(MissionList.json の順番)
+			 * @return 警備員(JSON に同じ missionIndex の人がいなければ nullptr)
 			 */
-			Guard* GetBriefingGuard() const { return m_briefingGuard; }
+			Guard* GetMissionGuard(const int missionIndex) const;
+			/**
+			 * @brief 証拠写真をもらった悪党を、捕まえに行かせる(シーンが毎フレーム、悪党の位置を渡す)
+			 * @param missionIndex ミッションの番号
+			 * @param position 悪党の位置
+			 * @details 警報が鳴っていなくても追いかける。ClearArrestTarget を呼ぶと、元の場所へ戻る
+			 */
+			void SetArrestTarget(const int missionIndex, const Vector3& position);
+			/**
+			 * @brief 捕まえに行くのをやめる(捕まえた後に呼ぶ)
+			 * @param missionIndex ミッションの番号
+			 */
+			void ClearArrestTarget(const int missionIndex);
+			/**
+			 * @brief 捕まえに行った警備員が、悪党を捕まえられるか
+			 * @param missionIndex ミッションの番号
+			 * @return 悪党まで catchDistance 以内(横の距離)に来ていれば true。
+			 *         arrestTimeLimit を過ぎた時・警備員がいない時も true(ゲームが終わらなくなるのを防ぐ)
+			 */
+			bool IsArrestFinished(const int missionIndex) const;
 			/**
 			 * @brief 同じ階で一番近い警備員を探す
 			 * @param position 探す場所(主人公の位置など)
@@ -165,11 +185,11 @@ namespace app
 			 * @brief 警備員を作る
 			 * @param position 置く場所(増援なら出てくる場所)
 			 * @param rotationDegY 置くときの向き(度)
-			 * @param isBriefing ミッションを出す人か
+			 * @param missionIndex 受け持つミッションの番号(NO_MISSION なら受け持たない)
 			 * @param isReinforcement 増援か(増援なら作った後に隠しておく)
 			 * @param protectCount 主人公を守れる回数
 			 */
-			void AddGuard(const Vector3& position, const float rotationDegY, const bool isBriefing, const bool isReinforcement, const int protectCount);
+			void AddGuard(const Vector3& position, const float rotationDegY, const int missionIndex, const bool isReinforcement, const int protectCount);
 			/**
 			 * @brief 時間が来たら増援を出す
 			 * @param deltaTime 1フレームの経過時間(秒)
@@ -185,9 +205,18 @@ namespace app
 			 * @param entry 警備員1人分
 			 */
 			void Hide(GuardEntry& entry);
+			/**
+			 * @brief ミッションを受け持つ警備員を、一覧から探す
+			 * @param missionIndex ミッションの番号
+			 * @return 警備員 1 人分(いなければ nullptr)
+			 */
+			const GuardEntry* FindMissionEntry(const int missionIndex) const;
 
 
 		private:
+			/** 受け持つミッションが無い時の番号 */
+			static constexpr int NO_MISSION = -1;
+
 			/** 警備員 1 人分 */
 			struct GuardEntry
 			{
@@ -213,6 +242,14 @@ namespace app
 				bool isActive = true;
 				/** 主人公を守れる残りの回数(悪党に追いかけられている時に、近くに来たら守る) */
 				int protectCount = 0;
+				/** 受け持つミッションの番号 */
+				int missionIndex = NO_MISSION;
+				/** 証拠写真をもらって、捕まえに行く悪党がいるか */
+				bool hasArrestTarget = false;
+				/** 捕まえに行く悪党の位置 */
+				Vector3 arrestTarget;
+				/** 捕まえに行ってからの時間(秒) */
+				float arrestTimer = 0.0f;
 			};
 
 
@@ -221,8 +258,6 @@ namespace app
 			const stage::StageLayout* m_layout;
 			/** 警備員の一覧 */
 			std::vector<GuardEntry> m_guardList;
-			/** ミッションを出す警備員(一覧の中の 1 人を借りる) */
-			Guard* m_briefingGuard;
 			/** 道順を求める(シーンの物を借りる) */
 			const ai::Pathfinder* m_pathfinder;
 			/** 地図(シーンの物を借りる) */
