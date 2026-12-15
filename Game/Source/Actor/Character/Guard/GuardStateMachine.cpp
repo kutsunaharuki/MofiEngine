@@ -19,6 +19,11 @@ namespace app
 			constexpr float ROTATION_VALUE_LOW = 0.0f;
 			/** 回転の上限値 */
 			constexpr float ROTATION_VALUE_HIGH = 1.0f;
+			/** 走るアニメーションを 1 倍で流した時に、足がすべらない速さ(足が地面についている間に動く長さから計算した) */
+			constexpr float RUN_ANIMATION_MOVE_SPEED = 145.0f;
+			/** 悪党を連れている間の、走るアニメーションの速さの下限・上限(倍) */
+			constexpr float FOLLOW_ANIMATION_SPEED_MIN = 0.4f;
+			constexpr float FOLLOW_ANIMATION_SPEED_MAX = 1.5f;
 		}
 
 
@@ -30,6 +35,7 @@ namespace app
 			AddState<GuardIdleState>(*this);
 			AddState<GuardOfferState>(*this);
 			AddState<GuardRunState>(*this);
+			AddState<GuardArrestState>(*this);
 		}
 
 
@@ -53,7 +59,9 @@ namespace app
 
 			// 縦(y)はそのまま残して、横だけ変える
 			// 証拠写真をもらった悪党を捕まえに行く時は、速く走る
-			const float speed = m_guardOwner->IsArresting() ? GetParameter().arrestRunSpeed : GetParameter().runSpeed;
+			float speed = m_guardOwner->IsArresting() ? GetParameter().arrestRunSpeed : GetParameter().runSpeed;
+			// 捕まえた悪党と一緒にいる間は、悪党との距離に合わせた速さ
+			if (m_guardOwner->IsWithVillain()) speed = m_guardOwner->GetFollowSpeed();
 			Vector3 moveSpeed = m_guardOwner->GetMoveSpeed();
 			moveSpeed.x = direction.x * speed;
 			moveSpeed.z = direction.z * speed;
@@ -61,6 +69,18 @@ namespace app
 
 			// 走る方向を向く
 			RotateToward(direction);
+		}
+
+
+		void GuardStateMachine::UpdateRunAnimationSpeed()
+		{
+			if (!m_guardOwner->IsWithVillain())
+			{
+				SetAnimationSpeed(1.0f);
+				return;
+			}
+			const float speed = m_guardOwner->GetFollowSpeed() / RUN_ANIMATION_MOVE_SPEED;
+			SetAnimationSpeed(TClamp<float>::Clamp(speed, FOLLOW_ANIMATION_SPEED_MIN, FOLLOW_ANIMATION_SPEED_MAX));
 		}
 
 
@@ -111,6 +131,8 @@ namespace app
 
 		core::IState* GuardStateMachine::GetChangeState()
 		{
+			// 悪党を捕まえている間は、終わるまでほかのことはしない
+			if (m_guardOwner->IsCuffing()) return FindState(GuardArrestState::ID());
 			// 差し出している間は、ほかの入力があっても差し出すのを先にする
 			if (m_guardOwner->IsOffering()) return FindState(GuardOfferState::ID());
 			// 走る方向が入力されていれば走る

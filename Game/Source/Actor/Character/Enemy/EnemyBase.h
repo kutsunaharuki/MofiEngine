@@ -64,6 +64,9 @@ namespace app
 				Point,     // 主人公を指さす(見つけた時)
 				Pocket,    // 盗んだ絵をポケットにしまう(1 回だけ)
 				LookAround,// 盗んで振り向いた後に、周りをキョロキョロする(1 回だけ)
+				Arrested,  // 警備員に捕まる(手を上げて、ひざをつき、手錠をかけられる。1 回だけ)
+				ArrestedIdle, // 捕まった形(手は背中)のまま立つ
+				ArrestedWalk, // 捕まった形(手は背中)のまま歩く
 				Max        // 最大数
 			};
 
@@ -189,6 +192,35 @@ namespace app
 			 *          Start 前・もう追われている時は何もしない
 			 */
 			void SetWanted();
+			/**
+			 * @brief 警備員に追いつかれた(その場で止まる。盗み・道順・持っている絵は全部やめる)
+			 * @details 主人公や警報にも反応しなくなる。この後 StartCuff → StartEscort → SetArrested の順に呼ぶ
+			 */
+			void SetCaptured();
+			/**
+			 * @brief 警備員に追いつかれたか(非常口で消えた後も true)
+			 * @return 追いつかれていれば true
+			 */
+			bool IsCaptured() const { return m_isCaptured; }
+			/**
+			 * @brief 捕まった時に向く方向を設定
+			 * @param direction 向く方向(警備員に背中を向ける)
+			 */
+			void SetArrestDirection(const Vector3& direction);
+			/**
+			 * @brief 捕まるアニメーションを始める(警備員の捕まえるアニメーションと同時に呼ぶ)
+			 */
+			void StartCuff();
+			/**
+			 * @brief 警備員と一緒に、非常口へ歩き始める
+			 * @param exitPosition 非常口の前の位置
+			 */
+			void StartEscort(const Vector3& exitPosition);
+			/**
+			 * @brief 非常口に着いたか
+			 * @return 着いていれば true
+			 */
+			bool IsEscortArrived() const { return m_isEscortArrived; }
 			/**
 			 * @brief 警備員に捕まった(館の中からいなくなる。この後は更新も描画もしない)
 			 * @details 持っている絵を壁に戻すのは EnemyController(EnemyController::Arrest から呼ぶ)
@@ -343,6 +375,16 @@ namespace app
 
 		private:
 			/**
+			 * @brief 今していることを全部やめる(盗み・警戒・追いかける・道順。持っている絵は手から離す)
+			 * @details 主人公をマークしたことや、覚えていた絵も忘れる
+			 */
+			void StopAllAction();
+			/**
+			 * @brief 捕まった後の処理(連れていかれる間は、非常口まで歩く)
+			 * @param deltaTime 経過時間
+			 */
+			void UpdateCaptured(const float deltaTime);
+			/**
 			 * @brief 視線の更新
 			 * @param setting ビジョンの構造体
 			 * @param deltaTime 計測時間(秒)
@@ -480,6 +522,14 @@ namespace app
 			bool m_isWanted;
 			/** 警備員に捕まったか(更新も描画もしない) */
 			bool m_isArrested;
+			/** 警備員に追いつかれたか(自分では動かず、警備員に連れていかれる) */
+			bool m_isCaptured;
+			/** 連れていかれる非常口の位置 */
+			Vector3 m_escortExit;
+			/** 非常口に着いたか */
+			bool m_isEscortArrived;
+			/** 非常口までの道順を、次に求め直すまでの時間(秒。道順が無くなった時だけ使う) */
+			float m_escortRepathTimer;
 		};
 	}
 }

@@ -52,6 +52,18 @@ namespace app
 			 */
 			void FinishOffer() { m_guardOwner->FinishOffer(); }
 			/**
+			 * @brief 悪党を捕まえるアニメーションを再生する(悪党の種類で違う)
+			 */
+			void PlayCuffAnimation() { PlayAnimation(m_guardOwner->GetCuffAnimation()); }
+			/**
+			 * @brief 悪党を捕まえ終わったことにする(次のフレームで待機・走るに戻る)
+			 */
+			void FinishCuff() { m_guardOwner->FinishCuff(); }
+			/**
+			 * @brief 走るアニメーションの速さを、動く速さに合わせる(悪党を連れている間だけ。ふだんは 1 倍)
+			 */
+			void UpdateRunAnimationSpeed();
+			/**
 			 * @brief 向く方向が設定されていれば、その方向へ少しずつ向く(主人公と話している間など)
 			 */
 			void FaceToward();

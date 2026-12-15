@@ -95,5 +95,29 @@ namespace app
 			void Update() override;
 			void Exit() override;
 		};
+
+
+
+
+		/******************************************************/
+
+
+		/**
+		 * @brief 警備員の悪党を捕まえるステート(後ろからつかんで、手錠をかける)
+		 * @details アニメーションを 1 回だけ再生して、終わったら終わったことを知らせる。
+		 *          悪党の方は EnemyArrestedState が、同時に捕まるアニメーションを再生する
+		 */
+		class GuardArrestState final : public GuardState
+		{
+			appState(GuardArrestState);
+
+		public:
+			explicit GuardArrestState(GuardStateMachine& stateMachine) : GuardState(stateMachine) {}
+			~GuardArrestState() override = default;
+
+			void Enter() override;
+			void Update() override;
+			void Exit() override;
+		};
 	}
 }

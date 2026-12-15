@@ -94,11 +94,17 @@ SPSOut PSMain(SPSIn In)
 // 輪郭線を付けるモデル(ModelRender::SetOutlineType(種類の番号) にしたキャラクター)
 // 印は 2 + 種類の番号(種類ごとに線の色と太さを変えるため)。種類の数は SceneLight::MAX_OUTLINE_TYPES と合わせる
 // ※ 線そのものは deferredLighting.fx で、この印のまわりを塗って描く
-SPSOut PSMainOutline0(SPSIn In) { return PSMainCore(In, 2.0f); }
-SPSOut PSMainOutline1(SPSIn In) { return PSMainCore(In, 3.0f); }
-SPSOut PSMainOutline2(SPSIn In) { return PSMainCore(In, 4.0f); }
-SPSOut PSMainOutline3(SPSIn In) { return PSMainCore(In, 5.0f); }
-SPSOut PSMainOutline4(SPSIn In) { return PSMainCore(In, 6.0f); }
-SPSOut PSMainOutline5(SPSIn In) { return PSMainCore(In, 7.0f); }
-SPSOut PSMainOutline6(SPSIn In) { return PSMainCore(In, 8.0f); }
-SPSOut PSMainOutline7(SPSIn In) { return PSMainCore(In, 9.0f); }
+// ※ うっすら消えている間は、網目で点を抜く。抜けた穴のまわりまで線で塗られないように、印は「ふつう」にする
+SPSOut PSMainOutlineCore(SPSIn In, float modelMark)
+{
+    ClipByDither(In.pos);
+    return PSMainCore(In, ditherAlpha < 1.0f ? 1.0f : modelMark);
+}
+SPSOut PSMainOutline0(SPSIn In) { return PSMainOutlineCore(In, 2.0f); }
+SPSOut PSMainOutline1(SPSIn In) { return PSMainOutlineCore(In, 3.0f); }
+SPSOut PSMainOutline2(SPSIn In) { return PSMainOutlineCore(In, 4.0f); }
+SPSOut PSMainOutline3(SPSIn In) { return PSMainOutlineCore(In, 5.0f); }
+SPSOut PSMainOutline4(SPSIn In) { return PSMainOutlineCore(In, 6.0f); }
+SPSOut PSMainOutline5(SPSIn In) { return PSMainOutlineCore(In, 7.0f); }
+SPSOut PSMainOutline6(SPSIn In) { return PSMainOutlineCore(In, 8.0f); }
+SPSOut PSMainOutline7(SPSIn In) { return PSMainOutlineCore(In, 9.0f); }

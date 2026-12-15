@@ -149,5 +149,62 @@ namespace app
 			bool m_isRunning;
 		};
 
+
+
+
+		/*******************************************/
+
+
+		/**
+		 * @brief 敵の捕まったステート
+		 * @details 止まって警備員に背中を向け、警備員が捕まえるアニメーションを始めたら、同時に捕まるアニメーションを再生する
+		 *          (手を上げる → ひざをつく → 手錠をかけられる)。終わったら、EnemyBase::StartEscort で歩き出す
+		 */
+		class EnemyArrestedState : public EnemyState
+		{
+			appState(EnemyArrestedState);
+
+		public:
+			explicit EnemyArrestedState(EnemyStateMachine& stateMachine) : EnemyState(stateMachine), m_isCuffing(false) {}
+			~EnemyArrestedState() override = default;
+
+			void Enter() override;
+			void Update() override;
+			void Exit() override;
+
+
+		private:
+			/** 捕まるアニメーションを始めたか */
+			bool m_isCuffing;
+		};
+
+
+
+
+		/*******************************************/
+
+
+		/**
+		 * @brief 敵の連れていかれるステート
+		 * @details 捕まった形(手は背中、頭は下向き)のまま立ち上がって、非常口まで歩く。道順は EnemyBase::UpdateCaptured が決める
+		 */
+		class EnemyEscortState : public EnemyState
+		{
+			appState(EnemyEscortState);
+
+		public:
+			explicit EnemyEscortState(EnemyStateMachine& stateMachine) : EnemyState(stateMachine), m_isWalking(false) {}
+			~EnemyEscortState() override = default;
+
+			void Enter() override;
+			void Update() override;
+			void Exit() override;
+
+
+		private:
+			/** 歩くアニメーションを再生しているか */
+			bool m_isWalking;
+		};
+
 	}
 }

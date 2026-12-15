@@ -171,20 +171,31 @@ namespace app
 		}
 
 
-		void EnemyController::Arrest(EnemyBase* enemy)
+		void EnemyController::Capture(EnemyBase* enemy)
 		{
-			if (enemy == nullptr || enemy->IsArrested()) return;
+			if (enemy == nullptr || enemy->IsCaptured()) return;
 
 			for (EnemyEntry& entry : m_enemyList)
 			{
 				if (entry.enemy != enemy) continue;
 
-				// 手に持っている絵を壁に戻して、盗み・追いかけるのを全部やめさせる
-				// ※ この中で非常口へ出直すので、必ずこの後に SetArrested で隠す
-				OnCaught(entry);
-				enemy->SetArrested();
+				// 持っていた絵を覚えてから、その場で止まらせる(手から離れる)
+				StealTarget heldTarget;
+				const bool hasHeld = enemy->GetHeldTarget(heldTarget);
+				enemy->SetCaptured();
+				++m_caughtCount;
+				if (hasHeld) ReturnArt(entry, heldTarget);
 				return;
 			}
+		}
+
+
+		void EnemyController::Arrest(EnemyBase* enemy)
+		{
+			if (enemy == nullptr || enemy->IsArrested()) return;
+
+			Capture(enemy);
+			enemy->SetArrested();
 		}
 
 
@@ -522,41 +533,42 @@ namespace app
 			const bool hasHeld = entry.enemy->GetHeldTarget(heldTarget);
 			entry.enemy->Respawn();
 			++m_caughtCount;
-
-			// 取り戻した絵を壁に戻す(また盗まれるようになる)
-			ArtTarget* returnTarget = nullptr;
-			if (hasHeld)
-			{
-				for (ArtTarget& target : m_targetList)
-				{
-					if (!target.isStolen) continue;
-					if ((target.position - heldTarget.position).LengthSq() > 1.0f) continue;
-					returnTarget = &target;
-					break;
-				}
-			}
-			if (returnTarget != nullptr)
-			{
-				returnTarget->isStolen = false;
-				for (StageObject* part : returnTarget->partList)
-				{
-					part->ClearHeld();
-					part->SetIsStolen(false);
-				}
-				// 壁から無くなっている数を戻す
-				--m_stolenCount;
-
-				// ほかの悪党の一覧に足す(今の動きはそのまま)
-				for (EnemyEntry& other : m_enemyList)
-				{
-					if (other.enemy == entry.enemy) continue;
-					if (other.floor != returnTarget->floor) continue;
-					other.enemy->AddTarget({ returnTarget->position, returnTarget->halfSize });
-				}
-			}
+			if (hasHeld) ReturnArt(entry, heldTarget);
 
 			// 出直した悪党には、今の一覧を渡し直す(戻した絵も入る)
 			ApplyTargetList(entry);
+		}
+
+
+		void EnemyController::ReturnArt(const EnemyEntry& entry, const StealTarget& heldTarget)
+		{
+			// 取り戻した絵を壁に戻す(また盗まれるようになる)
+			ArtTarget* returnTarget = nullptr;
+			for (ArtTarget& target : m_targetList)
+			{
+				if (!target.isStolen) continue;
+				if ((target.position - heldTarget.position).LengthSq() > 1.0f) continue;
+				returnTarget = &target;
+				break;
+			}
+			if (returnTarget == nullptr) return;
+
+			returnTarget->isStolen = false;
+			for (StageObject* part : returnTarget->partList)
+			{
+				part->ClearHeld();
+				part->SetIsStolen(false);
+			}
+			// 壁から無くなっている数を戻す
+			--m_stolenCount;
+
+			// ほかの悪党の一覧に足す(今の動きはそのまま)
+			for (EnemyEntry& other : m_enemyList)
+			{
+				if (other.enemy == entry.enemy) continue;
+				if (other.floor != returnTarget->floor) continue;
+				other.enemy->AddTarget({ returnTarget->position, returnTarget->halfSize });
+			}
 		}
 
 

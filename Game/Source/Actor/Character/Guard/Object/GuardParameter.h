@@ -35,6 +35,16 @@ namespace app
 			float talkDistance;
 			/** 絵を持った悪党がこの距離(横の距離)まで来たら捕まえる */
 			float catchDistance;
+			/** 大男を捕まえるアニメーションの時の、悪党との距離(警備員の手が、悪党の手首に届く所) */
+			float cuffDistanceBigMan;
+			/** ねずみ男を捕まえるアニメーションの時の、悪党との距離 */
+			float cuffDistanceRatMan;
+			/** 捕まえた悪党を連れていく時に、これより近づかない距離(歩いている間は、これより少し後ろをついていく) */
+			float escortDistance;
+			/** 連れていく時間の上限(秒)。過ぎたら、その場で消える(引っかかって、ゲームが終わらなくなるのを防ぐ) */
+			float escortTimeLimit;
+			/** 非常口に着いてから、うっすら消えるまでの時間(秒) */
+			float escortFadeTime;
 			/** 悪党を追いかけている間、道順を求め直す間かく(秒。悪党は動くので、ときどき求め直す) */
 			float chaseRepathInterval;
 			/** 悪党に追いかけられている主人公が、この距離(横の距離)まで来たら守る(守れる回数が残っている時だけ) */
@@ -50,6 +60,11 @@ namespace app
 				, animationBlendTime(0.2f)
 				, talkDistance(200.0f)
 				, catchDistance(150.0f)
+				, cuffDistanceBigMan(95.0f)
+				, cuffDistanceRatMan(70.0f)
+				, escortDistance(60.0f)
+				, escortTimeLimit(60.0f)
+				, escortFadeTime(1.5f)
 				, chaseRepathInterval(0.5f)
 				, protectDistance(250.0f)
 			{}
@@ -69,6 +84,11 @@ namespace app
 				animationBlendTime = file.GetFloat("animationBlendTime", animationBlendTime);
 				talkDistance = file.GetFloat("talkDistance", talkDistance);
 				catchDistance = file.GetFloat("catchDistance", catchDistance);
+				cuffDistanceBigMan = file.GetFloat("cuffDistanceBigMan", cuffDistanceBigMan);
+				cuffDistanceRatMan = file.GetFloat("cuffDistanceRatMan", cuffDistanceRatMan);
+				escortDistance = file.GetFloat("escortDistance", escortDistance);
+				escortTimeLimit = file.GetFloat("escortTimeLimit", escortTimeLimit);
+				escortFadeTime = file.GetFloat("escortFadeTime", escortFadeTime);
 				chaseRepathInterval = file.GetFloat("chaseRepathInterval", chaseRepathInterval);
 				protectDistance = file.GetFloat("protectDistance", protectDistance);
 			}

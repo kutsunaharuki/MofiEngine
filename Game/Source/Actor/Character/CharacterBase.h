@@ -127,6 +127,22 @@ namespace app
 				m_moveSpeed = Vector3(0.0f, 0.0f, 0.0f);
 			}
 			/**
+			 * @brief うっすら消す時の濃さを設定
+			 * @param alpha 濃さ(1 = ふつう、0 = 全部消える)
+			 */
+			void SetFadeAlpha(const float alpha) { m_modelRender.SetDitherAlpha(alpha); }
+			/**
+			 * @brief ほかのキャラクターとぶつからないようにする(すり抜ける)
+			 * @details 捕まった悪党と、連れていく警備員に使う(2 人がぶつかって歩けなくなったり、主人公の通り道をふさいだりしないように)。
+			 *          ※ 壁や置物には、今までどおりぶつかる
+			 */
+			void DisableCharacterCollision()
+			{
+				// 当たり判定の体を、どのグループにも入れない → ほかのキャラクターの移動の判定で無視される
+				btBroadphaseProxy* proxy = m_characterController.GetRigidBody()->GetBody()->getBroadphaseHandle();
+				if (proxy != nullptr) proxy->m_collisionFilterGroup = 0;
+			}
+			/**
 			 * @brief 当たり判定の体(レイで「誰に当たったか」を比較する用)
 			 * @return 
 			 */

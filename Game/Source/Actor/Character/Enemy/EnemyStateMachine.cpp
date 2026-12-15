@@ -40,6 +40,8 @@ namespace app
 			, m_isFound(false)
 			, m_isCaught(false)
 			, m_foundTarget(Vector3::Zero)
+			, m_arrestAction(ArrestAction::None)
+			, m_arrestDirection(Vector3::Zero)
 			, m_rotation(Quaternion::Identity)
 			, m_pathfinder(nullptr)
 			, m_navGrid(nullptr)
@@ -52,6 +54,8 @@ namespace app
 			AddState<EnemyAlertState>(*this);
 			AddState<EnemyStealState>(*this);
 			AddState<EnemyFoundState>(*this);
+			AddState<EnemyArrestedState>(*this);
+			AddState<EnemyEscortState>(*this);
 		}
 		
 		
@@ -196,9 +200,18 @@ namespace app
 		}
 
 
+		bool EnemyStateMachine::IsMoving() const
+		{
+			return m_moveAmount > MOVE_AMOUNT_THRESHOLD;
+		}
+
+
 		core::IState* EnemyStateMachine::GetChangeState()
 		{
 			// 上になるほど優先度が高い
+			// 警備員に捕まったら、ほかのことは何もしない(連れていかれる間だけ歩く)
+			if (m_arrestAction == ArrestAction::Wait || m_arrestAction == ArrestAction::Cuff) return FindState(EnemyArrestedState::ID());
+			if (m_arrestAction == ArrestAction::Escort) return FindState(EnemyEscortState::ID());
 			// 主人公を見つけたら、ほかのことはやめて、見失うまで見つけたステートのまま
 			if (m_isFound) return FindState(EnemyFoundState::ID());
 

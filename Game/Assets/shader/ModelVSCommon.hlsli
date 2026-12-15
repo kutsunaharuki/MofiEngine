@@ -11,7 +11,25 @@ cbuffer ModelCb : register(b0)
     float4x4 mWorld;
     float4x4 mView;
     float4x4 mProj;
+    float ditherAlpha;      // うっすら消す時の濃さ(1 = ふつう、0 = 全部消える)
+    float3 modelCbPad;      // パディング
 };
+
+// うっすら消す時に点を抜く順番(4 × 4 の網目)
+static const float DITHER_PATTERN[16] =
+{
+     0.0f,  8.0f,  2.0f, 10.0f,
+    12.0f,  4.0f, 14.0f,  6.0f,
+     3.0f, 11.0f,  1.0f,  9.0f,
+    15.0f,  7.0f, 13.0f,  5.0f
+};
+
+// 濃さに合わせて、網目で点を抜く(ピクセルシェーダーの最初に呼ぶ)。screenPos は SV_POSITION
+void ClipByDither(float4 screenPos)
+{
+    uint2 cell = uint2(screenPos.xy) % 4;
+    clip(ditherAlpha - (DITHER_PATTERN[cell.y * 4 + cell.x] + 0.5f) / 16.0f);
+}
 
 ////////////////////////////////////////////////
 // �\����

@@ -357,7 +357,6 @@
     <ClCompile Include="Source\Stage\StageRenderer.cpp" />
     <ClCompile Include="Source\Stage\LightController.cpp" />
     <ClCompile Include="Source\Stage\AlarmController.cpp" />
-    <ClCompile Include="Source\Stage\DoorController.cpp" />
     <ClCompile Include="Source\Stage\GuideArrowController.cpp" />
     <ClCompile Include="Source\Util\RayCast.cpp" />
     <ClCompile Include="Source\Util\ScreenPosition.cpp" />
@@ -466,7 +465,6 @@
     <ClInclude Include="Source\Stage\StageRenderer.h" />
     <ClInclude Include="Source\Stage\LightController.h" />
     <ClInclude Include="Source\Stage\AlarmController.h" />
-    <ClInclude Include="Source\Stage\DoorController.h" />
     <ClInclude Include="Source\Stage\GuideArrowController.h" />
     <ClInclude Include="Source\Util\RayCast.h" />
     <ClInclude Include="Source\Util\ScreenPosition.h" />

@@ -21,6 +21,8 @@ namespace app
 					{ "Assets/animData/MallCop/Idle.tka",            true  }	// 待機
 				,	{ "Assets/animData/MallCop/OfferRightHand.tka",  false }	// 右手を差し出す(1 回だけ)
 				,	{ "Assets/animData/MallCop/Run.tka",             true  }	// 走る
+				,	{ "Assets/animData/MallCop/Arrest_BigMan.tka",   false }	// 大男を捕まえる(1 回だけ)
+				,	{ "Assets/animData/MallCop/Arrest_RatMan.tka",   false }	// ねずみ男を捕まえる(1 回だけ)
 			};
 			// GUARD_ANIMATION_DATA の数と、GuardAnimation の数があっているかをコンパイル時にチェック
 			static_assert(sizeof(GUARD_ANIMATION_DATA) / sizeof(GUARD_ANIMATION_DATA[0]) == GUARD_ANIMATION_NUM,
@@ -42,6 +44,10 @@ namespace app
 			, m_faceDirection(Vector3::Zero)
 			, m_isOffering(false)
 			, m_isArresting(false)
+			, m_isCuffing(false)
+			, m_cuffAnimation(GuardAnimation::ArrestBigMan)
+			, m_isWithVillain(false)
+			, m_followSpeed(0.0f)
 		{}
 
 

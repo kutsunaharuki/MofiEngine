@@ -285,9 +285,6 @@
     <ClCompile Include="Source\Stage\GuideArrowController.cpp">
       <Filter>Source\Stage</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Stage\DoorController.cpp">
-      <Filter>Source\Stage</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Actor\Character\Enemy\EnemyStateMachine.cpp">
       <Filter>Source\Actor\Character\Enemy</Filter>
     </ClCompile>
@@ -567,9 +564,6 @@
       <Filter>Source\Stage</Filter>
     </ClInclude>
     <ClInclude Include="Source\Stage\GuideArrowController.h">
-      <Filter>Source\Stage</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Stage\DoorController.h">
       <Filter>Source\Stage</Filter>
     </ClInclude>
     <ClInclude Include="Source\Actor\Character\Enemy\EnemyStateMachine.h">

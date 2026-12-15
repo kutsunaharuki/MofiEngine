@@ -183,5 +183,73 @@ namespace app
 			// アニメーションの速さを元にもどす
 			m_stateMachine.SetAnimationSpeed(1.0f);
 		}
+
+
+
+
+		/************************************************/
+
+
+		void EnemyArrestedState::Enter()
+		{
+			m_isCuffing = false;
+			m_stateMachine.SetAnimationSpeed(1.0f);
+			m_stateMachine.PlayAnimation(EnemyBase::EnemyAnimation::Idle);
+		}
+
+
+		void EnemyArrestedState::Update()
+		{
+			// その場で止まって、警備員に背中を向ける
+			m_stateMachine.StopMove();
+			if (m_stateMachine.GetArrestDirection().LengthSq() > 0.0f)
+			{
+				m_stateMachine.RotateToward(m_stateMachine.GetArrestDirection());
+			}
+
+			// 警備員が捕まえるアニメーションを始めたら、同時に始める(1 回だけ。終わったら、ひざをついた形で止まる)
+			if (!m_isCuffing && m_stateMachine.GetArrestAction() == EnemyStateMachine::ArrestAction::Cuff)
+			{
+				m_isCuffing = true;
+				m_stateMachine.PlayAnimation(EnemyBase::EnemyAnimation::Arrested);
+			}
+		}
+
+
+		void EnemyArrestedState::Exit()
+		{}
+
+
+
+
+		/************************************************/
+
+
+		void EnemyEscortState::Enter()
+		{
+			m_isWalking = false;
+			m_stateMachine.SetAnimationSpeed(1.0f);
+			// ひざをついた形から、ゆっくり立ち上がる
+			m_stateMachine.PlayAnimation(EnemyBase::EnemyAnimation::ArrestedIdle, 0.5f);
+		}
+
+
+		void EnemyEscortState::Update()
+		{
+			// 歩いているかどうかが変わった時だけ、アニメーションを切り替える
+			const bool isWalking = m_stateMachine.IsMoving();
+			if (isWalking != m_isWalking)
+			{
+				m_isWalking = isWalking;
+				m_stateMachine.PlayAnimation(isWalking ? EnemyBase::EnemyAnimation::ArrestedWalk : EnemyBase::EnemyAnimation::ArrestedIdle);
+			}
+
+			if (isWalking) m_stateMachine.Move(m_stateMachine.GetParameter().moveSpeed);
+			else m_stateMachine.StopMove();
+		}
+
+
+		void EnemyEscortState::Exit()
+		{}
 	}
 }

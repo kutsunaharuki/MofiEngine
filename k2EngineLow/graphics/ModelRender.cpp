@@ -9,6 +9,10 @@ namespace nsK2EngineLow
 {
 	namespace
 	{
+		/** うっすら消える時に、これより薄くなったら影を落とさない */
+		constexpr float SHADOW_MIN_DITHER_ALPHA = 0.5f;
+
+
 		/**
 		 * @brief 輪郭線の種類の番号から、印を書くピクセルシェーダーの名前を取得
 		 * @param outlineType 種類の番号(0 〜 SceneLight::MAX_OUTLINE_TYPES - 1)
@@ -42,6 +46,7 @@ namespace nsK2EngineLow
 		, m_isShadowCaster(false)
 		, m_isReceiveShadow(false)
 		, m_animationSpeed(1.0f)
+		, m_ditherAlpha(1.0f)
 		, m_isAnimted(false)
 		, m_outlineType(-1)
 		, m_skeleton()
@@ -222,7 +227,7 @@ namespace nsK2EngineLow
 		// ファインダーモデルを登録
 		RenderingEngine::GetInstance().AddFinderModel(m_finderModel);
 
-		if (m_isShadowCaster) {
+		if (m_isShadowCaster && m_ditherAlpha >= SHADOW_MIN_DITHER_ALPHA) {
 			// シャドウキャスターを登録
 			RenderingEngine::GetInstance().AddShadowCaster(m_shadowModel);
 		}

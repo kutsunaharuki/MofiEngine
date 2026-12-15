@@ -343,11 +343,20 @@ float4 PSMain(SPSIn In) : SV_Target0
 
 // 輪郭線を付けるモデル(ModelRender::SetOutlineType(種類の番号) のとき使う)
 // 種類の数は SceneLight::MAX_OUTLINE_TYPES と合わせる
-float4 PSMainOutline0(SPSIn In) : SV_Target0 { return PSMainCore(In, 0); }
-float4 PSMainOutline1(SPSIn In) : SV_Target0 { return PSMainCore(In, 1); }
-float4 PSMainOutline2(SPSIn In) : SV_Target0 { return PSMainCore(In, 2); }
-float4 PSMainOutline3(SPSIn In) : SV_Target0 { return PSMainCore(In, 3); }
-float4 PSMainOutline4(SPSIn In) : SV_Target0 { return PSMainCore(In, 4); }
-float4 PSMainOutline5(SPSIn In) : SV_Target0 { return PSMainCore(In, 5); }
-float4 PSMainOutline6(SPSIn In) : SV_Target0 { return PSMainCore(In, 6); }
-float4 PSMainOutline7(SPSIn In) : SV_Target0 { return PSMainCore(In, 7); }
+// ※ うっすら消えている間は、網目で点を抜いて、輪郭線の印も付けない(renderToGBuffer.fx と同じ)
+float4 PSMainOutlineCore(SPSIn In, uniform int outlineType)
+{
+    ClipByDither(In.pos);
+    float4 color = PSMainCore(In, outlineType);
+    // 印(マイナスの値)を、ふつうのモデルと同じ距離に戻す
+    if (ditherAlpha < 1.0f) color.w = -color.w - outlineType * OUTLINE_TYPE_DISTANCE_STRIDE;
+    return color;
+}
+float4 PSMainOutline0(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 0); }
+float4 PSMainOutline1(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 1); }
+float4 PSMainOutline2(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 2); }
+float4 PSMainOutline3(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 3); }
+float4 PSMainOutline4(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 4); }
+float4 PSMainOutline5(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 5); }
+float4 PSMainOutline6(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 6); }
+float4 PSMainOutline7(SPSIn In) : SV_Target0 { return PSMainOutlineCore(In, 7); }

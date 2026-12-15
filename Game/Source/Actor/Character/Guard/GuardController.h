@@ -40,6 +40,21 @@ namespace app
 		class GuardController final : public Noncopyable
 		{
 		public:
+			/**
+			 * @brief 証拠写真をもらってから、悪党を連れて出ていくまでの段階
+			 */
+			enum class ArrestStep : uint8_t
+			{
+				None,		// 捕まえに行っていない
+				Chase,		// 悪党へ走っている
+				Position,	// 追いついて、悪党の後ろの立つ所へ動いている
+				Cuff,		// 捕まえるアニメーションの途中
+				Escort,		// 悪党を非常口へ連れていく途中
+				Leave,		// 非常口に着いて、うっすら消えている途中
+			};
+
+
+		public:
 			GuardController();
 			~GuardController();
 
@@ -78,7 +93,7 @@ namespace app
 			/**
 			 * @brief 出ている警備員の位置を、一覧の後ろに足す
 			 * @param positionList 位置の一覧(中身は消さずに足す)
-			 * @details 隠れている増援は入れない(ドアが開くかどうかを決めるのに使う)
+			 * @details 隠れている増援は入れない(悪党が、警備員から遠い所へ逃げるのに使う)
 			 */
 			void AppendPositions(std::vector<Vector3>& positionList) const;
 
@@ -94,21 +109,73 @@ namespace app
 			 * @brief 証拠写真をもらった悪党を、捕まえに行かせる(シーンが毎フレーム、悪党の位置を渡す)
 			 * @param missionIndex ミッションの番号
 			 * @param position 悪党の位置
-			 * @details 警報が鳴っていなくても追いかける。ClearArrestTarget を呼ぶと、元の場所へ戻る
+			 * @details 警報が鳴っていなくても追いかける。最初に呼んだ時に、段階が Chase になる
 			 */
 			void SetArrestTarget(const int missionIndex, const Vector3& position);
 			/**
-			 * @brief 捕まえに行くのをやめる(捕まえた後に呼ぶ)
+			 * @brief 今の段階を取得
 			 * @param missionIndex ミッションの番号
+			 * @return 段階(受け持つ警備員がいなければ None)
 			 */
-			void ClearArrestTarget(const int missionIndex);
+			ArrestStep GetArrestStep(const int missionIndex) const;
 			/**
-			 * @brief 捕まえに行った警備員が、悪党を捕まえられるか
+			 * @brief 捕まえに行った警備員が、悪党に追いついたか(Chase の間に聞く)
 			 * @param missionIndex ミッションの番号
 			 * @return 悪党まで catchDistance 以内(横の距離)に来ていれば true。
-			 *         arrestTimeLimit を過ぎた時・警備員がいない時も true(ゲームが終わらなくなるのを防ぐ)
+			 *         arrestTimeLimit を過ぎた時も true(ゲームが終わらなくなるのを防ぐ)
 			 */
-			bool IsArrestFinished(const int missionIndex) const;
+			bool IsArrestReached(const int missionIndex) const;
+			/**
+			 * @brief 悪党の後ろの、捕まえるアニメーションを始める所へ動き始める(Chase → Position)
+			 * @param missionIndex ミッションの番号
+			 * @param isBigMan 大男なら true、ねずみ男なら false(アニメーションと、立つ距離が違う)
+			 * @return 2 人が向く方向(悪党は警備員に背中を向ける)
+			 */
+			Vector3 StartPosition(const int missionIndex, const bool isBigMan);
+			/**
+			 * @brief 立つ所に着いていたら、捕まえるアニメーションを始める(Position → Cuff)
+			 * @param missionIndex ミッションの番号
+			 * @return 始めたら true(悪党の方も、同時に捕まるアニメーションを始める)
+			 */
+			bool TryStartCuff(const int missionIndex);
+			/**
+			 * @brief 捕まえるアニメーションが終わったか
+			 * @param missionIndex ミッションの番号
+			 * @return 終わっていれば true
+			 */
+			bool IsCuffFinished(const int missionIndex) const;
+			/**
+			 * @brief 悪党の後ろについて、非常口へ歩き始める(Cuff → Escort)
+			 * @param missionIndex ミッションの番号
+			 */
+			void StartEscort(const int missionIndex);
+			/**
+			 * @brief 連れていく時間の上限(escortTimeLimit)を過ぎたか
+			 * @param missionIndex ミッションの番号
+			 * @return 過ぎていれば true
+			 */
+			bool IsEscortTimeOver(const int missionIndex) const;
+			/**
+			 * @brief うっすら消え始める(Escort → Leave)
+			 * @param missionIndex ミッションの番号
+			 */
+			void StartLeave(const int missionIndex);
+			/**
+			 * @brief うっすら消えている途中の濃さを取得(悪党も同じ濃さにする)
+			 * @param missionIndex ミッションの番号
+			 * @return 1(ふつう) ~ 0(全部消えた)
+			 */
+			float GetLeaveAlpha(const int missionIndex) const;
+			/**
+			 * @brief 悪党を連れて出ていったので、館の中からいなくなる
+			 * @param missionIndex ミッションの番号
+			 */
+			void FinishArrest(const int missionIndex);
+			/**
+			 * @brief 捕まえた悪党を連れていく非常口の位置を取得
+			 * @return 非常口の前(GuardSpawn.json の escortExit)
+			 */
+			const Vector3& GetEscortExit() const { return m_escortExit; }
 			/**
 			 * @brief 同じ階で一番近い警備員を探す
 			 * @param position 探す場所(主人公の位置など)
@@ -166,6 +233,24 @@ namespace app
 			 */
 			void UpdateMove(GuardEntry& entry, const float deltaTime);
 			/**
+			 * @brief 動く相手へ、道順を求め直しながら走る
+			 * @param entry 警備員 1 人分
+			 * @param target 相手の位置
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 */
+			void MoveToTarget(GuardEntry& entry, const Vector3& target, const float deltaTime);
+			/**
+			 * @brief 悪党に追いついた後の動きを決める(立つ所へ動く・捕まえる・連れていく・消える)
+			 * @param entry 警備員 1 人分
+			 */
+			void UpdateArrest(GuardEntry& entry);
+			/**
+			 * @brief 悪党の後ろをついていく(離れるほど速く動く)
+			 * @param entry 警備員 1 人分
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 */
+			void FollowVillain(GuardEntry& entry, const float deltaTime);
+			/**
 			 * @brief 同じ階で一番近い、追いかける悪党を探す
 			 * @param entry 警備員 1 人分
 			 * @param outTarget 見つかった悪党の位置
@@ -211,6 +296,7 @@ namespace app
 			 * @return 警備員 1 人分(いなければ nullptr)
 			 */
 			const GuardEntry* FindMissionEntry(const int missionIndex) const;
+			GuardEntry* FindMissionEntry(const int missionIndex);
 
 
 		private:
@@ -244,12 +330,20 @@ namespace app
 				int protectCount = 0;
 				/** 受け持つミッションの番号 */
 				int missionIndex = NO_MISSION;
-				/** 証拠写真をもらって、捕まえに行く悪党がいるか */
-				bool hasArrestTarget = false;
+				/** 証拠写真をもらってから、悪党を連れて出ていくまでの段階 */
+				ArrestStep arrestStep = ArrestStep::None;
 				/** 捕まえに行く悪党の位置 */
 				Vector3 arrestTarget;
-				/** 捕まえに行ってからの時間(秒) */
+				/** 前のフレームの悪党の位置(悪党が歩いている向きを調べる) */
+				Vector3 prevArrestTarget;
+				/** 今の段階になってからの時間(秒) */
 				float arrestTimer = 0.0f;
+				/** 捕まえる悪党は大男か(違えばねずみ男) */
+				bool isArrestBigMan = false;
+				/** 捕まえるアニメーションを始める所(悪党の後ろ) */
+				Vector3 cuffPosition;
+				/** 捕まえる時に、2 人が向く方向 */
+				Vector3 cuffDirection;
 			};
 
 
@@ -265,6 +359,8 @@ namespace app
 			/** 追いかける悪党の位置(絵を持っている悪党。空なら追いかけない) */
 			std::vector<Vector3> m_chaseTargetList;
 
+			/** 捕まえた悪党を連れていく非常口の前 */
+			Vector3 m_escortExit;
 			/** 警報が鳴っているか */
 			bool m_isAlarm;
 			/** 警報が鳴ってから増援が出てくるまでの時間(秒) */

@@ -35,6 +35,12 @@ namespace nsK2EngineLow {
 	class MeshParts : public Noncopyable {
 	public:
 		/// <summary>
+		/// ディザで消す時の濃さを設定。
+		/// </summary>
+		/// <param name="alpha">1 = ふつう、0 = 全部消える</param>
+		void SetDitherAlpha(const float alpha) { m_ditherAlpha = alpha; }
+
+		/// <summary>
 		/// デストラクタ。
 		/// </summary>
 		~MeshParts();
@@ -201,7 +207,10 @@ namespace nsK2EngineLow {
 			Matrix mWorld;		//ワールド行列。
 			Matrix mView;		//ビュー行列。
 			Matrix mProj;		//プロジェクション行列。
+			float ditherAlpha;	//ディザで消す時の濃さ(1 = ふつう、0 = 全部消える)。
+			float pad[3];		//パディング。
 		};
+		float m_ditherAlpha = 1.0f;								// ディザで消す時の濃さ。
 		ConstantBuffer m_commonConstantBuffer;					// メッシュ共通の定数バッファ。
 		ConstantBuffer m_expandConstantBuffer;					// ユーザー拡張用の定数バッファ
 		std::array<IShaderResource*, MAX_MODEL_EXPAND_SRV> m_expandShaderResourceView = { nullptr };	//ユーザー拡張シェーダーリソースビュー。

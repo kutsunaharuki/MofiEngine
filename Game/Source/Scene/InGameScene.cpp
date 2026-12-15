@@ -318,8 +318,6 @@ namespace app
 			m_lightController.Initialize(m_stageLayout.get());
 			// 警報(天井の赤いランプ)
 			m_alarmController.Initialize();
-			// 西の端のドア(人が近づくと開く)
-			m_doorController.Initialize();
 			// 用のある警備員の方を指す矢印(同時に指すのは、多くてもミッションの数)
 			m_guideArrowController.Initialize(static_cast<int>(m_missionManager.GetMissionList().size()));
 
@@ -716,13 +714,6 @@ namespace app
 		// 用のある警備員の方を指す矢印(主人公と警備員を動かした後に決める)
 		UpdateArrow();
 
-		// ドア(主人公・悪党・警備員のだれかが近くにいれば開く)
-		m_enemyController.CollectPositions(m_doorPersonPositionList);
-		m_doorPersonPositionList.push_back(m_boy->GetTransform().GetWorldPosition());
-		m_guardController.AppendPositions(m_doorPersonPositionList);
-		m_doorController.SetPersonPositionList(m_doorPersonPositionList);
-		m_doorController.Update();
-
 		// 主人公を見つけた悪党がいれば、「！」を出す。見失ったら消す
 		CheckFound();
 		UpdateFoundMark();
@@ -855,9 +846,6 @@ namespace app
 		{
 			m_guideArrowController.Render(rc);
 		}
-
-		// ドアの描画
-		m_doorController.Render(rc);
 
 		// 一般客の描画(主人公と同じ階で、カメラに映っている人だけ)
 		{
@@ -1137,8 +1125,10 @@ namespace app
 		if (m_missionMenu == nullptr) return;
 
 		std::vector<ui::MissionRowData> rowList;
-		for (const mission::MissionData& mission : m_missionManager.GetMissionList())
+		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
+		for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
 		{
+			const mission::MissionData& mission = missionList[i];
 			// まだ受け取っていないミッションは出さない
 			if (mission.phase == mission::MissionPhase::NotReceived) continue;
 
@@ -1147,7 +1137,11 @@ namespace app
 			switch (mission.phase)
 			{
 			case mission::MissionPhase::Reporting: row.text = enemyName + L"の証拠写真を警備員に渡せ"; break;
-			case mission::MissionPhase::Arresting: row.text = L"警備員が" + enemyName + L"を追いかけている"; break;
+			case mission::MissionPhase::Arresting:
+				// 追いついた後は、非常口へ連れていく
+				row.text = L"警備員が" + enemyName
+					+ (m_guardController.GetArrestStep(i) > actor::GuardController::ArrestStep::Chase ? L"を連れていく" : L"を追いかけている");
+				break;
 			case mission::MissionPhase::Done:      row.text = enemyName + L"が捕まった"; break;
 			default:
 				// 撮っている間は、文の後ろに今の枚数を付ける(例: (1/3))
@@ -1295,24 +1289,77 @@ namespace app
 		{
 			if (missionList[i].phase != mission::MissionPhase::Arresting) continue;
 
+			// ※ 悪党や、受け持つ警備員がいない時は、待っても捕まらないので、捕まえたことにする
 			actor::EnemyBase* enemy = m_enemyController.FindEnemyByType(missionList[i].target);
+			const bool canArrest = enemy != nullptr && m_guardController.GetMissionGuard(i) != nullptr;
+			if (canArrest && !UpdateArrestStep(i, *enemy)) continue;
+
+			// 非常口から出ていった: 2 人とも館の中からいなくなる
 			if (enemy != nullptr)
 			{
-				// 悪党は動くので、毎フレーム位置を渡す
-				m_guardController.SetArrestTarget(i, enemy->GetTransform().GetWorldPosition());
-				if (!m_guardController.IsArrestFinished(i)) continue;
-
-				// 捕まえた: もうピントを合わせない。警備員は元の場所へ戻る
 				m_finderController.UnregisterSubject(enemy);
 				m_enemyController.Arrest(enemy);
-				m_guardController.ClearArrestTarget(i);
 			}
+			m_guardController.FinishArrest(i);
 			m_missionManager.SetPhase(i, mission::MissionPhase::Done);
 			UpdateMissionMenu();
 		}
 
 		// 全員捕まったら、リザルトへ移るまでの時間を数える(RequestScene で見る)
 		if (m_missionManager.IsAllDone()) m_clearTimer += g_gameTime->GetFrameDeltaTime();
+	}
+
+
+	bool InGameScene::UpdateArrestStep(const int missionIndex, actor::EnemyBase& enemy)
+	{
+		using ArrestStep = actor::GuardController::ArrestStep;
+
+		// 悪党は動くので、毎フレーム位置を渡す
+		m_guardController.SetArrestTarget(missionIndex, enemy.GetTransform().GetWorldPosition());
+
+		switch (m_guardController.GetArrestStep(missionIndex))
+		{
+		case ArrestStep::Chase:
+			if (!m_guardController.IsArrestReached(missionIndex)) break;
+			// 追いついた: もうピントを合わせない。悪党は止まって、警備員に背中を向ける
+			m_finderController.UnregisterSubject(&enemy);
+			m_enemyController.Capture(&enemy);
+			enemy.SetArrestDirection(m_guardController.StartPosition(missionIndex,
+				enemy.GetEnemyType() == actor::EnemyBase::EnemyType::BigMan));
+			UpdateMissionMenu();
+			break;
+
+		case ArrestStep::Position:
+			// 2 人のアニメーションを同時に始める
+			if (m_guardController.TryStartCuff(missionIndex)) enemy.StartCuff();
+			break;
+
+		case ArrestStep::Cuff:
+			if (!m_guardController.IsCuffFinished(missionIndex)) break;
+			// 手錠をかけ終わった: 悪党が前、警備員がすぐ後ろで、非常口へ歩く
+			enemy.StartEscort(m_guardController.GetEscortExit());
+			m_guardController.StartEscort(missionIndex);
+			break;
+
+		case ArrestStep::Escort:
+			if (enemy.IsEscortArrived() || m_guardController.IsEscortTimeOver(missionIndex))
+			{
+				m_guardController.StartLeave(missionIndex);
+			}
+			break;
+
+		case ArrestStep::Leave:
+		{
+			// 2 人とも同じ濃さで、うっすら消えていく
+			const float alpha = m_guardController.GetLeaveAlpha(missionIndex);
+			enemy.SetFadeAlpha(alpha);
+			return alpha <= 0.0f;
+		}
+
+		default:
+			break;
+		}
+		return false;
 	}
 
 

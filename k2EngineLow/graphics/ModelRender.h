@@ -92,6 +92,19 @@ namespace nsK2EngineLow
 		}
 
 		/**
+		 * @brief うっすら消す時の濃さを設定
+		 * @param alpha 濃さ(1 = ふつうに描く、0 = 全部消える)
+		 * @details 網目(ディザ)で点を抜いて、透けて見せる(G-Buffer は半透明を重ねられないため)。
+		 *          輪郭線を付けたモデル(SetOutlineType)だけに効く。1 より小さい間は輪郭線を出さず、半分より薄くなったら影も落とさない
+		 */
+		void SetDitherAlpha(const float alpha)
+		{
+			m_ditherAlpha = alpha;
+			m_deferredModel.SetDitherAlpha(alpha);
+			m_finderModel.SetDitherAlpha(alpha);
+		}
+
+		/**
 		 * @brief 描画処理
 		 */
 		void Draw(RenderContext& rc);
@@ -215,5 +228,7 @@ namespace nsK2EngineLow
 		int m_outlineType;
 		/** アニメーション再生速度 */
 		float m_animationSpeed;
+		/** うっすら消す時の濃さ(1 = ふつう、0 = 全部消える) */
+		float m_ditherAlpha;
 	};
 }

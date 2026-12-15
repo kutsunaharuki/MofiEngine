@@ -128,7 +128,13 @@ namespace app
 			/**
 			 * @brief 悪党を捕まえる(証拠写真をもらった警備員が追いついた時)
 			 * @param enemy 捕まえる悪党
-			 * @details 手に持っている絵は壁に戻る。悪党は館の中からいなくなる(新しい悪党は出てこない)
+			 * @details 手に持っている絵は壁に戻る。悪党はその場で止まる(この後、警備員が非常口へ連れていく)
+			 */
+			void Capture(EnemyBase* enemy);
+			/**
+			 * @brief 捕まえた悪党を、館の中からいなくする(警備員と一緒に非常口で消えた時)
+			 * @param enemy 捕まえた悪党
+			 * @details 新しい悪党は出てこない。まだ Capture していなければ、先に Capture する
 			 */
 			void Arrest(EnemyBase* enemy);
 			/**
@@ -280,6 +286,12 @@ namespace app
 			 *          持っていた絵は壁に戻して、ほかの悪党の一覧にも足す
 			 */
 			void OnCaught(EnemyEntry& entry);
+			/**
+			 * @brief 捕まった悪党が持っていた絵を、壁に戻す(ほかの悪党の一覧にも足す)
+			 * @param entry 捕まった悪党
+			 * @param heldTarget 持っていた絵
+			 */
+			void ReturnArt(const EnemyEntry& entry, const StealTarget& heldTarget);
 			/**
 			 * @brief 額縁か(美術品と重なっていれば、一緒に盗まれる)
 			 * @param name 置物の名前

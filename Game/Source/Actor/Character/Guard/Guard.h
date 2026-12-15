@@ -5,6 +5,7 @@
 #pragma once
 #include "Source/Actor/Character/CharacterBase.h"
 #include "Source/Util/ParameterManager.h"
+#include "Source/Util/WorldTime.h"
 #include "Object/GuardParameter.h"
 
 
@@ -28,6 +29,8 @@ namespace app
 				Idle,			// 待機
 				OfferRightHand, // 右手を差し出す
 				Run,			// 走る
+				ArrestBigMan,	// 大男を捕まえる(後ろからつかんで、手錠をかける)
+				ArrestRatMan,	// ねずみ男を捕まえる
 				Max				// 最大
 			};
 
@@ -40,6 +43,11 @@ namespace app
 			bool Start() override;
 			/** 更新処理 */
 			void Update() override;
+			/**
+			 * @brief 時間の倍率
+			 * @return 悪党を捕まえてから連れていく間は、悪党と同じ倍率(スローモーションで 2 人の動きがずれないように)。ふだんは 1.0
+			 */
+			float GetTimeScale() const override { return m_isWithVillain ? util::WorldTime::GetScale() : 1.0f; }
 
 
 		public:
@@ -101,6 +109,51 @@ namespace app
 			bool IsArresting() const { return m_isArresting; }
 
 			/**
+			 * @brief 悪党を捕まえるアニメーションを始める(1 回だけ。終わるまで、ほかの動きはしない)
+			 * @param animation ArrestBigMan か ArrestRatMan
+			 */
+			void PlayCuff(const GuardAnimation animation)
+			{
+				m_cuffAnimation = animation;
+				m_isCuffing = true;
+			}
+			/**
+			 * @brief 捕まえるアニメーションが終わったことにする(捕まえるステートが呼ぶ)
+			 */
+			void FinishCuff() { m_isCuffing = false; }
+			/**
+			 * @brief 捕まえるアニメーションの途中か
+			 * @return 途中なら true
+			 */
+			bool IsCuffing() const { return m_isCuffing; }
+			/**
+			 * @brief 再生する、捕まえるアニメーションを取得
+			 * @return ArrestBigMan か ArrestRatMan
+			 */
+			GuardAnimation GetCuffAnimation() const { return m_cuffAnimation; }
+
+			/**
+			 * @brief 捕まえた悪党と一緒にいるか(捕まえてから、非常口で消えるまで)を設定
+			 * @param isWithVillain 一緒にいるなら true(followSpeed の速さで動く)
+			 */
+			void SetWithVillain(const bool isWithVillain) { m_isWithVillain = isWithVillain; }
+			/**
+			 * @brief 捕まえた悪党と一緒にいるか
+			 * @return 一緒にいるなら true
+			 */
+			bool IsWithVillain() const { return m_isWithVillain; }
+			/**
+			 * @brief 悪党と一緒にいる間の、動く速さを設定
+			 * @param speed 動く速さ(悪党との距離に合わせて、GuardController が毎フレーム決める)
+			 */
+			void SetFollowSpeed(const float speed) { m_followSpeed = speed; }
+			/**
+			 * @brief 悪党と一緒にいる間の、動く速さを取得
+			 * @return 動く速さ
+			 */
+			float GetFollowSpeed() const { return m_followSpeed; }
+
+			/**
 			 * @brief 警備員の調整パラメーターを取得
 			 * @return 調整パラメーター(JSON の値)
 			 */
@@ -118,6 +171,14 @@ namespace app
 			bool m_isOffering;
 			/** 証拠写真をもらった悪党を、捕まえに行っているか */
 			bool m_isArresting;
+			/** 捕まえるアニメーションの途中か */
+			bool m_isCuffing;
+			/** 再生する、捕まえるアニメーション */
+			GuardAnimation m_cuffAnimation;
+			/** 捕まえた悪党と一緒にいるか */
+			bool m_isWithVillain;
+			/** 悪党と一緒にいる間の、動く速さ */
+			float m_followSpeed;
 		};
 	}
 }

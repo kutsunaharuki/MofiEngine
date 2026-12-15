@@ -75,6 +75,8 @@ namespace app
 		{
 			// 入力された方向へ、走る速さで進む
 			m_stateMachine.Move();
+			// 悪党を連れて歩いている間は、足の動きも遅くする(走る動きのままだと、足がすべって見える)
+			m_stateMachine.UpdateRunAnimationSpeed();
 		}
 
 
@@ -82,6 +84,36 @@ namespace app
 		{
 			// 走り終わったら止める(次のステートで滑らないように)
 			m_stateMachine.StopMove();
+			m_stateMachine.SetAnimationSpeed(1.0f);
 		}
+
+
+
+
+		/***************************************************/
+
+
+		void GuardArrestState::Enter()
+		{
+			m_stateMachine.PlayCuffAnimation();
+		}
+
+
+		void GuardArrestState::Update()
+		{
+			// 捕まえている間は動かない。悪党の背中の方を向く
+			m_stateMachine.StopMove();
+			m_stateMachine.FaceToward();
+
+			// 1 回だけのアニメーションは、終わると再生中でなくなる
+			if (!m_stateMachine.IsPlayingAnimation())
+			{
+				m_stateMachine.FinishCuff();
+			}
+		}
+
+
+		void GuardArrestState::Exit()
+		{}
 	}
 }

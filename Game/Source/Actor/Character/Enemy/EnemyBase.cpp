@@ -30,6 +30,12 @@ namespace app
 			constexpr float ARREST_HIDE_DEPTH = 1000.0f;
 			/** 主人公とこの長さより近い時だけ、悪党の足音を鳴らす */
 			constexpr float ENEMY_FOOTSTEP_HEAR_DISTANCE = 1200.0f;
+			/** 連れていかれる時に、非常口に着いたとみなす距離(横の距離) */
+			constexpr float ESCORT_ARRIVE_DISTANCE = 40.0f;
+			/** 連れていかれる時に、道順が無くなったら求め直すまでの時間(秒) */
+			constexpr float ESCORT_REPATH_INTERVAL = 0.5f;
+			/** 連れていかれる時に、ひざをついた形から立ち上がるまで、歩き始めるのを待つ時間(秒) */
+			constexpr float ESCORT_STAND_UP_TIME = 0.5f;
 			/** 壁から手へ動かす開始値 */
 			constexpr float START_VALUE = 0.0f;
 			/** 壁から手へ動かす終了値 */
@@ -103,6 +109,9 @@ namespace app
 				,   {"Assets/animData/Enemy/BigMan/Point.tka", false} // 指さす(1 回だけ。最後の形で止まる)
 				,   {"Assets/animData/Enemy/BigMan/Pocket.tka", false} // 盗んだ絵をポケットにしまう(1 回だけ)
 				,   {"Assets/animData/Enemy/BigMan/Alert.tka", false} // 盗んだ後にキョロキョロする(警戒と同じ動きを 1 回だけ。最後は正面を向いて止まる)
+				,   {"Assets/animData/Enemy/BigMan/Arrested.tka", false} // 警備員に捕まる(1 回だけ。最後はひざをついた形で止まる)
+				,   {"Assets/animData/Enemy/BigMan/Arrested_Idle.tka", true} // 捕まった形のまま立つ(足は待機、腰から上は Arrested の最後の形)
+				,   {"Assets/animData/Enemy/BigMan/Arrested_Walk.tka", true} // 捕まった形のまま歩く(足は歩行、腰から上は Arrested の最後の形)
 			};
 
 			// BIG_MAN_ANIMATION_DATA の数と、EnemyAnimation の数があっているかをコンパイル時にチェック
@@ -129,6 +138,9 @@ namespace app
 				,	{"Assets/animData/Enemy/RatMan/Point.tka", false} // 指さす(1 回だけ。最後の形で止まる)
 				,	{"Assets/animData/Enemy/RatMan/Pocket.tka", false} // 盗んだ絵をポケットにしまう(1 回だけ)
 				,	{"Assets/animData/Enemy/RatMan/Alert.tka", false} // 盗んだ後にキョロキョロする(警戒と同じ動きを 1 回だけ。最後は正面を向いて止まる)
+				,	{"Assets/animData/Enemy/RatMan/Arrested.tka", false} // 警備員に捕まる(1 回だけ。最後はひざをついた形で止まる)
+				,	{"Assets/animData/Enemy/RatMan/Arrested_Idle.tka", true} // 捕まった形のまま立つ(足は待機、腰から上は Arrested の最後の形)
+				,	{"Assets/animData/Enemy/RatMan/Arrested_Walk.tka", true} // 捕まった形のまま歩く(足は歩行、腰から上は Arrested の最後の形)
 			};
 
 			// RAT_MAN_ANIMATION_DATA の数と、EnemyAnimation の数があっているかをコンパイル時にチェック
@@ -193,6 +205,10 @@ namespace app
 			, m_giveUpTimer(0.0f)
 			, m_isWanted(false)
 			, m_isArrested(false)
+			, m_isCaptured(false)
+			, m_escortExit(Vector3::Zero)
+			, m_isEscortArrived(false)
+			, m_escortRepathTimer(0.0f)
 			, m_isStealAllowed(true)
 			, m_spawnPosition(Vector3::Zero)
 		{}
@@ -256,6 +272,13 @@ namespace app
 		{
 			// 捕まった後は何もしない(床の下で落ちていかないように)
 			if (m_isArrested) return;
+
+			// 警備員に追いつかれた後は、主人公も絵も見ないで、警備員に連れていかれるだけ
+			if (m_isCaptured)
+			{
+				UpdateCaptured(util::WorldTime::GetDeltaTime());
+				return;
+			}
 
 			const EnemyParameter& parameter = m_enemyParameter.Get();
 
@@ -386,6 +409,73 @@ namespace app
 		}
 
 
+		void EnemyBase::SetCaptured()
+		{
+			if (m_isCaptured || m_characterStateMachine == nullptr) return;
+			m_isCaptured = true;
+
+			StopAllAction();
+			DisableCharacterCollision();
+			EnemyStateMachine* stateMachine = GetEnemyStateMachine();
+			// 連れていかれる時は、ふらつかずにまっすぐ歩く
+			stateMachine->SetWanderSetting(ai::WanderSetting());
+			stateMachine->SetArrestAction(EnemyStateMachine::ArrestAction::Wait);
+		}
+
+
+		void EnemyBase::SetArrestDirection(const Vector3& direction)
+		{
+			if (m_characterStateMachine) GetEnemyStateMachine()->SetArrestDirection(direction);
+		}
+
+
+		void EnemyBase::StartCuff()
+		{
+			if (m_characterStateMachine) GetEnemyStateMachine()->SetArrestAction(EnemyStateMachine::ArrestAction::Cuff);
+		}
+
+
+		void EnemyBase::StartEscort(const Vector3& exitPosition)
+		{
+			if (!m_characterStateMachine) return;
+
+			m_escortExit = exitPosition;
+			m_isEscortArrived = false;
+			// 立ち上がってから歩き始める
+			m_escortRepathTimer = ESCORT_STAND_UP_TIME;
+			GetEnemyStateMachine()->SetArrestAction(EnemyStateMachine::ArrestAction::Escort);
+		}
+
+
+		void EnemyBase::UpdateCaptured(const float deltaTime)
+		{
+			EnemyStateMachine* stateMachine = GetEnemyStateMachine();
+			if (stateMachine->GetArrestAction() == EnemyStateMachine::ArrestAction::Escort && !m_isEscortArrived)
+			{
+				Vector3 toExit = m_escortExit - m_transform.GetWorldPosition();
+				toExit.y = 0.0f;
+				if (toExit.LengthSq() <= ESCORT_ARRIVE_DISTANCE * ESCORT_ARRIVE_DISTANCE)
+				{
+					// 着いた: 止まって待つ(この後、警備員と一緒にうっすら消える)
+					m_isEscortArrived = true;
+					stateMachine->StopPathFollow();
+				}
+				else
+				{
+					// 歩き始め・詰まってあきらめた時は、道順を求め直す
+					m_escortRepathTimer -= deltaTime;
+					if ((!stateMachine->IsFollowingPath() || stateMachine->IsArrived()) && m_escortRepathTimer <= 0.0f)
+					{
+						stateMachine->MoveTo(m_escortExit);
+						m_escortRepathTimer = ESCORT_REPATH_INTERVAL;
+					}
+					stateMachine->UpdatePathFollow();
+				}
+			}
+			CharacterBase::Update();
+		}
+
+
 		void EnemyBase::SetArrested()
 		{
 			m_isArrested = true;
@@ -446,6 +536,16 @@ namespace app
 			// Start の前は何もしない(まだ何もしていない)
 			if (!m_characterStateMachine) return;
 
+			StopAllAction();
+
+			// 出てくる場所(非常口の前)へワープ(spawnAtRandomExit なら、非常口を選び直す)
+			m_spawnPosition = PickSpawnPosition(m_enemyParameter.Get());
+			Warp(m_spawnPosition);
+		}
+
+
+		void EnemyBase::StopAllAction()
+		{
 			// 持っている絵を手から離す(壁に戻すのは EnemyController)
 			for (HeldPart& part : m_heldPartList)
 			{
@@ -454,7 +554,7 @@ namespace app
 			m_heldPartList.clear();
 			m_wasReaching = false;
 
-			// 新しい悪党なので、主人公のことは何も知らない
+			// 主人公のことは全部忘れる(出直す時は、新しい悪党なので)
 			m_isFound = false;
 			m_isPlayerMarked = false;
 			m_lostTimer = 0.0f;
@@ -478,10 +578,6 @@ namespace app
 			m_destinationMode->SetStealAllowed(m_isStealAllowed);
 			m_alertMode = std::make_unique<EnemyAlertMode>(stateMachine);
 			m_alertMode->SetHidePointList(m_hidePointList);
-
-			// 出てくる場所(非常口の前)へワープ(spawnAtRandomExit なら、非常口を選び直す)
-			m_spawnPosition = PickSpawnPosition(m_enemyParameter.Get());
-			Warp(m_spawnPosition);
 		}
 
 

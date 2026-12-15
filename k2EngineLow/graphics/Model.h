@@ -231,6 +231,10 @@ namespace nsK2EngineLow {
 		 */
 		int GetNumInstance() const { return m_numInstance; }
 		/// <summary>
+		/// ディザで消す時の濃さを設定(1 = ふつう、0 = 全部消える)。
+		/// </summary>
+		void SetDitherAlpha(const float alpha) { m_meshParts.SetDitherAlpha(alpha); }
+		/// <summary>
 		/// マテリアルを再初期化。
 		/// </summary>
 		/// <remark>

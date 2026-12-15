@@ -17,7 +17,6 @@
 #include "Source/DebugTool/AlarmDebugWindow.h"
 #include "Source/Stage/LightController.h"
 #include "Source/Stage/AlarmController.h"
-#include "Source/Stage/DoorController.h"
 #include "Source/Stage/GuideArrowController.h"
 #include "Source/Actor/Character/Boy/PhotoChance.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
@@ -295,6 +294,14 @@ namespace app
 		 */
 		void UpdateArrest();
 		/**
+		 * @brief 捕まえる段階を進める(追いかける → 捕まえる → 非常口へ連れていく → 2 人ともうっすら消える)
+		 * @param missionIndex ミッションの番号
+		 * @param enemy 捕まえる悪党
+		 * @return 非常口で消え終わったら true
+		 * @details 警備員と悪党は、お互いを知らないので、ここで 2 人の動きを合わせる
+		 */
+		bool UpdateArrestStep(const int missionIndex, actor::EnemyBase& enemy);
+		/**
 		 * @brief 用のある警備員の方を指す矢印(主人公のまわりに浮く 3D のモデル)を更新する
 		 * @details 話せる近さにいる時と、ファインダーを覗いている間は出さない
 		 */
@@ -386,14 +393,10 @@ namespace app
 		float m_alarmTimer;
 		/** 前のフレームまでに盗まれた絵の数(増えたら、絵が盗まれたので警報を鳴らす) */
 		int m_lastStolenCount;
-		/** 西の端のドア(人が近づくと開く) */
-		stage::DoorController m_doorController;
 		/** 用のある警備員の方を指す矢印(主人公のまわりに浮く 3D のモデル) */
 		stage::GuideArrowController m_guideArrowController;
 		/** 矢印で指す警備員の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
 		std::vector<Vector3> m_arrowTargetList;
-		/** ドアに渡す人の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
-		std::vector<Vector3> m_doorPersonPositionList;
 		/** 警報の見た目の調整ウィンドウ(Debug の時だけ) */
 		debug::AlarmDebugWindow m_alarmDebugWindow;
 

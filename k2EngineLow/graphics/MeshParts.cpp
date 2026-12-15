@@ -302,6 +302,7 @@ namespace nsK2EngineLow {
 		cb.mWorld = mWorld;
 		cb.mView = mView;
 		cb.mProj = mProj;
+		cb.ditherAlpha = m_ditherAlpha;
 		m_commonConstantBuffer.CopyToVRAM(cb);
 
 		if (m_expandData) {

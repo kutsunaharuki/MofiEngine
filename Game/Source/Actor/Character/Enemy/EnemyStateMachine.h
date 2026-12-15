@@ -29,6 +29,19 @@ namespace app
 		class EnemyStateMachine : public CharacterStateMachine
 		{
 		public:
+			/**
+			 * @brief 警備員に捕まった後の動き
+			 */
+			enum class ArrestAction : uint8_t
+			{
+				None,	// 捕まっていない
+				Wait,	// 捕まった。警備員に背中を向けて待つ
+				Cuff,	// 捕まるアニメーション(手錠をかけられる)
+				Escort,	// 警備員と一緒に、非常口へ歩く
+			};
+
+
+		public:
 			explicit EnemyStateMachine(EnemyBase* enemyOwner);
 			~EnemyStateMachine() override;
 
@@ -139,6 +152,33 @@ namespace app
 			 * @return 走り終わったなら true
 			 */
 			inline bool IsCaught() const { return m_isCaught; }
+
+			/**
+			 * @brief 警備員に捕まった後の動きを設定
+			 * @param action 動き(None 以外にすると、ほかのどのステートよりも先にする)
+			 */
+			inline void SetArrestAction(const ArrestAction action) { m_arrestAction = action; }
+			/**
+			 * @brief 警備員に捕まった後の動きを取得
+			 * @return 動き
+			 */
+			inline ArrestAction GetArrestAction() const { return m_arrestAction; }
+			/**
+			 * @brief 捕まった時に向く方向を設定
+			 * @param direction 向く方向(警備員に背中を向ける)
+			 */
+			inline void SetArrestDirection(const Vector3& direction) { m_arrestDirection = direction; }
+			/**
+			 * @brief 捕まった時に向く方向を取得
+			 * @return 向く方向
+			 */
+			inline const Vector3& GetArrestDirection() const { return m_arrestDirection; }
+
+			/**
+			 * @brief 歩こうとしているか(道順に沿って進んでいる間)
+			 * @return 歩こうとしていれば true
+			 */
+			bool IsMoving() const;
 
 			/**
 			 * @brief 移動制御
@@ -262,6 +302,10 @@ namespace app
 			bool m_isCaught;
 			/** 走っていく先(主人公の位置) */
 			Vector3 m_foundTarget;
+			/** 警備員に捕まった後の動き */
+			ArrestAction m_arrestAction;
+			/** 捕まった時に向く方向 */
+			Vector3 m_arrestDirection;
 
 
 			/** 道順を求める */
