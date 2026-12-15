@@ -33,6 +33,8 @@ namespace app
 			constexpr float HIDE_DEPTH = 1000.0f;
 			/** 増援が出てくるまでの時間の初期値(秒) */
 			constexpr float DEFAULT_REINFORCEMENT_DELAY = 3.0f;
+			/** JSON に protectCount が無い警備員が、主人公を守れる回数(フロアを見ている人・ミッションを出す人は 1 回ずつ) */
+			constexpr int DEFAULT_PROTECT_COUNT = 1;
 			/** 通れるマスを探す時に、何マス先まで探すか */
 			constexpr int OPEN_CELL_SEARCH_RADIUS = 5;
 
@@ -120,7 +122,8 @@ namespace app
 					util::JsonConverter::ToVector3(item, "position"),
 					util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
 					util::JsonConverter::ToBool(item, "briefing", false),
-					false);
+					false,
+					util::JsonConverter::ToInt(item, "protectCount", DEFAULT_PROTECT_COUNT));
 			}
 
 			// 増援(警報が鳴ってから出てくる。読み込みの時に作っておいて、出てくるまで隠しておく)
@@ -134,7 +137,8 @@ namespace app
 						util::JsonConverter::ToVector3(item, "position"),
 						util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
 						false,
-						true);
+						true,
+						util::JsonConverter::ToInt(item, "protectCount", 0));
 				}
 			}
 		}
@@ -318,7 +322,7 @@ namespace app
 		}
 
 		
-		void GuardController::AddGuard(const Vector3& jsonPosition, const float rotationDegY, const bool isBriefing, const bool isReinforcement)
+		void GuardController::AddGuard(const Vector3& jsonPosition, const float rotationDegY, const bool isBriefing, const bool isReinforcement, const int protectCount)
 		{
 			// 増援は出てきた後に歩くので、壁やドアに重なっていたら、近くの通れる所へずらす
 			// ※ ふつうの警備員は、置いた所に立っているだけなので、JSON のまま
@@ -351,6 +355,7 @@ namespace app
 			// 警備員は悪党より遅いので、詰まりは「自分が動けたか」で測る(距離が縮まらなくても、動けていれば詰まりではない)
 			entry.pathFollower->SetStuckByMovement(true);
 			entry.isReinforcement = isReinforcement;
+			entry.protectCount = protectCount;
 
 			// 増援は、警報が鳴るまで隠しておく
 			if (isReinforcement) Hide(entry);
@@ -440,6 +445,37 @@ namespace app
 				}
 			}
 			return nearestGuard;
+		}
+
+
+		bool GuardController::TryProtect(const Vector3& position)
+		{
+			const int floor = ToFloorIndex(position.y);
+
+			// 守れる警備員のうち、一番近い 1 人を探す
+			GuardEntry* nearestEntry = nullptr;
+			float nearestDistanceSq = FLT_MAX;
+			for (GuardEntry& entry : m_guardList)
+			{
+				if (!entry.isActive || entry.protectCount <= 0) continue;
+				if (entry.floor != floor) continue;
+
+				// 横の距離だけ見る(背の高さの違いで届かなくならないように)
+				Vector3 toGuard = entry.guard->GetTransform().GetWorldPosition() - position;
+				toGuard.y = 0.0f;
+				const float distanceSq = toGuard.LengthSq();
+				const float protectDistance = entry.guard->GetParameter().protectDistance;
+				if (distanceSq > protectDistance * protectDistance) continue;
+				if (distanceSq >= nearestDistanceSq) continue;
+
+				nearestEntry = &entry;
+				nearestDistanceSq = distanceSq;
+			}
+			if (nearestEntry == nullptr) return false;
+
+			// 守った(この警備員は、もう守れる回数が 1 減る)
+			--nearestEntry->protectCount;
+			return true;
 		}
 
 

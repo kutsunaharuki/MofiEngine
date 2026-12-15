@@ -100,6 +100,8 @@ namespace app
 		, m_briefingLineIndex(0)
 		, m_isMissionGiven(false)
 		, m_arrowMenu(nullptr)
+		, m_alarmTimer(0.0f)
+		, m_lastStolenCount(0)
 		, m_remainTime(0.0f)
 		, m_isTimeUp(false)
 		, m_pauseMenu(nullptr)
@@ -507,17 +509,23 @@ namespace app
 
 	void InGameScene::UpdateAlarm()
 	{
-		// 絵を持った悪党がいる間だけ鳴らす(捕まるか、非常口に着いて、誰も持っていなくなったら止まる)
-		// ※ デバッグウィンドウの「Force On」の時は、悪党がいなくても鳴らす(見た目の調整用)
-		const bool isAlarm = m_enemyController.IsAnyHoldingArt() || m_alarmController.IsForced();
+		// 絵が盗まれたら鳴らし始める(盗まれるたびに、鳴る時間を ringTime から数え直す)
+		// ※ 悪党は盗んだ絵をすぐしまうので、「絵を持っている間」だと一瞬で止まってしまう。時間で止める
+		const int stolenCount = m_enemyController.GetStolenCount();
+		if (stolenCount > m_lastStolenCount) m_alarmTimer = m_alarmController.GetSetting().ringTime;
+		m_lastStolenCount = stolenCount;
+		if (m_alarmTimer > 0.0f) m_alarmTimer -= g_gameTime->GetFrameDeltaTime();
+
+		// ※ デバッグウィンドウの「Force On」の時は、盗まれていなくても鳴らす(見た目の調整用)
+		const bool isAlarm = m_alarmTimer > 0.0f || m_alarmController.IsForced();
 		m_alarmController.SetActive(isAlarm);
 		m_alarmController.Update();
 
-		// 警備員は、絵を持った悪党を追いかける(いなくなったら元の場所へ戻る)
-		// ※ 「Force On」で悪党がいない時は、追いかける相手がいないので動かない
-		std::vector<Vector3> thiefPositionList;
-		m_enemyController.CollectHoldingArtPositions(thiefPositionList);
-		m_guardController.SetChaseTargetList(thiefPositionList);
+		// 鳴っている間は、悪党の警戒度が上がる(主人公に早く・遠くから気づく)
+		m_enemyController.SetAlarm(isAlarm);
+
+		// 警備員は悪党を追いかけない(盗んだ絵はしまっていて、証拠が無いので。空の一覧を渡すと元の場所にいる)
+		m_guardController.SetChaseTargetList(std::vector<Vector3>());
 		// 鳴り始めてから少したつと、増援の警備員が出てくる(止まったら戻って消える)
 		m_guardController.SetAlarm(isAlarm);
 
@@ -526,6 +534,18 @@ namespace app
 		for (auto& visitorManager : m_visitorManagerList)
 		{
 			visitorManager->SetPanic(isAlarm);
+		}
+
+		// 鳴っていない時だけ、悪党に追いかけられている主人公が警備員の近くに来たら守ってもらえる
+		// (警備員 1 人につき protectCount 回まで。鳴っている間は守ってくれない)
+		// ※ つかまった後は守らない(ゲームオーバーの演出中なので)
+		if (!isAlarm && m_boy != nullptr && !IsCaught() && m_enemyController.FindFoundEnemy() != nullptr)
+		{
+			if (m_guardController.TryProtect(m_boy->GetTransform().GetWorldPosition()))
+			{
+				// 追いかけている悪党は、みんなあきらめて盗みの続きに戻る(「！」は次のフレームで消える)
+				m_enemyController.GiveUpChase();
+			}
 		}
 	}
 
@@ -739,7 +759,7 @@ namespace app
 
 		// 今のピントが、選んだ被写体に合っているかどうか(被写体がいなければ、合っていない)
 		// ※ ここで return すると、被写体がいないときに撮った写真が記録されず、前の結果が残ってしまう
-		// ※ 真ん中の十字が、顔のまわりの丸の中に入っている(範囲内の)時だけ、合っている扱いにする
+		// ※ 真ん中の十字が、被写体の輪郭線(体)の中に入っている(範囲内の)時だけ、合っている扱いにする
 		bool isInFocus = false;
 		if (focusSubject != nullptr && m_finderController.IsSubjectInRange())
 		{

@@ -84,7 +84,7 @@ namespace app
 			const IPhotoSubject* GetFocusSubject() const { return m_focusSubject; }
 			/**
 			 * @brief ピントを合わせている被写体が「範囲内」か
-			 * @return 真ん中の十字が、被写体の顔のまわりの丸の中に入っていれば true
+			 * @return 真ん中の十字が、被写体の輪郭線(体)の中に入っていれば true
 			 */
 			bool IsSubjectInRange() const { return m_isSubjectInRange; }
 			/**
@@ -141,7 +141,14 @@ namespace app
 			 */
 			bool FindFocusSubject(SubjectOnScreen& out);
 			/**
-			 * @brief 選んだ被写体にピントを合わせて、範囲内かを判定し、丸を出す
+			 * @brief 真ん中の十字が、被写体の輪郭線の中にあるか
+			 * @param subject 被写体
+			 * @return 画面の真ん中からまっすぐ飛ばしたレイが、最初に被写体の体に当たれば true
+			 * @details 輪郭線は体の形に沿って出ているので、体(当たり判定)に当たるかで見る。レイは 1 本だけなので軽い
+			 */
+			bool IsCenterOnSubject(const IPhotoSubject& subject);
+			/**
+			 * @brief 選んだ被写体にピントを合わせて、範囲内(十字が輪郭線の中)かを判定する
 			 */
 			void AutoFocus();
 			/**

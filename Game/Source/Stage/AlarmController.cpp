@@ -113,6 +113,7 @@ namespace app
 			m_setting.pulseAmount = util::JsonConverter::ToFloat(json, "pulseAmount", m_setting.pulseAmount);
 			m_setting.pulseSpeed = util::JsonConverter::ToFloat(json, "pulseSpeed", m_setting.pulseSpeed);
 			m_setting.fadeTime = util::JsonConverter::ToFloat(json, "fadeTime", m_setting.fadeTime);
+			m_setting.ringTime = util::JsonConverter::ToFloat(json, "ringTime", m_setting.ringTime);
 		}
 
 
@@ -133,6 +134,7 @@ namespace app
 			json["pulseAmount"] = m_setting.pulseAmount;
 			json["pulseSpeed"] = m_setting.pulseSpeed;
 			json["fadeTime"] = m_setting.fadeTime;
+			json["ringTime"] = m_setting.ringTime;
 
 			std::ofstream file(ALARM_PARAMETER_PATH);
 			if (!file.is_open()) return false;

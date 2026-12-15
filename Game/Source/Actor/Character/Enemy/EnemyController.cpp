@@ -29,6 +29,11 @@ namespace app
 			};
 			/** 美術品から外す名前の始まり(SM_Picture で始まるが、作品の説明プレート) */
 			constexpr const char* EXCLUDE_NAME_PREFIX = "SM_PictureLabel";
+			/**
+			 * 絵を持った悪党が、警備員に近づいたら捕まるか
+			 * ※ 盗んだ絵はすぐしまうので、今は捕まえない(あとで「証拠があれば捕まえられる」ようにする時に true にする)
+			 */
+			constexpr bool IS_GUARD_CATCH_ENABLED = false;
 			/** ステージの構造が無い時の階(全部 1F 扱い) */
 			constexpr int DEFAULT_FLOOR = 0;
 			/** 額縁の名前の始まり */
@@ -119,6 +124,24 @@ namespace app
 		}
 
 
+		void EnemyController::SetAlarm(const bool isAlarm)
+		{
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy != nullptr) entry.enemy->SetAlarm(isAlarm);
+			}
+		}
+
+
+		void EnemyController::GiveUpChase()
+		{
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy != nullptr) entry.enemy->GiveUpChase();
+			}
+		}
+
+
 		void EnemyController::SetStealAllowed(const bool isAllowed)
 		{
 			for (EnemyEntry& entry : m_enemyList)
@@ -160,14 +183,15 @@ namespace app
 				OnStolen(stolenPosition, entry.enemy);
 			}
 
-			// 非常口まで逃げ切った悪党がいたら、持ち出された数を数える(悪党はそのまま次の絵を盗みに戻る)
+			// 非常口まで運び出した悪党がいたら、持ち出された数を数える(悪党はそのまま次の絵を盗みに戻る)
 			for (EnemyEntry& entry : m_enemyList)
 			{
-				if (entry.enemy->EscapedWithArt()) ++m_escapedCount;
+				m_escapedCount += entry.enemy->EscapedWithArt();
 			}
 
 			// 絵を持った悪党が警備員に近づいたら捕まる(絵は壁に戻り、同じ種類の新しい悪党が非常口から出てくる)
-			if (m_guardController != nullptr)
+			// ※ 今は捕まえない(IS_GUARD_CATCH_ENABLED)
+			if (IS_GUARD_CATCH_ENABLED && m_guardController != nullptr)
 			{
 				for (EnemyEntry& entry : m_enemyList)
 				{

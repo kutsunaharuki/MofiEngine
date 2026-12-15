@@ -5,12 +5,15 @@
       "comment":"1F 入口(ミッションを出す)。ブロンズの像の南、南の 2 つの石棺の間(前は 150,0,150 で、南西の石棺と重なった)",
       "position":[430,0,150],
       "rotationDegY":180,
-      "briefing":true
+      "briefing":true,
+      "comment_protectCount":"悪党に追いかけられている主人公を守れる回数(警報が鳴っていない時だけ)。書かなければ 1",
+      "protectCount":1
     },
     {
       "comment":"1F 東(階段の手前。階段の下は通れないので、館内側に置く)",
       "position":[1700,0,450],
-      "rotationDegY":-90
+      "rotationDegY":-90,
+      "protectCount":1
     }
   ],
   "comment_reinforcement":"警報が鳴ってから何秒か経つとここから出てくる警備員(増援)。警報が止まると出てきた所へ戻って消える",

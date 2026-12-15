@@ -62,6 +62,7 @@ namespace app
 				Alert,     // 警戒
 				Steal,     // 盗む
 				Point,     // 主人公を指さす(見つけた時)
+				Pocket,    // 盗んだ絵をポケットにしまう(1 回だけ)
 				Max        // 最大数
 			};
 
@@ -148,16 +149,33 @@ namespace app
 			 */
 			void AddTarget(const StealTarget& target);
 			/**
-			 * @brief 盗んだ絵を持ち出したかを受け取る
-			 * @return 非常口に着いたばかりなら true
-			 * @details 1 回受け取ると消える。EnemyController が毎フレーム聞く
+			 * @brief 持ち出した絵の枚数を受け取る
+			 * @return 非常口に着いたばかりなら、運び出した枚数(それ以外は 0)
+			 * @details 1 回受け取ると 0 に戻る。EnemyController が毎フレーム聞く
 			 */
-			bool EscapedWithArt();
+			int EscapedWithArt();
 			/**
-			 * @brief 盗んだ絵を持っているか(壁から取ってから、非常口に着くまで)
+			 * @brief 盗んだ絵を手に持っているか(壁から取ってから、ポンとしまい終わるまで)
 			 * @return 持っていれば true
 			 */
 			bool IsHoldingArt() const { return m_destinationMode && m_destinationMode->IsHolding(); }
+			/**
+			 * @brief しまった絵を持っているか(しまってから、非常口に着くまで)
+			 * @return 1 枚でもしまっていれば true
+			 */
+			bool IsStowedArt() const { return m_destinationMode && m_destinationMode->IsStowed(); }
+			/**
+			 * @brief 警報が鳴っているかを設定(鳴っている間は、主人公に早く・遠くから気づく)
+			 * @param isAlarm 鳴っていれば true
+			 */
+			void SetAlarm(const bool isAlarm) { m_isAlarm = isAlarm; }
+			/**
+			 * @brief 警備員に守られて、主人公を追いかけるのをあきらめる
+			 * @details 見つけたステートをやめて、盗みの続きに戻る(見失った時と違って、調べには行かない)。
+			 *          giveUpTime の間は主人公を見ない(マークしていても、すぐには見つけ直さない)。
+			 *          追いかけていない時・Start 前に呼ばれた時は何もしない
+			 */
+			void GiveUpChase();
 			/**
 			 * @brief 盗んでよいかを設定
 			 * @param isAllowed 盗んでよいなら true
@@ -424,6 +442,10 @@ namespace app
 			bool m_hasLostBefore;
 			/** 気を付けている残りの時間(秒。柱からのぞいて撮られた時) */
 			float m_waryTimer;
+			/** 警報が鳴っているか(鳴っている間は、主人公に早く・遠くから気づく) */
+			bool m_isAlarm;
+			/** 追いかけるのをあきらめてから、主人公を見ない残りの時間(秒。警備員に守られた時) */
+			float m_giveUpTimer;
 		};
 	}
 }

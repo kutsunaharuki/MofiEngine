@@ -33,6 +33,8 @@ namespace app
 			float catchDistance;
 			/** 悪党を追いかけている間、道順を求め直す間かく(秒。悪党は動くので、ときどき求め直す) */
 			float chaseRepathInterval;
+			/** 悪党に追いかけられている主人公が、この距離(横の距離)まで来たら守る(守れる回数が残っている時だけ) */
+			float protectDistance;
 
 
 			GuardParameter()
@@ -43,6 +45,7 @@ namespace app
 				, talkDistance(200.0f)
 				, catchDistance(150.0f)
 				, chaseRepathInterval(0.5f)
+				, protectDistance(250.0f)
 			{}
 
 
@@ -59,6 +62,7 @@ namespace app
 				talkDistance = file.GetFloat("talkDistance", talkDistance);
 				catchDistance = file.GetFloat("catchDistance", catchDistance);
 				chaseRepathInterval = file.GetFloat("chaseRepathInterval", chaseRepathInterval);
+				protectDistance = file.GetFloat("protectDistance", protectDistance);
 			}
 		};
 	}

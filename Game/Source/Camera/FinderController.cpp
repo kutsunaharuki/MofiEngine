@@ -20,6 +20,11 @@ namespace app
 		{
 			/** 調整用パラメーターの JSON */
 			constexpr const char* FINDER_PARAMETER_PATH = "Assets/parameter/Camera/Finder.json";
+			/**
+			 * 被写体の顔のまわりに丸を出すか
+			 * ※ 見えづらいので出さない(オートフォーカスはそのまま動く)。また出したくなったら true にする
+			 */
+			constexpr bool IS_SUBJECT_CIRCLE_VISIBLE = false;
 			/** ファインダーの UI のレイアウトの JSON */
 			constexpr const char* FINDER_LAYOUT_PATH = "Assets/parameter/UI/Finder/Finder.json";
 		}
@@ -272,6 +277,23 @@ namespace app
 		}
 
 
+		bool FinderController::IsCenterOnSubject(const IPhotoSubject& subject)
+		{
+			// 画面の真ん中 = ファインダーのカメラの正面
+			Camera& camera = m_photoCapture->GetFinderCamera();
+			const Vector3 eye = camera.GetPosition();
+			Vector3 forward = camera.GetForward();
+			forward.Normalize();
+
+			// ピントを合わせられる距離まで、まっすぐレイを飛ばす(ズームした分だけ延ばす)
+			const float maxDistance = m_parameter.Get().autoFocusMaxDistance / m_photoCapture->GetFinderZoomRatio();
+			const util::RayHit hit = util::RayCastClosest(eye, eye + forward * maxDistance, m_photographerCollisionObject);
+
+			// 最初に当たったのが被写体の体なら、十字は輪郭線の中(柱や他の人に当たったら外)
+			return hit.isHit && hit.hitObject == subject.GetSubjectCollisionObject();
+		}
+
+
 		void FinderController::AutoFocus()
 		{
 			// 現在のピント距離を取得
@@ -292,11 +314,13 @@ namespace app
 				// ピントの目標は、その被写体の顔までの距離(エンジンの範囲の外には出さない)
 				target = TClamp<float>::Clamp(focus.distance, m_photoCapture->GetFocusDistanceMin(), m_photoCapture->GetFocusDistanceMax());
 
-				// 真ん中の十字が、顔のまわりの丸の中に入っていれば「範囲内」
-				m_isSubjectInRange = focus.screenDistance <= focus.circleRadius;
+				// 真ん中の十字が、被写体の輪郭線(体)の中に入っていれば「範囲内」
+				// ※ 前は顔のまわりの丸で決めていたが、丸は出さなくなったので、見えている輪郭線で決める
+				m_isSubjectInRange = IsCenterOnSubject(*focus.subject);
 
 				// 顔のまわりに丸を出す(範囲内なら細い丸、範囲外なら太い丸)
-				if (m_finderMenu) m_finderMenu->ShowSubjectCircle(focus.screenPosition, focus.circleRadius, m_isSubjectInRange);
+				// ※ 今は出さない(IS_SUBJECT_CIRCLE_VISIBLE)
+				if (IS_SUBJECT_CIRCLE_VISIBLE && m_finderMenu) m_finderMenu->ShowSubjectCircle(focus.screenPosition, focus.circleRadius, m_isSubjectInRange);
 			}
 			else
 			{

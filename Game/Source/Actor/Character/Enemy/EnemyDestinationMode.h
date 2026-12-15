@@ -64,6 +64,19 @@ namespace app
 			float retryInterval;
 			/** 盗んだ絵を持って逃げる所(非常口の前)。着いたら絵を持ち出したことにする */
 			Vector3 escapePosition;
+			/** 盗む: 見せ終わった後に、絵をポケットにしまう時間(秒。Pocket のアニメーションの長さ。End のイベント) */
+			float stealStowTime;
+			/** しまう: 両手で持っていた絵を右手へ寄せ終わる時間(秒。腕の IK は、しまい始めた時に外す。Show のイベント) */
+			float stowShowTime;
+			/** しまう: 右手が腰へ下り始める時間(秒。ここから絵が小さくなる。PocketStart のイベント) */
+			float stowPocketStartTime;
+			/** しまう: 右手がポケットに入る時間(秒。ここで絵が消える。PocketIn のイベント) */
+			float stowPocketInTime;
+			/**
+			 * 一度に持てる絵の枚数(しまった絵がこの枚数になったら、非常口へ運び出しに行く)
+			 * ※ 大男 4 枚・ねずみ男 2 枚くらい。遊んだ人の感想を見て変える
+			 */
+			int maxCarryCount;
 
 
 			DestinationModeSetting()
@@ -81,6 +94,11 @@ namespace app
 				, maxDetourPerTarget(2)
 				, retryInterval(1.0f)
 				, escapePosition(Vector3::Zero)
+				, stealStowTime(1.6f)
+				, stowShowTime(0.3f)
+				, stowPocketStartTime(0.72f)
+				, stowPocketInTime(0.98f)
+				, maxCarryCount(2)
 			{}
 		};
 
@@ -92,7 +110,8 @@ namespace app
 
 		/**
 		 * @brief 敵の目的地モード
-		 * @details 「美術品を選ぶ → 向かう(途中で寄り道) → 盗む → 非常口へ逃げる → 次の美術品」をくり返す。
+		 * @details 「美術品を選ぶ → 向かう(途中で寄り道) → 盗む → ポンとしまう → 次の美術品」をくり返す。
+		 *          しまった絵が持てる枚数(maxCarryCount)になったら、非常口へ運び出してから、また盗みに戻る。
 		 *          警戒中は何もしない(警戒モードに任せる)
 		 */
 		class EnemyDestinationMode
@@ -144,11 +163,11 @@ namespace app
 			 */
 			bool StolenTarget(Vector3& outPosition);
 			/**
-			 * @brief 盗んだ絵を持ち出したかを受け取る(1回受け取ると消える)
-			 * @return 非常口に着いたばかりなら true
+			 * @brief 持ち出した絵の枚数を受け取る(1回受け取ると 0 に戻る)
+			 * @return 非常口に着いたばかりなら、運び出した枚数(それ以外は 0)
 			 * @details EnemyController が毎フレーム聞いて、持ち出された数を数える
 			 */
-			bool EscapedWithArt();
+			int EscapedWithArt();
 			/**
 			 * @brief 美術品を1つ一覧に足す(捕まった悪党から取り戻した絵が、壁に戻った時)
 			 * @param target 足す美術品
@@ -166,6 +185,32 @@ namespace app
 			 * @return 盗んだ絵を持っているなら true
 			 */
 			bool IsHolding() const { return m_isHolding; }
+			/**
+			 * @brief しまった絵を持っているかを取得
+			 * @return 1 枚でもしまっていれば true(非常口に着くと false に戻る)
+			 */
+			bool IsStowed() const { return !m_stowedTargetList.empty(); }
+			/**
+			 * @brief しまった絵の一覧を取得
+			 * @return しまった絵(盗んだ時の位置と大きさ)の一覧
+			 * @details あとで「証拠があれば捕まえられる」ようにする時に、取り戻す絵として使う
+			 */
+			const std::vector<StealTarget>& GetStowedTargetList() const { return m_stowedTargetList; }
+			/**
+			 * @brief 絵をポケットにしまっているか(Pocket のアニメーションの間)
+			 * @return しまっている間は true
+			 */
+			bool IsStowing() const { return m_phase == Phase::StealStow; }
+			/**
+			 * @brief しまい始めてからの時間を取得
+			 * @return しまい始めてからの時間(秒。しまっていない時は 0)
+			 */
+			float GetStowTimer() const { return IsStowing() ? m_phaseTimer : 0.0f; }
+			/**
+			 * @brief 止めていた動きを続きから始める(警備員に守られて、追いかけるのをあきらめた時)
+			 * @details 警戒が解けた時と同じ(盗んでいた美術品へ向かい直す。持っていた絵はしまう)
+			 */
+			void Resume() { ResumeAfterAlert(); }
 			/**
 			 * @brief 盗んでよいかを設定
 			 * @param isAllowed 盗んでよいなら true
@@ -223,9 +268,10 @@ namespace app
 				Detour,        // 寄り道している
 				LookAround,    // 寄り道した先で見回している
 				StealApproach, // 盗む前に、美術品の正面の立つ所へまっすぐ歩いている
-				Steal,        // 美術品を盗んでいる(美術品の方を向いて、つかむ)
+				Steal,         // 美術品を盗んでいる(美術品の方を向いて、つかむ)
 				StealTurn,     // つかんだまま、部屋の方へ振り向いている
 				StealShow,     // 振り向いて、つかんだ物を持っている(決定的瞬間)
+				StealStow,     // 見せ終わって、絵をポケットにしまっている(Pocket のアニメーション。絵は右手と一緒に小さくなって消える)
 				Escape,        // 盗んだ絵を持って、非常口へ逃げている
 				Roam,          // 盗んではいけない間(ミッション前)、ステージ内をうろうろしている
 			};
@@ -247,6 +293,11 @@ namespace app
 			 * @details 道が見つからなくても MoveToTarget のまま。少し待ってから次の美術品を試す
 			 */
 			void StartMoveToTarget();
+			/**
+			 * @brief 持っている絵をしまう(手から消して、しまった絵の一覧に足す)
+			 * @details しまった絵が持てる枚数になったら非常口へ、まだ持てるなら次の美術品へ
+			 */
+			void StowHeldArt();
 			/**
 			 * @brief 盗んだ絵を持って、非常口(escapePosition)へ逃げ始める
 			 * @details 道が見つからなくても Escape のまま。少し待ってから求め直す
@@ -322,8 +373,10 @@ namespace app
 			int m_detourCount;
 			/** 前のフレームまで警戒中だったか(警戒が解けた瞬間を知るため) */
 			bool m_wasAlert;
-			/** 盗んだ絵を持っているか(つかんでから、見せ終わるまで) */
+			/** 盗んだ絵を持っているか(つかんでから、しまい終わるまで) */
 			bool m_isHolding;
+			/** しまった絵の一覧(非常口に着くと空になる) */
+			std::vector<StealTarget> m_stowedTargetList;
 			/** 盗んだ知らせがまだ受け取られていないか */
 			bool m_hasStolenNotice;
 			/** 盗んだ絵の位置 */
@@ -336,8 +389,8 @@ namespace app
 			StealTarget m_heldTarget;
 			/** 持っている絵の正面の向き(つかんだ時の m_frontDirection) */
 			Vector3 m_heldFront;
-			/** 持ち出した知らせがまだ受け取られていないか */
-			bool m_hasEscapedNotice;
+			/** 持ち出した絵の枚数(まだ受け取られていない分。受け取られると 0) */
+			int m_escapedNoticeCount;
 
 			/** 盗んでよいか(ミッションを受け取るまでは false にする) */
 			bool m_isStealAllowed;

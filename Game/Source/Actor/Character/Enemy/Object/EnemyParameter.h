@@ -107,6 +107,16 @@ namespace app
 			/** 気を付けている時間(秒) */
 			float waryTime;
 
+			// 警報
+			/** 警報が鳴っている間の、気づく時間の倍率(小さいほど早く気づく。調べに来ている間の倍率とも掛け合わせる) */
+			float alarmNoticeRate;
+			/** 警報が鳴っている間の、見える距離の倍率(大きいほど遠くまで見える) */
+			float alarmViewDistanceRate;
+
+			// 警備員に守られた時
+			/** 警備員に守られて追いかけるのをあきらめた後、主人公を見ない時間(秒。マークしていても、すぐには見つけ直さない) */
+			float giveUpTime;
+
 
 			EnemyParameter()
 				: moveSpeed(150.0f)
@@ -139,6 +149,9 @@ namespace app
 				, investigateNoticeRate(0.4f)
 				, pillarWaryDistance(600.0f)
 				, waryTime(30.0f)
+				, alarmNoticeRate(0.5f)
+				, alarmViewDistanceRate(1.3f)
+				, giveUpTime(5.0f)
 			{}
 
 			/**
@@ -170,6 +183,11 @@ namespace app
 				destinationMode.detourRadiusCell = file.GetInt("detourRadiusCell", destinationMode.detourRadiusCell);
 				destinationMode.maxDetourPerTarget = file.GetInt("maxDetourPerTarget", destinationMode.maxDetourPerTarget);
 				destinationMode.retryInterval = file.GetFloat("retryInterval", destinationMode.retryInterval);
+				destinationMode.stealStowTime = file.GetFloat("stealStowTime", destinationMode.stealStowTime);
+				destinationMode.stowShowTime = file.GetFloat("stowShowTime", destinationMode.stowShowTime);
+				destinationMode.stowPocketStartTime = file.GetFloat("stowPocketStartTime", destinationMode.stowPocketStartTime);
+				destinationMode.stowPocketInTime = file.GetFloat("stowPocketInTime", destinationMode.stowPocketInTime);
+				destinationMode.maxCarryCount = file.GetInt("maxCarryCount", destinationMode.maxCarryCount);
 				// 逃げる所: JSON に無ければ、最初に出てくる場所(非常口の前)
 				destinationMode.escapePosition = file.GetVector3("escapePosition", initialPosition);
 
@@ -237,6 +255,13 @@ namespace app
 				// 柱からのぞいて撮られた時
 				pillarWaryDistance = file.GetFloat("pillarWaryDistance", pillarWaryDistance);
 				waryTime = file.GetFloat("waryTime", waryTime);
+
+				// 警報
+				alarmNoticeRate = file.GetFloat("alarmNoticeRate", alarmNoticeRate);
+				alarmViewDistanceRate = file.GetFloat("alarmViewDistanceRate", alarmViewDistanceRate);
+
+				// 警備員に守られた時
+				giveUpTime = file.GetFloat("giveUpTime", giveUpTime);
 			}
 		};
 	}

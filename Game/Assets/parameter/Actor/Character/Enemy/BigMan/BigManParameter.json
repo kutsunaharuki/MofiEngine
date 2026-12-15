@@ -17,6 +17,13 @@
   "stealGrabTime":1.2,
   "stealTurnTime":1.0,
   "stealShowTime":3.0,
+  "comment_stealStowTime":"見せ終わった後に、絵をポケットにしまう(Pocket.tka)。アニメーションのイベントと同じ時間にする(秒)。stowShowTime: 絵を右手へ寄せ終わる(Show。腕の IK は、しまい始めた時に外す)、stowPocketStartTime: 手が腰へ下り始めて絵が小さくなり始める(PocketStart)、stowPocketInTime: 手がポケットに入って絵が消える(PocketIn)、stealStowTime: アニメーションの終わり(End)",
+  "stealStowTime":1.6,
+  "stowShowTime":0.3,
+  "stowPocketStartTime":0.72,
+  "stowPocketInTime":0.98,
+  "comment_maxCarryCount":"一度に持てる絵の枚数。しまった絵がこの枚数になったら非常口へ運び出し、また盗みに戻る(遊んだ人の感想を見て変える)",
+  "maxCarryCount":4,
   "lookAroundTime":10.0,
   "detourCheckInterval":10.0,
   "detourChance":0.5,
@@ -81,5 +88,11 @@
   "pillarWaryDistance":600.0,
   "waryTime":30.0,
   "hearDistance":800.0,
-  "investigateNoticeRate":0.4
+  "investigateNoticeRate":0.4,
+
+  "comment_alarm":"警報が鳴っている間: 気づく時間の倍率(小さいほど早く気づく)・見える距離の倍率(大きいほど遠くまで見える)",
+  "alarmNoticeRate":0.5,
+  "alarmViewDistanceRate":1.3,
+  "comment_giveUpTime":"警備員に守られて追いかけるのをあきらめた後、主人公を見ない時間(秒)",
+  "giveUpTime":5.0
 }

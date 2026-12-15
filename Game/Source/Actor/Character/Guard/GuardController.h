@@ -102,6 +102,14 @@ namespace app
 			 */
 			bool CanCatch(const Vector3& position) const;
 			/**
+			 * @brief 悪党に追いかけられている主人公を守る(守れる回数が残っている警備員の近くにいれば)
+			 * @param position 主人公の位置
+			 * @return 守ったら true(その警備員の守れる回数を 1 減らす)
+			 * @details 同じ階で、守る距離(protectDistance。横の距離)の中にいて、守れる回数が残っている警備員のうち、
+			 *          一番近い 1 人が守る。警報が鳴っている間は呼ばない(シーンが決める)
+			 */
+			bool TryProtect(const Vector3& position);
+			/**
 			 * @brief 警備員の数を取得
 			 * @return 警備員の数(全部の階)
 			 */
@@ -159,8 +167,9 @@ namespace app
 			 * @param rotationDegY 置くときの向き(度)
 			 * @param isBriefing ミッションを出す人か
 			 * @param isReinforcement 増援か(増援なら作った後に隠しておく)
+			 * @param protectCount 主人公を守れる回数
 			 */
-			void AddGuard(const Vector3& position, const float rotationDegY, const bool isBriefing, const bool isReinforcement);
+			void AddGuard(const Vector3& position, const float rotationDegY, const bool isBriefing, const bool isReinforcement, const int protectCount);
 			/**
 			 * @brief 時間が来たら増援を出す
 			 * @param deltaTime 1フレームの経過時間(秒)
@@ -202,6 +211,8 @@ namespace app
 				bool isReinforcement = false;
 				/** 出ているか(false の間は、更新も描画もせず、捕まえる・逃げ込む先にもならない) */
 				bool isActive = true;
+				/** 主人公を守れる残りの回数(悪党に追いかけられている時に、近くに来たら守る) */
+				int protectCount = 0;
 			};
 
 

@@ -18,7 +18,7 @@ namespace app
 		 * @details 天井に赤いランプを置き、鳴っている間だけ、
 		 *          1. ランプから赤い光を出して Y 軸で回す(エンジンのスポットライト。SceneLight の ptLights。最大 4 つ)
 		 *          2. 部屋全体を少しだけ赤くする(環境光とディレクションライトの色に、赤みを掛ける。ゆっくり明滅する)
-		 *          鳴らすか止めるかはシーンが決める(絵を持った悪党がいる間だけ鳴らす)。
+		 *          鳴らすか止めるかはシーンが決める(絵が盗まれてから ringTime の間だけ鳴らす)。
 		 *          JSON : Assets/parameter/Alarm/Alarm.json(デバッグウィンドウから保存できる)
 		 */
 		class AlarmController : public Noncopyable
@@ -55,6 +55,8 @@ namespace app
 				float pulseSpeed = 1.0f;
 				/** 赤くなる・元に戻るまでの時間(秒。急に変わると目が痛いので) */
 				float fadeTime = 0.6f;
+				/** 絵が盗まれてから鳴っている時間(秒。盗まれるたびに数え直す) */
+				float ringTime = 20.0f;
 			};
 
 

@@ -32,6 +32,7 @@ namespace app
 			ImGui::SliderFloat("Pulse Amount", &setting.pulseAmount, 0.0f, 1.0f);
 			ImGui::SliderFloat("Pulse Speed (/s)", &setting.pulseSpeed, 0.0f, 4.0f);
 			ImGui::SliderFloat("Fade Time (s)", &setting.fadeTime, 0.0f, 3.0f);
+			ImGui::SliderFloat("Ring Time (s)", &setting.ringTime, 1.0f, 60.0f);
 
 			// 回る赤い光
 			ImGui::SeparatorText("Rotating Light");

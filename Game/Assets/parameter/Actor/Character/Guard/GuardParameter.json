@@ -9,5 +9,7 @@
   "comment_catchDistance":"絵を持った悪党がこの距離(横の距離)まで来たら捕まえる。捕まった悪党は絵を壁に戻して、同じ種類の新しい悪党が非常口から出てくる",
   "catchDistance":150.0,
   "comment_chaseRepathInterval":"警報が鳴っている間、絵を持った悪党へ走る道順を求め直す間かく(秒)。小さいほど、悪党の動きにすぐついていくが重くなる",
-  "chaseRepathInterval":0.5
+  "chaseRepathInterval":0.5,
+  "comment_protectDistance":"悪党に追いかけられている主人公が、この距離(横の距離)まで来たら守る(警報が鳴っていない時だけ。1 人 protectCount 回まで。GuardSpawn.json)",
+  "protectDistance":250.0
 }

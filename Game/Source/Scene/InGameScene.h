@@ -225,8 +225,9 @@ namespace app
 		 */
 		void UpdateVisitors();
 		/**
-		 * @brief 警報の更新(絵を持った悪党がいる間だけ鳴らして、一般客をパニックにする)
-		 * @details 明かりの更新(m_lightController.Update)の後に呼ぶ
+		 * @brief 警報の更新(絵が盗まれたら、しばらく鳴らす。鳴っている間は悪党の警戒度が上がり、一般客はパニックになる)
+		 * @details 明かりの更新(m_lightController.Update)の後に呼ぶ。
+		 *          鳴っていない時は、悪党に追いかけられている主人公を、近くの警備員が守る(1 人 1 回まで)
 		 */
 		void UpdateAlarm();
 		/**
@@ -354,8 +355,12 @@ namespace app
 		
 		/** ステージの明かり(ライトの設定と影の範囲) */
 		stage::LightController m_lightController;
-		/** 警報(天井の赤いランプ。絵を持った悪党がいる間だけ光って回る) */
+		/** 警報(天井の赤いランプ。絵が盗まれてから、しばらく光って回る) */
 		stage::AlarmController m_alarmController;
+		/** 警報が鳴っている残りの時間(秒。絵が盗まれるたびに ringTime から数え直す) */
+		float m_alarmTimer;
+		/** 前のフレームまでに盗まれた絵の数(増えたら、絵が盗まれたので警報を鳴らす) */
+		int m_lastStolenCount;
 		/** 西の端のドア(人が近づくと開く) */
 		stage::DoorController m_doorController;
 		/** ドアに渡す人の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */

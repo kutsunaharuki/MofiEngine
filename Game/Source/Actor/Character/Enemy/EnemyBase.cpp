@@ -11,6 +11,7 @@
 #include "Source/Mission/ShotMeasure.h"
 #include "Source/Actor/StageObject/StageObject.h"
 #include "Source/Util/JsonConverter.h"
+#include <algorithm>
 #include <cmath>
 #include <algorithm>
 #include <random>
@@ -57,6 +58,20 @@ namespace app
 
 
 			/**
+			 * @brief しまう間の、ある区間の進み具合を求める
+			 * @param timer しまい始めてからの時間(秒)
+			 * @param startTime 区間の始まり(秒)
+			 * @param endTime 区間の終わり(秒)
+			 * @return 0(始まりより前) ~ 1(終わりより後)
+			 */
+			float CalcStowRate(const float timer, const float startTime, const float endTime)
+			{
+				if (endTime <= startTime) return (timer >= endTime) ? 1.0f : 0.0f;
+				return std::clamp((timer - startTime) / (endTime - startTime), 0.0f, 1.0f);
+			}
+
+
+			/**
 			 * @brief 出てくる場所を決める
 			 * @param parameter 悪党のパラメーター
 			 * @return spawnAtRandomExit なら非常口からランダムに 1 つ。そうでなければ(一覧が空の時も) initialPosition
@@ -81,6 +96,7 @@ namespace app
 				,	{"Assets/animData/Enemy/BigMan/Alert.tka", true} // 警戒
 				,   {"Assets/animData/Enemy/BigMan/Steal.tka", true} // 盗む
 				,   {"Assets/animData/Enemy/BigMan/Point.tka", false} // 指さす(1 回だけ。最後の形で止まる)
+				,   {"Assets/animData/Enemy/BigMan/Pocket.tka", false} // 盗んだ絵をポケットにしまう(1 回だけ)
 			};
 
 			// BIG_MAN_ANIMATION_DATA の数と、EnemyAnimation の数があっているかをコンパイル時にチェック
@@ -105,6 +121,7 @@ namespace app
 				,	{"Assets/animData/Enemy/RatMan/Alert.tka", true} // 警戒
 				,	{"Assets/animData/Enemy/RatMan/Steal.tka", true} // 盗む
 				,	{"Assets/animData/Enemy/RatMan/Point.tka", false} // 指さす(1 回だけ。最後の形で止まる)
+				,	{"Assets/animData/Enemy/RatMan/Pocket.tka", false} // 盗んだ絵をポケットにしまう(1 回だけ)
 			};
 
 			// RAT_MAN_ANIMATION_DATA の数と、EnemyAnimation の数があっているかをコンパイル時にチェック
@@ -165,6 +182,8 @@ namespace app
 			, m_prevLostPosition(Vector3::Zero)
 			, m_hasLostBefore(false)
 			, m_waryTimer(0.0f)
+			, m_isAlarm(false)
+			, m_giveUpTimer(0.0f)
 			, m_isStealAllowed(true)
 			, m_spawnPosition(Vector3::Zero)
 		{}
@@ -237,6 +256,8 @@ namespace app
 
 			// 気を付けている時間を減らす
 			if (m_waryTimer > 0.0f) m_waryTimer -= deltaTime;
+			// 追いかけるのをあきらめた後の、主人公を見ない時間を減らす
+			if (m_giveUpTimer > 0.0f) m_giveUpTimer -= deltaTime;
 
 
 			// 主人公を見つけた後は、目的地・警戒は使わず、見つけたステートが主人公の方へ走らせる
@@ -357,9 +378,9 @@ namespace app
 		}
 
 
-		bool EnemyBase::EscapedWithArt()
+		int EnemyBase::EscapedWithArt()
 		{
-			if (!m_destinationMode) return false;
+			if (!m_destinationMode) return 0;
 			return m_destinationMode->EscapedWithArt();
 		}
 
@@ -398,6 +419,7 @@ namespace app
 			m_lostTimer = 0.0f;
 			m_hasLostBefore = false;
 			m_waryTimer = 0.0f;
+			m_giveUpTimer = 0.0f;
 			m_vision.Reset();
 
 			// 盗む・警戒・追いかける・道順を全部やめる
@@ -503,6 +525,24 @@ namespace app
 			// 振り向く間に、絵を小さくする(大きい絵だと、振り向いた悪党の顔が隠れて、決定的瞬間が撮れない)
 			// ※ 真ん中を原点に寄せた後にかけるので、真ん中の位置は変わらない
 			m_heldScale = 1.0f + (parameter.holdScale - 1.0f) * ease;
+
+			// ポケットにしまっている間(Pocket のアニメーション)は、絵を右手へ寄せて、右手についていかせる
+			// ※ 手が腰へ下りる間(PocketStart → PocketIn)に小さくなって、ポケットに入った所で消える(消すのは目的地モード)
+			if (m_destinationMode->IsStowing() && m_rightArmIK.IsValid())
+			{
+				const DestinationModeSetting& stow = parameter.destinationMode;
+				const float stowTimer = m_destinationMode->GetStowTimer();
+
+				// 両手で持っていた所から、右手へ寄せる(腕の IK を外し終わる Show までに)
+				const float toHandRate = CalcStowRate(stowTimer, 0.0f, stow.stowShowTime);
+				const Vector3 holdCenter = center;
+				center.Lerp(toHandRate, holdCenter, m_rightArmIK.GetHandWorldPosition());
+				m_heldCenter = center;
+
+				// 手が腰へ下りる間に小さくする
+				const float shrinkRate = CalcStowRate(stowTimer, stow.stowPocketStartTime, stow.stowPocketInTime);
+				m_heldScale *= 1.0f - shrinkRate;
+			}
 			Matrix shrink;
 			shrink.MakeScaling(Vector3(m_heldScale, m_heldScale, m_heldScale));
 
@@ -532,7 +572,10 @@ namespace app
 			const bool isReaching = !isHolding && m_destinationMode && !m_isFound
 				&& m_destinationMode->IsReaching() && m_destinationMode->GetTarget(art);
 
-			if (!isReaching && !isHolding)
+			// ポケットにしまっている間は IK を使わない(腕は Pocket のアニメーションのまま動かす)
+			// ※ IK を残すと、絵をつかむ形のまま腕が止まって、しまうアニメーションが見えない
+			const bool isStowing = m_destinationMode && m_destinationMode->IsStowing();
+			if ((!isReaching && !isHolding) || isStowing)
 			{
 				m_wasReaching = false;
 				return;
@@ -746,6 +789,26 @@ namespace app
 		}
 
 
+		void EnemyBase::GiveUpChase()
+		{
+			if (!m_isFound || m_characterStateMachine == nullptr) return;
+
+			// 見つけたステートをやめる(見失った時と違って、調べには行かない)
+			m_isFound = false;
+			m_lostTimer = 0.0f;
+			m_vision.Reset();
+			EnemyStateMachine* stateMachine = GetEnemyStateMachine();
+			stateMachine->EndFound();
+			stateMachine->StopPathFollow();
+
+			// しばらく主人公を見ない(マークしていると、見えた瞬間にまた見つけてしまうので)
+			m_giveUpTimer = m_enemyParameter.Get().giveUpTime;
+
+			// 盗みの続きに戻る(盗んでいた美術品へ向かい直す。手に持っていた絵はしまう)
+			if (m_destinationMode) m_destinationMode->Resume();
+		}
+
+
 		void EnemyBase::NotifyLeanShot(const Vector3& pillarPosition)
 		{
 			// 柱から遠ければ気にしない
@@ -810,18 +873,26 @@ namespace app
 			// 主人公が nullptr なら処理しない
 			if (m_player == nullptr) return;
 
-			// 主人公がカメラを構えていない時は、見つからない(見えていた時間も 0 に戻す)
-			if (!m_player->CanBeFound())
+			// 主人公がカメラを構えていない時と、警備員に守られて追いかけるのをあきらめた後しばらくは、見つからない
+			// (見えていた時間も 0 に戻す)
+			if (!m_player->CanBeFound() || m_giveUpTimer > 0.0f)
 			{
 				m_vision.Reset();
 				return;
 			}
 
 			// 調べに来ている間(音がした所・見失った所)と、気を付けている間(柱からのぞいて撮られた)は、早く気づく
+			const EnemyParameter& parameter = m_enemyParameter.Get();
 			ai::VisionSetting lookSetting = setting;
 			if (GetEnemyStateMachine()->IsInvestigating() || m_waryTimer > 0.0f)
 			{
-				lookSetting.noticeTime *= m_enemyParameter.Get().investigateNoticeRate;
+				lookSetting.noticeTime *= parameter.investigateNoticeRate;
+			}
+			// 警報が鳴っている間は、警戒度が上がる(早く・遠くから気づく)
+			if (m_isAlarm)
+			{
+				lookSetting.noticeTime *= parameter.alarmNoticeRate;
+				lookSetting.viewDistance *= parameter.alarmViewDistanceRate;
 			}
 
 			const bool isNoticed = LookAtPlayer(lookSetting, deltaTime);

@@ -100,6 +100,15 @@ namespace app
 			 */
 			bool IsAnyHoldingArt() const;
 			/**
+			 * @brief 全員に、警報が鳴っているかを設定(鳴っている間は、主人公に早く・遠くから気づく)
+			 * @param isAlarm 鳴っていれば true
+			 */
+			void SetAlarm(const bool isAlarm);
+			/**
+			 * @brief 主人公を追いかけている悪党が、みんな追いかけるのをあきらめる(警備員に守られた時)
+			 */
+			void GiveUpChase();
+			/**
 			 * @brief 全員に、盗んでよいかを設定
 			 * @param isAllowed 盗んでよいなら true(ミッションを受け取るまでは false)
 			 */

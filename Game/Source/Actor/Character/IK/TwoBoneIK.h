@@ -66,6 +66,16 @@ namespace app
 				const Matrix& world = m_upperBone->GetWorldMatrix();
 				return Vector3(world.m[3][0], world.m[3][1], world.m[3][2]);
 			}
+			/**
+			 * @brief 手の骨のワールドの位置を取得
+			 * @return 手の位置
+			 * @details IsValid が true の時だけ呼ぶ
+			 */
+			Vector3 GetHandWorldPosition() const
+			{
+				const Matrix& world = m_handBone->GetWorldMatrix();
+				return Vector3(world.m[3][0], world.m[3][1], world.m[3][2]);
+			}
 
 
 		private:
