@@ -526,8 +526,7 @@ namespace app
 				const Vector3& footPosition = enemy->GetTransform().GetWorldPosition();
 				Vector3 eyePosition = footPosition;
 				eyePosition.y += setting.eyeHeight;
-				Vector3 forward = Vector3::Front;
-				enemy->GetTransform().GetWorldRotation().Apply(forward);
+				const Vector3 forward = enemy->GetVisionForward();
 				// 前の向きの角度(Z+ が 0、X+ が +90 度)
 				const float forwardRad = std::atan2(forward.x, forward.z);
 

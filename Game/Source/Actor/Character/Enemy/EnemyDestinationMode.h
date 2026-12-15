@@ -48,8 +48,10 @@ namespace app
 			float stealGrabTime;
 			/** 盗む: つかんだ後に、部屋の方へ振り向く時間の上限(秒。向き終われば、もっと早く次へ) */
 			float stealTurnTime;
-			/** 盗む: 振り向いて、つかんだ物を持っている時間(秒。決定的瞬間。ここを撮る) */
+			/** 盗む: 振り向いて、つかんだ物を持ったままキョロキョロしている時間(秒。決定的瞬間。ここを撮る) */
 			float stealShowTime;
+			/** 盗む: キョロキョロするアニメーションの速さ(倍。1 倍で約 4 秒。stealShowTime の間に 1 回終わるようにする) */
+			float stealLookAroundSpeed;
 			/** 寄り道した先で見回している時間(秒) */
 			float lookAroundTime;
 			/** 寄り道するかを決める間隔(秒) */
@@ -72,6 +74,10 @@ namespace app
 			float stowPocketStartTime;
 			/** しまう: 右手がポケットに入る時間(秒。ここで絵が消える。PocketIn のイベント) */
 			float stowPocketInTime;
+			/** 盗んだ後に逃げる所: 今の位置からこの距離より遠い所(近すぎると逃げたように見えない) */
+			float fleeDistanceMin;
+			/** 盗んだ後に逃げる所: 今の位置からこの距離より近い所(遠すぎると盗みに戻るのが遅くなる) */
+			float fleeDistanceMax;
 			/**
 			 * 一度に持てる絵の枚数(しまった絵がこの枚数になったら、非常口へ運び出しに行く)
 			 * ※ 大男 4 枚・ねずみ男 2 枚くらい。遊んだ人の感想を見て変える
@@ -87,6 +93,7 @@ namespace app
 				, stealGrabTime(2.6f)
 				, stealTurnTime(1.0f)
 				, stealShowTime(3.0f)
+				, stealLookAroundSpeed(1.35f)
 				, lookAroundTime(2.0f)
 				, detourCheckInterval(3.0f)
 				, detourChance(0.3f)
@@ -98,6 +105,8 @@ namespace app
 				, stowShowTime(0.3f)
 				, stowPocketStartTime(0.72f)
 				, stowPocketInTime(0.98f)
+				, fleeDistanceMin(500.0f)
+				, fleeDistanceMax(1200.0f)
 				, maxCarryCount(2)
 			{}
 		};
@@ -112,6 +121,7 @@ namespace app
 		 * @brief 敵の目的地モード
 		 * @details 「美術品を選ぶ → 向かう(途中で寄り道) → 盗む → ポンとしまう → 次の美術品」をくり返す。
 		 *          しまった絵が持てる枚数(maxCarryCount)になったら、非常口へ運び出してから、また盗みに戻る。
+		 *          しまった後は、警備員から遠い所へ逃げてから、次の美術品へ向かう。
 		 *          警戒中は何もしない(警戒モードに任せる)
 		 */
 		class EnemyDestinationMode
@@ -175,6 +185,11 @@ namespace app
 			 */
 			void AddTarget(const StealTarget& target) { m_targetList.push_back(target); }
 			/**
+			 * @brief 警備員の位置の一覧を設定(盗んだ後に、警備員から遠い所へ逃げるのに使う)
+			 * @param guardPositionList 出ている警備員の足の位置(EnemyController が毎フレーム渡す)
+			 */
+			void SetGuardPositionList(const std::vector<Vector3>& guardPositionList) { m_guardPositionList = guardPositionList; }
+			/**
 			 * @brief 美術品を1つ一覧から外す(他の悪党が盗んだ時)
 			 * @param position 外す美術品の位置
 			 * @details 今向かっていた美術品なら選び直す。それ以外なら今の動きはそのまま。
@@ -196,6 +211,11 @@ namespace app
 			 * @details あとで「証拠があれば捕まえられる」ようにする時に、取り戻す絵として使う
 			 */
 			const std::vector<StealTarget>& GetStowedTargetList() const { return m_stowedTargetList; }
+			/**
+			 * @brief 絵を持ったまま周りをキョロキョロしているか(LookAround のアニメーションの間)
+			 * @return キョロキョロしている間は true
+			 */
+			bool IsLookingAround() const { return m_phase == Phase::StealShow; }
 			/**
 			 * @brief 絵をポケットにしまっているか(Pocket のアニメーションの間)
 			 * @return しまっている間は true
@@ -270,8 +290,9 @@ namespace app
 				StealApproach, // 盗む前に、美術品の正面の立つ所へまっすぐ歩いている
 				Steal,         // 美術品を盗んでいる(美術品の方を向いて、つかむ)
 				StealTurn,     // つかんだまま、部屋の方へ振り向いている
-				StealShow,     // 振り向いて、つかんだ物を持っている(決定的瞬間)
+				StealShow,     // 振り向いて、つかんだ物を持ったまま周りをキョロキョロしている(決定的瞬間)
 				StealStow,     // 見せ終わって、絵をポケットにしまっている(Pocket のアニメーション。絵は右手と一緒に小さくなって消える)
+				Flee,          // しまった後に、警備員から遠い所へ逃げている(着いたら次の美術品へ)
 				Escape,        // 盗んだ絵を持って、非常口へ逃げている
 				Roam,          // 盗んではいけない間(ミッション前)、ステージ内をうろうろしている
 			};
@@ -298,6 +319,17 @@ namespace app
 			 * @details しまった絵が持てる枚数になったら非常口へ、まだ持てるなら次の美術品へ
 			 */
 			void StowHeldArt();
+			/**
+			 * @brief 警備員から遠い所へ逃げ始める
+			 * @return 逃げ始めたら true(警備員がいない・逃げる所が見つからない時は false)
+			 */
+			bool StartFlee();
+			/**
+			 * @brief 逃げる所を探す(fleeDistanceMin ~ fleeDistanceMax 離れた通れるマスのうち、警備員から一番遠い所)
+			 * @param outPosition 逃げる所
+			 * @return 今の位置より警備員から遠い所が見つかれば true
+			 */
+			bool FindFleePoint(Vector3& outPosition);
 			/**
 			 * @brief 盗んだ絵を持って、非常口(escapePosition)へ逃げ始める
 			 * @details 道が見つからなくても Escape のまま。少し待ってから求め直す
@@ -391,6 +423,9 @@ namespace app
 			Vector3 m_heldFront;
 			/** 持ち出した絵の枚数(まだ受け取られていない分。受け取られると 0) */
 			int m_escapedNoticeCount;
+
+			/** 出ている警備員の位置(EnemyController が毎フレーム渡す) */
+			std::vector<Vector3> m_guardPositionList;
 
 			/** 盗んでよいか(ミッションを受け取るまでは false にする) */
 			bool m_isStealAllowed;

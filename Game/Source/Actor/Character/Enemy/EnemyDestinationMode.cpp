@@ -8,6 +8,7 @@
 #include "Source/AI/Navigation/NavGrid.h"
 #include "Source/AI/Navigation/PathFollower.h"
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstdlib>
 
@@ -40,6 +41,8 @@ namespace app
 			constexpr int ROAM_SEARCH_TRY_MAX = 20;
 			/** うろうろする場所は、今の位置からこのマス数以上離れた所にする(近すぎると、うろうろに見えない) */
 			constexpr int ROAM_MIN_DISTANCE_CELL = 10;
+			/** 盗んだ後に逃げる所を探す時に、何回まで試すか(試した中で警備員から一番遠い所にする) */
+			constexpr int FLEE_SEARCH_TRY_MAX = 30;
 		}
 
 
@@ -240,20 +243,23 @@ namespace app
 			// つかんだまま、部屋の方へ振り向いている
 			case Phase::StealTurn:
 			{
-				// 向き終わったら(または上限の時間が来たら)、見せる
+				// 向き終わったら(または上限の時間が来たら)、絵を持ったまま周りをキョロキョロする
+				// ※ つかんだ時に止めたアニメーションを、ここで動かし直す(両手は IK で絵を持ったまま)
 				if (FaceTarget(true) || m_phaseTimer >= m_setting.stealTurnTime)
 				{
+					m_stateMachine->SetAnimationSpeed(m_setting.stealLookAroundSpeed);
+					m_stateMachine->PlayAnimation(EnemyBase::EnemyAnimation::LookAround);
 					ChangePhase(Phase::StealShow);
 				}
 				break;
 			}
 
-			// 振り向いて、つかんだ物を持っている(決定的瞬間。ここを撮る)
+			// 振り向いて、つかんだ物を持ったまま周りをキョロキョロしている(決定的瞬間。ここを撮る)
 			case Phase::StealShow:
 			{
 				FaceTarget(true);
 
-				// 見せ終わったら、絵をポケットにしまう(止めていたアニメーションを動かして、Pocket を 1 回流す)
+				// 見せ終わったら、絵をポケットにしまう(速さを元に戻して、Pocket を 1 回流す)
 				if (m_phaseTimer >= m_setting.stealShowTime)
 				{
 					m_stateMachine->SetAnimationSpeed(1.0f);
@@ -280,6 +286,19 @@ namespace app
 				if (m_phaseTimer >= m_setting.stealStowTime)
 				{
 					StowHeldArt();
+				}
+				break;
+			}
+
+			// しまった後に、警備員から遠い所へ逃げている(歩くステートを、逃げる速さで)
+			case Phase::Flee:
+			{
+				// 着いたら(または道を見失ったら)、次の美術品を選ぶところから
+				if (m_stateMachine->IsArrived() || !m_stateMachine->IsFollowingPath())
+				{
+					m_stateMachine->StopPathFollow();
+					m_stateMachine->SetFleeing(false);
+					ChangePhase(Phase::NoTarget);
 				}
 				break;
 			}
@@ -312,6 +331,8 @@ namespace app
 		{
 			m_targetList = targetList;
 			m_targetIndex = NO_TARGET;
+			// 逃げている途中でも、やめて最初から
+			m_stateMachine->SetFleeing(false);
 			// 手に持っている絵は、しまったことにする(しまった絵は、一覧を入れ直しても持ったまま)
 			if (m_isHolding)
 			{
@@ -339,6 +360,7 @@ namespace app
 			case Phase::StealTurn:    return "StealTurn";
 			case Phase::StealShow:    return "StealShow";
 			case Phase::StealStow:    return "StealStow";
+			case Phase::Flee:         return "Flee";
 			case Phase::Escape:       return "Escape";
 			case Phase::Roam:         return "Roam";
 			}
@@ -535,13 +557,21 @@ namespace app
 
 		void EnemyDestinationMode::ResumeAfterAlert()
 		{
-			// 警戒で盗むのをやめているので、念のため戻しておく
+			// 警戒で盗むのをやめているので、念のため戻しておく(逃げるのもやめる)
 			m_stateMachine->SetStealing(false);
+			m_stateMachine->SetFleeing(false);
 
 			// 絵を持ったまま・しまっている途中で警戒した時は、すぐしまう(壁にはもう無いので、盗み直さない)
 			if (m_isHolding || m_phase == Phase::StealStow)
 			{
 				StowHeldArt();
+				return;
+			}
+
+			// 逃げている途中で警戒した時は、逃げるのはやめて、次の美術品を選ぶところから
+			if (m_phase == Phase::Flee)
+			{
+				ChangePhase(Phase::NoTarget);
 				return;
 			}
 
@@ -574,8 +604,83 @@ namespace app
 			// 盗んだ絵はもう壁にないので一覧から消す
 			EraseCurrentTarget();
 
+			// まだ持てて、盗める絵も残っていれば、まず警備員から遠い所へ逃げる(着いたら次の美術品へ)
+			const bool isFull = static_cast<int>(m_stowedTargetList.size()) >= (std::max)(m_setting.maxCarryCount, 1);
+			if (!isFull && !m_targetList.empty() && StartFlee()) return;
+
 			// 次の美術品を選ぶところから(持てる枚数になっていたら、NoTarget が非常口へ向かわせる)
 			ChangePhase(Phase::NoTarget);
+		}
+
+
+		bool EnemyDestinationMode::StartFlee()
+		{
+			Vector3 fleePosition;
+			if (!FindFleePoint(fleePosition)) return false;
+
+			// 逃げる時は、ふらつかずにまっすぐ道順をたどる
+			m_stateMachine->SetWanderSetting(ai::WanderSetting());
+			if (!m_stateMachine->MoveTo(fleePosition)) return false;
+
+			// 歩くステートを、逃げる速さにする
+			m_stateMachine->SetFleeing(true);
+			ChangePhase(Phase::Flee);
+			return true;
+		}
+
+
+		bool EnemyDestinationMode::FindFleePoint(Vector3& outPosition)
+		{
+			// 警備員がいなければ、逃げなくてよい
+			if (m_guardPositionList.empty()) return false;
+			const ai::NavGrid* navGrid = m_stateMachine->GetNavGrid();
+			if (navGrid == nullptr || !navGrid->IsBuilt()) return false;
+
+			// 一番近い警備員までの距離(の 2 乗。横だけ見る)
+			auto calcGuardDistanceSq = [&](const Vector3& point)
+			{
+				float minDistanceSq = FLT_MAX;
+				for (const Vector3& guard : m_guardPositionList)
+				{
+					Vector3 toGuard = guard - point;
+					toGuard.y = 0.0f;
+					minDistanceSq = (std::min)(minDistanceSq, toGuard.LengthSq());
+				}
+				return minDistanceSq;
+			};
+
+			// 今の位置より、警備員から遠い所だけを選ぶ(近づく方へは逃げない)
+			const Vector3& position = m_stateMachine->GetTransform().GetWorldPosition();
+			float bestDistanceSq = calcGuardDistanceSq(position);
+			bool isFound = false;
+
+			// 今の位置のまわり(fleeDistanceMin ~ fleeDistanceMax の輪)を、ランダムな向きと距離で何回か試す
+			const float minDistance = (std::min)(m_setting.fleeDistanceMin, m_setting.fleeDistanceMax);
+			const float maxDistance = (std::max)(m_setting.fleeDistanceMin, m_setting.fleeDistanceMax);
+			std::uniform_real_distribution<float> angleRange(0.0f, Math::PI2);
+			std::uniform_real_distribution<float> distanceRange(minDistance, maxDistance);
+			for (int i = 0; i < FLEE_SEARCH_TRY_MAX; ++i)
+			{
+				const float angle = angleRange(m_random);
+				const float distance = distanceRange(m_random);
+				const Vector3 point = position + Vector3(std::cos(angle) * distance, 0.0f, std::sin(angle) * distance);
+
+				// 地図の外・通れない所は飛ばす
+				int cellX = 0;
+				int cellZ = 0;
+				if (!navGrid->WorldToCell(point, cellX, cellZ)) continue;
+				if (navGrid->IsBlocked(cellX, cellZ)) continue;
+
+				// 警備員から一番遠い所を覚えておく(マスの真ん中にそろえる)
+				const Vector3 cellCenter = navGrid->CellToWorld(cellX, cellZ);
+				const float distanceSq = calcGuardDistanceSq(cellCenter);
+				if (distanceSq <= bestDistanceSq) continue;
+
+				outPosition = cellCenter;
+				bestDistanceSq = distanceSq;
+				isFound = true;
+			}
+			return isFound;
 		}
 
 

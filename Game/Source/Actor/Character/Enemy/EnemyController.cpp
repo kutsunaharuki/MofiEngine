@@ -174,6 +174,14 @@ namespace app
 				}
 			}
 
+			// 警備員の位置を渡す(盗んだ後に、警備員から遠い所へ逃げるのに使う)
+			m_guardPositionList.clear();
+			if (m_guardController != nullptr) m_guardController->AppendPositions(m_guardPositionList);
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				entry.enemy->SetGuardPositionList(m_guardPositionList);
+			}
+
 			// 盗んだ悪党がいたらその絵を壁から消す
 			// ※ 悪党の Update より先に呼ぶので、知らせを受け取るのは盗んだ次のフレーム
 			for (EnemyEntry& entry : m_enemyList)

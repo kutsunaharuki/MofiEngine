@@ -24,6 +24,10 @@ namespace app
 			float moveSpeed;
 			/** 警戒時の速さ */
 			float alertSpeed;
+			/** 盗んだ後に、警備員から逃げる速さ */
+			float fleeSpeed;
+			/** 逃げる時の歩くアニメーションの速さ(倍) */
+			float fleeAnimationSpeed;
 			/** ピントを合わせる高さ(足元から) */
 			float focusHeight;
 			/** 初期位置 */
@@ -121,6 +125,8 @@ namespace app
 			EnemyParameter()
 				: moveSpeed(150.0f)
 				, alertSpeed(200.0f)
+				, fleeSpeed(250.0f)
+				, fleeAnimationSpeed(1.5f)
 				, focusHeight(80.0f)
 				, initialPosition(Vector3::Zero)
 				, spawnAtRandomExit(false)
@@ -164,6 +170,8 @@ namespace app
 				// 基本パラメーター
 				moveSpeed = file.GetFloat("moveSpeed", moveSpeed);
 				alertSpeed = file.GetFloat("alertSpeed", alertSpeed);
+				fleeSpeed = file.GetFloat("fleeSpeed", fleeSpeed);
+				fleeAnimationSpeed = file.GetFloat("fleeAnimationSpeed", fleeAnimationSpeed);
 				focusHeight = file.GetFloat("focusHeight", focusHeight);
 				initialPosition = file.GetVector3("initialPosition", initialPosition);
 				spawnAtRandomExit = file.GetBool("spawnAtRandomExit", spawnAtRandomExit);
@@ -177,6 +185,7 @@ namespace app
 				destinationMode.stealGrabTime = file.GetFloat("stealGrabTime", destinationMode.stealGrabTime);
 				destinationMode.stealTurnTime = file.GetFloat("stealTurnTime", destinationMode.stealTurnTime);
 				destinationMode.stealShowTime = file.GetFloat("stealShowTime", destinationMode.stealShowTime);
+				destinationMode.stealLookAroundSpeed = file.GetFloat("stealLookAroundSpeed", destinationMode.stealLookAroundSpeed);
 				destinationMode.lookAroundTime = file.GetFloat("lookAroundTime", destinationMode.lookAroundTime);
 				destinationMode.detourCheckInterval = file.GetFloat("detourCheckInterval", destinationMode.detourCheckInterval);
 				destinationMode.detourChance = file.GetFloat("detourChance", destinationMode.detourChance);
@@ -188,6 +197,8 @@ namespace app
 				destinationMode.stowPocketStartTime = file.GetFloat("stowPocketStartTime", destinationMode.stowPocketStartTime);
 				destinationMode.stowPocketInTime = file.GetFloat("stowPocketInTime", destinationMode.stowPocketInTime);
 				destinationMode.maxCarryCount = file.GetInt("maxCarryCount", destinationMode.maxCarryCount);
+				destinationMode.fleeDistanceMin = file.GetFloat("fleeDistanceMin", destinationMode.fleeDistanceMin);
+				destinationMode.fleeDistanceMax = file.GetFloat("fleeDistanceMax", destinationMode.fleeDistanceMax);
 				// 逃げる所: JSON に無ければ、最初に出てくる場所(非常口の前)
 				destinationMode.escapePosition = file.GetVector3("escapePosition", initialPosition);
 

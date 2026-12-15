@@ -59,7 +59,7 @@ namespace app
 			 */
 			void SetLayout(const stage::StageLayout* layout) { m_layout = layout; }
 			/**
-			 * @brief 警備員の管理を設定(絵を持った悪党を捕まえるのに使う)
+			 * @brief 警備員の管理を設定(悪党が警備員から逃げるのに使う。絵を持った悪党を捕まえるのにも使う)
 			 * @param guardController 警備員の管理(シーンが持っているものを借りる。nullptr なら捕まらない)
 			 */
 			void SetGuardController(const GuardController* guardController) { m_guardController = guardController; }
@@ -288,6 +288,8 @@ namespace app
 			std::vector<ArtTarget> m_targetList;
 			/** 隠れ場所の一覧(全部の階) */
 			std::vector<stage::HidePoint> m_hidePointList;
+			/** 出ている警備員の位置(毎フレーム作り直して、悪党に渡す。メモリを取り直さないように持っておく) */
+			std::vector<Vector3> m_guardPositionList;
 			/** 壁から無くなっている絵の数 */
 			int m_stolenCount;
 			/** 持ち出された絵の数 */

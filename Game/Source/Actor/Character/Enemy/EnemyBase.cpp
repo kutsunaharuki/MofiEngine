@@ -5,6 +5,7 @@
 #include "stdafx.h"
 #include "EnemyBase.h"
 #include "EnemyStateMachine.h"
+#include "EnemyState.h"
 #include "EnemyDestinationMode.h"
 #include "EnemyAlertMode.h"
 #include "Source/AI/Navigation/PathFollower.h"
@@ -31,6 +32,8 @@ namespace app
 			constexpr float START_VALUE = 0.0f;
 			/** 壁から手へ動かす終了値 */
 			constexpr float END_VALUE = 1.0f;
+			/** 顔の向きを水平にした時、これより短ければ向きが決まらないとみなす長さ(の 2 乗) */
+			constexpr float MIN_HEAD_FORWARD_LENGTH_SQ = 0.0001f;
 			/** 悪党が出てくる非常口の一覧 */
 			constexpr const char* ENEMY_EXIT_PATH = "Assets/parameter/Actor/Character/Enemy/EnemyExit.json";
 
@@ -97,6 +100,7 @@ namespace app
 				,   {"Assets/animData/Enemy/BigMan/Steal.tka", true} // 盗む
 				,   {"Assets/animData/Enemy/BigMan/Point.tka", false} // 指さす(1 回だけ。最後の形で止まる)
 				,   {"Assets/animData/Enemy/BigMan/Pocket.tka", false} // 盗んだ絵をポケットにしまう(1 回だけ)
+				,   {"Assets/animData/Enemy/BigMan/Alert.tka", false} // 盗んだ後にキョロキョロする(警戒と同じ動きを 1 回だけ。最後は正面を向いて止まる)
 			};
 
 			// BIG_MAN_ANIMATION_DATA の数と、EnemyAnimation の数があっているかをコンパイル時にチェック
@@ -122,6 +126,7 @@ namespace app
 				,	{"Assets/animData/Enemy/RatMan/Steal.tka", true} // 盗む
 				,	{"Assets/animData/Enemy/RatMan/Point.tka", false} // 指さす(1 回だけ。最後の形で止まる)
 				,	{"Assets/animData/Enemy/RatMan/Pocket.tka", false} // 盗んだ絵をポケットにしまう(1 回だけ)
+				,	{"Assets/animData/Enemy/RatMan/Alert.tka", false} // 盗んだ後にキョロキョロする(警戒と同じ動きを 1 回だけ。最後は正面を向いて止まる)
 			};
 
 			// RAT_MAN_ANIMATION_DATA の数と、EnemyAnimation の数があっているかをコンパイル時にチェック
@@ -344,6 +349,12 @@ namespace app
 		}
 
 
+		void EnemyBase::SetGuardPositionList(const std::vector<Vector3>& guardPositionList)
+		{
+			if (m_destinationMode) m_destinationMode->SetGuardPositionList(guardPositionList);
+		}
+
+
 		void EnemyBase::SetStealAllowed(const bool isAllowed)
 		{
 			// 目的地モードができるまで預かっておく(出直した時にも渡す)
@@ -426,6 +437,7 @@ namespace app
 			EnemyStateMachine* stateMachine = GetEnemyStateMachine();
 			if (m_alertMode) m_alertMode->EndAlert();
 			stateMachine->SetStealing(false);
+			stateMachine->SetFleeing(false);
 			stateMachine->EndFound();
 			stateMachine->StopPathFollow();
 
@@ -906,6 +918,37 @@ namespace app
 		}
 
 
+		Vector3 EnemyBase::GetVisionForward()
+		{
+			// 体の向き(回転は Y 軸だけで、回転 0 の時 Z+ が正面)
+			Vector3 forward = Vector3::Front;
+			m_transform.GetWorldRotation().Apply(forward);
+
+			// 周りを見回している間だけ、顔の向きを使う(見つけて追いかけている間は、体の向き)
+			if (m_isFound || m_characterStateMachine == nullptr) return forward;
+			EnemyStateMachine* stateMachine = GetEnemyStateMachine();
+
+			// 警戒中に、立ち止まって見回しているか(隠れ場所などへ歩いている間は、見回さないので体の向き)
+			const bool isAlertLooking = stateMachine->IsEqualState(EnemyAlertState::ID());
+			// 盗んだ後に、キョロキョロしているか
+			// ※ 警戒した時は、目的地モードの段階が止まったまま残るので、今も盗んでいる途中かも見る
+			const bool isStealLooking = m_destinationMode && m_destinationMode->IsLookingAround()
+				&& !stateMachine->IsAlert() && stateMachine->IsStealing();
+			if (!isAlertLooking && !isStealLooking) return forward;
+
+			// ※ 骨の行列は前のフレームの物(アニメーションの更新は、視線の判定より後)。1 フレームのずれなので気にしない
+			Vector3 headPosition;
+			Vector3 headForward;
+			if (!GetHead(headPosition, headForward)) return forward;
+
+			// 左右の向きだけ使う(真上・真下を向いて向きが決まらない時は、体の向き)
+			headForward.y = 0.0f;
+			if (headForward.LengthSq() < MIN_HEAD_FORWARD_LENGTH_SQ) return forward;
+			headForward.Normalize();
+			return headForward;
+		}
+
+
 		bool EnemyBase::LookAtPlayer(const ai::VisionSetting& setting, const float deltaTime)
 		{
 			if (m_player == nullptr) return false;
@@ -916,9 +959,8 @@ namespace app
 			Vector3 eyePosition = m_transform.GetWorldPosition();
 			eyePosition.y += setting.eyeHeight;
 
-			// 前の向き(回転は Y 軸だけで、回転 0 の時 Z+ が正面)
-			Vector3 forward = Vector3::Front;
-			m_transform.GetWorldRotation().Apply(forward);
+			// 前の向き(ふだんは体の向き。周りを見回している間は顔の向き)
+			const Vector3 forward = GetVisionForward();
 
 			// 主人公の足元と、どの高さを見るか(頭・胸・ひざは、この高さから決める)
 			// ※ 主人公がしゃがむと低くなる(低い物の陰に入ると、線がさえぎられて見えなくなる)

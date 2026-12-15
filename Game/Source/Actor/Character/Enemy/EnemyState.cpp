@@ -46,13 +46,22 @@ namespace app
 			const EnemyParameter& parameter = m_stateMachine.GetParameter();
 			// 警戒中は警戒の速さ、普段と、調べに行く時(音がした所・見失った所)は歩く速さ
 			const bool isAlertSpeed = m_stateMachine.IsAlert() && !m_stateMachine.IsInvestigating();
-			const float speed = isAlertSpeed ? parameter.alertSpeed : parameter.moveSpeed;
+			// 盗んだ後に警備員から逃げている時は、逃げる速さ(警戒している時は警戒の方を使う)
+			const bool isFleeSpeed = !m_stateMachine.IsAlert() && m_stateMachine.IsFleeing();
+			float speed = parameter.moveSpeed;
+			if (isAlertSpeed) speed = parameter.alertSpeed;
+			if (isFleeSpeed) speed = parameter.fleeSpeed;
 			m_stateMachine.Move(speed);
+			// 逃げている間は、足の動きも速くする(速さだけ上げると、足がすべって見える)
+			m_stateMachine.SetAnimationSpeed(isFleeSpeed ? parameter.fleeAnimationSpeed : 1.0f);
 		}
 		
 		
 		void EnemyWalkState::Exit()
-		{}
+		{
+			// 逃げる時に速くした足の動きを戻す
+			m_stateMachine.SetAnimationSpeed(1.0f);
+		}
 
 
 

@@ -34,6 +34,7 @@ namespace app
 			, m_moveDirection(Vector3::Zero)
 			, m_isAlert(false)
 			, m_isInvestigating(false)
+			, m_isFleeing(false)
 			, m_isStealing(false)
 			, m_stealCount(0)
 			, m_isFound(false)

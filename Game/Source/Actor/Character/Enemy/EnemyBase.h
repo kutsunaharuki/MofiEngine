@@ -63,6 +63,7 @@ namespace app
 				Steal,     // 盗む
 				Point,     // 主人公を指さす(見つけた時)
 				Pocket,    // 盗んだ絵をポケットにしまう(1 回だけ)
+				LookAround,// 盗んで振り向いた後に、周りをキョロキョロする(1 回だけ)
 				Max        // 最大数
 			};
 
@@ -169,6 +170,12 @@ namespace app
 			 * @param isAlarm 鳴っていれば true
 			 */
 			void SetAlarm(const bool isAlarm) { m_isAlarm = isAlarm; }
+			/**
+			 * @brief 警備員の位置の一覧を設定(盗んだ後に、警備員から遠い所へ逃げるのに使う)
+			 * @param guardPositionList 出ている警備員の足の位置
+			 * @details EnemyController が毎フレーム渡す(Start 前は何もしない)
+			 */
+			void SetGuardPositionList(const std::vector<Vector3>& guardPositionList);
 			/**
 			 * @brief 警備員に守られて、主人公を追いかけるのをあきらめる
 			 * @details 見つけたステートをやめて、盗みの続きに戻る(見失った時と違って、調べには行かない)。
@@ -287,6 +294,13 @@ namespace app
 			 * @return ビジョン
 			 */
 			const ai::Vision& GetVision() const { return m_vision; }
+			/**
+			 * @brief 視線の前の向きを取得(見えるかの判定と、デバッグ表示の両方で使う)
+			 * @return 前の向き(水平。長さ 1)
+			 * @details ふだんは体の向き。周りを見回している間(盗んだ後のキョロキョロ・警戒中に立ち止まっている時)だけ、
+			 *          顔の向き(頭の骨)に合わせて動く
+			 */
+			Vector3 GetVisionForward();
 
 
 		public:
