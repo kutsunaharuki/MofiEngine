@@ -70,7 +70,7 @@ namespace app
 			{
 				const float dx = a.x - b.x;
 				const float dz = a.z - b.z;
-				return std::sqrt(dx * dx + dz + dz);
+				return std::sqrt(dx * dx + dz * dz);
 			}
 
 
