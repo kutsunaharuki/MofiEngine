@@ -19,6 +19,10 @@ cbuffer cb : register(b0)
 };
 
 
+// 影の構造体(model.fx と共通)
+#include "ShadowParam.hlsli"
+
+
 ////////////////////////////////////////////////
 // ライトの構造体(model.fx / SceneLight.h と同じ並び)
 ////////////////////////////////////////////////
@@ -42,14 +46,6 @@ struct Light
     float specPower;
     float reflectPower;
     float3 pad3;
-};
-
-struct ShadowParam
-{
-    float shadowBias;
-    float3 pad4;
-    float shadowBiasMin;
-    float3 pad5;
 };
 
 struct PTLight
@@ -82,7 +78,6 @@ cbuffer LightCB : register(b1)
     DirectionLight directionLight;
     AmbientLight ambientLight;
     Light light;
-    float4x4 mLVP[4];
     ShadowParam shadowParam;
     PTLight ptLight[4];
     int numPtLights;
@@ -104,12 +99,12 @@ cbuffer LightCB : register(b1)
 Texture2D<float4> g_albedoTexture   : register(t0);   // アルベド(素材の色)
 Texture2D<float4> g_normalTexture   : register(t1);   // 法線(xyz = 0~1に詰めた法線、w = スペキュラの強さ)
 Texture2D<float4> g_worldPosTexture : register(t2);   // ワールド座標(xyz = 座標、w = 1ならモデルがある)
-Texture2D<float>  g_shadowMap0      : register(t3);   // シャドウマップ(ライトから見た深度)
-Texture2D<float>  g_shadowMap1      : register(t4);
-Texture2D<float>  g_shadowMap2      : register(t5);
-Texture2D<float>  g_shadowMap3      : register(t6);
+Texture2D<float4> g_shadowAtlas     : register(t3);   // シャドウマップ(キャラクターごとに 1 マスずつ使う)
 
 sampler Sampler : register(s0);
+
+// 影の計算(LightCB の後に読み込む)
+#include "CharacterShadow.hlsli"
 
 
 ////////////////////////////////////////////////
@@ -180,62 +175,6 @@ float3 CalcSpotLight(PTLight pt, float3 normal, float3 worldPos)
 
     float t = max(0.0f, dot(normal, -ligDir));
     return pt.ptColor * t * disAffect * angleAffect;
-}
-
-
-/////////////////////////////////////////////////
-// シャドウマップ1枚分の影の強さ(0 = 影なし ~ 1 = 影)
-//
-// model.fx はハードウェアの比較サンプラー(s1)で比べているが、
-// スプライトには比較サンプラーが無いので、深度を Load で読んで自分で比べる。
-// まわり 3x3 ピクセルの結果を平均して、影のふちをなめらかにする(PCF)。
-/////////////////////////////////////////////////
-float CalcShadow(Texture2D<float> shadowMap, float4x4 lvp, float3 worldPos, float3 normal)
-{
-    // ライトから見た位置
-    float4 posInLVP = mul(lvp, float4(worldPos, 1.0f));
-    float2 shadowMapUV = posInLVP.xy / posInLVP.w;
-    shadowMapUV *= float2(0.5f, -0.5f);
-    shadowMapUV += 0.5f;
-
-    // シャドウマップの範囲外は、影なし
-    if (shadowMapUV.x < 0.0f || shadowMapUV.x > 1.0f || shadowMapUV.y < 0.0f || shadowMapUV.y > 1.0f)
-    {
-        return 0.0f;
-    }
-
-    // ライトから見た深度と、傾きに応じたバイアス(影のギザギザ(シャドウアクネ)を防ぐ)
-    float zInLVP = posInLVP.z / posInLVP.w;
-    // ライトカメラの深度の範囲(影の範囲の箱の高さ)の外は、影なし(上や下の階の影が混ざらないように)
-    if (zInLVP < 0.0f || zInLVP > 1.0f)
-    {
-        return 0.0f;
-    }
-
-    float3 L = normalize(directionLight.direction);
-    float bias = max(shadowParam.shadowBias * (1.0f - dot(normal, -L)), shadowParam.shadowBiasMin);
-    float compareZ = zInLVP - bias;
-
-    // シャドウマップのピクセル位置
-    uint width, height;
-    shadowMap.GetDimensions(width, height);
-    int2 center = int2(shadowMapUV * float2(width, height));
-
-    // 3x3 ピクセルで比べて平均する
-    float shadow = 0.0f;
-    [unroll]
-    for (int y = -1; y <= 1; y++)
-    {
-        [unroll]
-        for (int x = -1; x <= 1; x++)
-        {
-            int2 texel = clamp(center + int2(x, y), int2(0, 0), int2(width - 1, height - 1));
-            float depthInShadowMap = shadowMap.Load(int3(texel, 0));
-            // シャドウマップより奥にある(ライトから遠い) = 何かに遮られている = 影
-            shadow += (compareZ > depthInShadowMap) ? 1.0f : 0.0f;
-        }
-    }
-    return shadow / 9.0f;
 }
 
 
@@ -394,11 +333,8 @@ float4 PSMain(PSInput In) : SV_Target0
         ptDiffuse += CalcSpotLight(ptLight[i], normal, worldPos);
     }
 
-    // ディレクションライトの影(0枚目だけ)
-    // ※ 0 枚目と 1 枚目は、それぞれ別の範囲(箱)しか写していないので、足しても同じ所に重ならない
-    float directionShadow = CalcShadow(g_shadowMap0, mLVP[0], worldPos, normal);
-    directionShadow += CalcShadow(g_shadowMap1, mLVP[1], worldPos, normal);
-    directionShadow = saturate(directionShadow);
+    // ディレクションライトの影(キャラクターの影)
+    float directionShadow = CalcCharacterShadow(g_shadowAtlas, Sampler, worldPos, normal);
 
     // 最終的な色(model.fx と同じ)
     float3 nonAmbientLig = diffuseLig + specularLig;

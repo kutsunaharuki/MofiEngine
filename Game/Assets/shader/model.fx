@@ -61,13 +61,8 @@ struct Light
 };
 
 /** 影 */
-struct ShadowParam
-{
-    float shadowBias;               // 傾斜に応じたバイアス
-    float3 pad4;                    // 空き
-    float shadowBiasMin;            // バイアスが0にならないようにする値
-    float3 pad5;                    // 空き
-};
+// 構造体は deferredLighting.fx と共通
+#include "ShadowParam.hlsli"
 
 /** ポイントライト(点光源) */
 struct PTLight
@@ -94,7 +89,6 @@ cbuffer LightCB : register(b1)
     DirectionLight directionLight;  // ディレクションライト
     AmbientLight ambientLight;      // 環境光
     Light light;                    // ライト
-    float4x4 mLVP[4];               // ライトビュープロジェクション行列
     ShadowParam shadowParam;        // 影の調整
     PTLight ptLight[4];             // ポイントライトの配列(4個)
     int numPtLights;                // 今使っているポイントライトの数
@@ -115,14 +109,13 @@ Texture2D<float4> normalMap : register(t1);     // テクスチャ
 // スぺキュラマップ
 Texture2D<float4> specularMap : register(t2);   // テクスチャ2
 
-// シャドウマップ
-Texture2D<float4> g_shadowMap : register(t10);  // ModelRenderが t10に繋いだシャドウマップ
-Texture2D<float4> g_shadowMap1 : register(t11); // 2枚目のシャドウマップ(t10 ~ t13 に順に繋がっている)
+// シャドウマップ(キャラクターごとに 1 マスずつ使う)
+Texture2D<float4> g_shadowAtlas : register(t10);  // ModelRenderが t10 に繋いだシャドウマップ
 
 sampler Sampler : register(s0);                 // サンプラー
 
-// シャドウマップサンプリング用のサンプラーステート
-SamplerComparisonState g_shadowMapSampler : register(s1);  // サンプラーステート
+// 影の計算(LightCB の後に読み込む)
+#include "CharacterShadow.hlsli"
 
 ////////////////////////////////////////////////
 // Vertex shader core (called by the VSMain* entry points in ModelVSCommon.h).
@@ -192,35 +185,6 @@ float3 CalcSpecularLight(DirectionLight dirLig, Light light, float3 normal, floa
     float3 specLig = dirLig.color * t;
     specLig *= specPower * light.reflectPower;
     return specLig;
-}
-
-/////////////////////////////////////////////////
-// シャドウマップから影の強さ(0 ~ 1)を計算する
-// 0 = 影なし 1 = 影
-/////////////////////////////////////////////////
-float CalcShadow(float4 posInLVP, float3 normal, float3 lightDir, float shadowBias , float shadowBiasMin ,Texture2D<float4> shadowMap, SamplerComparisonState shadowSampler)
-{
-    float2 shadowMapUV = posInLVP.xy / posInLVP.w;
-    shadowMapUV *= float2 (0.5, -0.5f);
-    shadowMapUV += 0.5f;
-
-    // 範囲外は何もなし
-    if(shadowMapUV.x < 0.0f || shadowMapUV.x > 1.0f || shadowMapUV.y < 0.0f || shadowMapUV.y > 1.0f)
-    {
-        return 0.0f;
-    }
-
-    float zInLVP = posInLVP.z / posInLVP.w;
-    // ライトカメラの深度の範囲(影の範囲の箱の高さ)の外は、影なし(上や下の階の影が混ざらないように)
-    if(zInLVP < 0.0f || zInLVP > 1.0f)
-    {
-        return 0.0f;
-    }
-
-    float3 L = normalize(lightDir);
-    float bias = max(shadowBias * (1.0f - dot(normal, -L)), shadowBiasMin);
-
-    return shadowMap.SampleCmpLevelZero(shadowSampler, shadowMapUV, zInLVP - bias);
 }
 
 //////////////////////////////////////////////////
@@ -305,13 +269,9 @@ float4 PSMainCore(SPSIn In, uniform int outlineType)
         ptDiffuse += CalcSpotLight(ptLight[i], normal, In.worldPos);
     }
 
-    // ディレクションライトの影(0 枚目と 1 枚目。それぞれ別の範囲(箱)しか写していないので、足しても重ならない)
-    float4 posInLVP0 = mul(mLVP[0], float4(In.worldPos, 1.0f));
-    float4 posInLVP1 = mul(mLVP[1], float4(In.worldPos, 1.0f));
-    float shadowSum = CalcShadow(posInLVP0, normal, directionLight.direction, shadowParam.shadowBias, shadowParam.shadowBiasMin, g_shadowMap, g_shadowMapSampler);
-    shadowSum += CalcShadow(posInLVP1, normal, directionLight.direction, shadowParam.shadowBias, shadowParam.shadowBiasMin, g_shadowMap1, g_shadowMapSampler);
-    shadowSum = saturate(shadowSum);
-    
+    // ディレクションライトの影(キャラクターの影)
+    float shadowSum = CalcCharacterShadow(g_shadowAtlas, Sampler, In.worldPos, normal);
+
     // アルベドカラー
     float4 albedoColor = albedoTexture.Sample(Sampler, In.uv);
     // 環境光を除いたライト

@@ -55,14 +55,11 @@ namespace nsK2EngineLow
 
 		// 拡張SRV:0~3番にシャドウマップ、4番に行列リスト
 		std::array<IShaderResource*, MAX_MODEL_EXPAND_SRV> expandSRV = {};
-		int srvNo = 0;
-		RenderingEngine::GetInstance().QueryShadowMapTexture([&](Texture& shadowMap)
+		// ※ シャドウマップは 1 枚だけ(0 番)。1~3番は使わないが、空けると未初期化のディスクリプタが残るので、同じもので埋める
+		for (int i = 0; i < INSTANCE_MATRIX_SRV_NO; i++)
 		{
-			expandSRV[srvNo] = &shadowMap;
-			srvNo++;
-		});
-		// シャドウマップが増えると行列リストの番号と重なるので止める
-		K2_ASSERT(srvNo <= INSTANCE_MATRIX_SRV_NO, "shadow maps overlap instance matrix SRV(t14)");
+			expandSRV[i] = &RenderingEngine::GetInstance().GetShadowMapTexture();
+		}
 		expandSRV[INSTANCE_MATRIX_SRV_NO] = &m_worldMatrixSB;
 
 
@@ -179,12 +176,11 @@ namespace nsK2EngineLow
 
 		// 拡張SRV:0~3番にシャドウマップ、4番に行列リスト(Init と同じ並び)
 		std::array<IShaderResource*, MAX_MODEL_EXPAND_SRV> expandSRV = {};
-		int srvNo = 0;
-		RenderingEngine::GetInstance().QueryShadowMapTexture([&](Texture& shadowMap)
+		// ※ シャドウマップは 1 枚だけ(0 番)。1~3番は使わないが、空けると未初期化のディスクリプタが残るので、同じもので埋める
+		for (int i = 0; i < INSTANCE_MATRIX_SRV_NO; i++)
 		{
-			expandSRV[srvNo] = &shadowMap;
-			srvNo++;
-		});
+			expandSRV[i] = &RenderingEngine::GetInstance().GetShadowMapTexture();
+		}
 		expandSRV[INSTANCE_MATRIX_SRV_NO] = &m_subViewMatrixSB;
 
 		/** 2. サブビュー用のモデル(ファインダーと同じ、ライティングまでその場で行うシェーダー) */

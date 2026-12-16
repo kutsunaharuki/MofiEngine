@@ -54,7 +54,7 @@ namespace app
 
 			BuildShadowAreaList(*layout);
 
-			// 階ごとに影の範囲を置く(ステージの形は変わらないので、最初に 1 回だけ)
+			// 階ごとに影が届く範囲を渡す(上の階の影が、下の階に漏れないように。ステージの形は変わらないので、最初に 1 回だけ)
 			RenderingEngine& renderingEngine = RenderingEngine::GetInstance();
 			const int count = static_cast<int>(m_shadowAreaList.size());
 			for (int i = 0; i < count && i < renderingEngine.GetShadowAreaCount(); i++)
@@ -72,6 +72,7 @@ namespace app
 			sceneLight.SetColor(light.directionColor);
 			sceneLight.SetAmbient(light.ambient);
 			sceneLight.SetDirection(light.directionDir);
+			sceneLight.SetShadow(light.shadowDir, light.shadowSoftness, light.shadowMaxBlur, light.shadowStrength);
 
 			// キャラクターの輪郭線(ライティングと同じ定数バッファで送る。付けない時は太さ 0)
 			// 種類(警備員・少年・悪党・一般客)ごとに、線の色・太さの倍率・色の作り方・遠くで細くする強さを送る

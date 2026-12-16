@@ -212,6 +212,9 @@ namespace nsK2EngineLow
 		ModelInitData m_modelInitData;
 		/** シャドウモデルの初期化データ */
 		ModelInitData m_shadowModelInitData;
+		/** 骨で動かないモデルの、モデル空間の箱(影を写す範囲に使う) */
+		Vector3 m_shadowLocalMin;
+		Vector3 m_shadowLocalMax;
 		/** 位置 */
 		Vector3 m_position;
 		/** 回転 */

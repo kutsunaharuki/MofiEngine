@@ -19,7 +19,7 @@ namespace app
 		/**
 		 * @brief ステージの明かり
 		 * @details Light.json の色・環境光・向きを SceneLight に渡す。
-		 *          影は階ごとに作る(1 階 = 0 番の範囲、2 階 = 1 番の範囲)。主人公がどこにいても、遠くの敵にも影が出る
+		 *          影はキャラクターごとに作る(遠くの敵の影も、近くと同じ細かさ)。階ごとの範囲は、影を下の階に漏らさないために使う
 		 */
 		class LightController : public Noncopyable
 		{

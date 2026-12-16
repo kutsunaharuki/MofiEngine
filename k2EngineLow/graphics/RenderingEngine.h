@@ -7,17 +7,6 @@
 
 namespace nsK2EngineLow
 {
-	namespace
-	{
-		/** 影の幅 */
-		constexpr float SHADOW_WIDTH = 800.0f;
-		/** 影の高さ */
-		constexpr float SHADOW_HEIGHT = 800.0f;
-		/** カメラの向き */
-		const Vector3 CAMERA_DIR = { 1.0f,0.0f,0.0f };
-	}
-	
-
 	class RenderingEngine
 	{
 	public:
@@ -69,34 +58,24 @@ namespace nsK2EngineLow
 		/**
 		 * @brief シャドウキャスターをリストに追加
 		 * @param model シャドウモデル
+		 * @param skeleton 骨(アニメーションするモデルだけ。骨の位置から、写す範囲を決める。無ければ nullptr)
+		 * @param localMin 骨が無いモデルの、モデル空間の箱の小さい方の角
+		 * @param localMax 骨が無いモデルの、モデル空間の箱の大きい方の角
 		 */
-		void AddShadowCaster(Model& model) { m_shadowCasters.push_back(&model); }
-		/**
-		 * @brief ライトカメラを取得
-		 * @return ライトカメラ
-		 */
-		Camera& GetLightCamera(int index) { return m_lightCamera[index]; }
-		/**
-		 * @brief シャドウマップのレンダリングターゲットとなるテクスチャを取得
-		 * @return シャドウマップのレンダリングターゲットとなるテクスチャ
-		 * @details: 「影を受けたい人(モデル)」向けの窓口(API)。RenderTarget をどう持っているかは隠蔽する。
-		 */
-		Texture& GetShadowMapTexture(int index) { return m_shadowMap[index].GetRenderTargetTexture(); }
-
-		/**
-		 * @brief シャドウマップのテクスチャをクエリ
-		 * @param queryFunc クエリ関数
-		 */
-		void QueryShadowMapTexture(std::function<void(Texture&)> queryFunc)
+		void AddShadowCaster(Model& model, const Skeleton* skeleton, const Vector3& localMin, const Vector3& localMax)
 		{
-			for (int i = 0; i < MAX_SHADOW; i++)
-			{
-				queryFunc(m_shadowMap[i].GetRenderTargetTexture());
-			}
+			m_shadowCasters.push_back({ &model, skeleton, localMin, localMax });
 		}
 
 		/**
-		 * @brief ライトカメラの初期化
+		 * @brief シャドウマップのテクスチャを取得
+		 * @return シャドウマップのテクスチャ(影を落とすモデルごとに、1 マスずつ使う)
+		 * @details 「影を受けたい人(モデル)」向けの窓口(API)。RenderTarget をどう持っているかは隠蔽する。
+		 */
+		Texture& GetShadowMapTexture() { return m_shadowMap.GetRenderTargetTexture(); }
+
+		/**
+		 * @brief ライトの初期化
 		 */
 		void InitializeLight();
 		/**
@@ -124,28 +103,21 @@ namespace nsK2EngineLow
 
 
 		/**
-		 * @brief 影を作る範囲(箱)を決める
-		 * @param index 範囲の番号(0 ~ GetShadowAreaCount() - 1。この番号のシャドウマップを使う)
+		 * @brief 影が届く範囲(箱)を決める(建物の階など)
+		 * @param index 範囲の番号(0 ~ GetShadowAreaCount() - 1)
 		 * @param areaMin 箱の小さい方の角
 		 * @param areaMax 箱の大きい方の角
-		 * @details 箱の真上から真下を向いて、箱がちょうど写るようにライトカメラを置く。
-		 *          深度も箱の高さだけなので、箱の外(上や下の範囲)には影を落とさない。
-		 *          影は真下に落ちる(室内の天井の明かりを想定。ライトの向きの傾きは、明るさだけに使う)
+		 * @details 箱の中にいるモデルの影は、箱の底より下には落ちない(上の階の影が、下の階に漏れないように)。
+		 *          影の細かさには関係しない
 		 */
 		void SetShadowArea(const int index, const Vector3& areaMin, const Vector3& areaMax);
 		/**
-		 * @brief 影を作る範囲の数を取得
-		 * @return 影を作る範囲の数
+		 * @brief 影が届く範囲の数を取得
+		 * @return 影が届く範囲の数
 		 */
-		int GetShadowAreaCount() const { return USE_SHADOW_COUNT; }
+		int GetShadowAreaCount() const { return MAX_SHADOW_AREA; }
 
 
-
-		/**
-		 * @brief 最大影数を取得
-		 * @return 最大影数
-		 */
-		int GetMaxShadowCount() const { return MAX_SHADOW; }
 		/**
 		 * @brief スクリーンブラーのぼかしの強さを取得
 		 * @return スクリーンブラーのぼかしの強さ
@@ -280,6 +252,32 @@ namespace nsK2EngineLow
 
 
 		/**
+		 * @brief 影を落とすモデル
+		 */
+		struct ShadowCaster
+		{
+			Model* model;
+			/** 骨(無ければ nullptr) */
+			const Skeleton* skeleton;
+			/** 骨が無いモデルの、モデル空間の箱 */
+			Vector3 localMin;
+			Vector3 localMax;
+		};
+
+
+		/**
+		 * @brief シャドウマップを描く(影を落とすモデルごとに、1 マスずつ使う)
+		 * @param rc レンダリングコンテキスト
+		 */
+		void RenderShadowMap(RenderContext& rc);
+		/**
+		 * @brief 影を落とすモデルがちょうど写る範囲を計算する
+		 * @param caster 影を落とすモデル
+		 * @param tileResolution マス 1 つの解像度(ピクセル)
+		 * @param outParam 写す範囲
+		 */
+		void CalcShadowCasterArea(const ShadowCaster& caster, const int tileResolution, SceneLight::ShadowCasterParam& outParam) const;
+		/**
 		 * @brief 頼まれた物をそれぞれの描き先に 1 回だけ描く
 		 * @param rc レンダリングコンテキスト
 		 */
@@ -293,11 +291,11 @@ namespace nsK2EngineLow
 		 */
 		RenderingEngine();
 		/**
-		 * @brief モデルがどの影の範囲にいるかを探す
-		 * @param model 影を落とすモデル
-		 * @return 範囲の番号(どこにも入っていなければ 0)
+		 * @brief その場所の影を、どの高さまで落とすかを探す
+		 * @param position モデルの位置(足元)
+		 * @return これより低い所には影を落とさない高さ(どの範囲にも入っていなければ、とても低い所)
 		 */
-		int FindShadowAreaIndex(const Model& model) const;
+		float FindShadowFloorY(const Vector3& position) const;
 
 		/**
 		 * @brief G-Buffer とディファードライティングの初期化
@@ -381,22 +379,18 @@ namespace nsK2EngineLow
 		SpriteInitData m_spriteInitData;
 		
 		
-		/** 最大影数 */
-		static const int MAX_SHADOW = 4;
-		/** 影を作る範囲の数(= ディレクションライトの影に使うシャドウマップの数。0 番から使う) */
-		static const int USE_SHADOW_COUNT = 2;
+		/** 影が届く範囲の最大数 */
+		static const int MAX_SHADOW_AREA = 4;
 
 
-		/** 影を作る範囲の箱の小さい方の角 */
-		Vector3 m_shadowAreaMin[MAX_SHADOW];
-		/** 影を作る範囲の箱の大きい方の角 */
-		Vector3 m_shadowAreaMax[MAX_SHADOW];
-		/** ライトカメラ */
-		Camera m_lightCamera[MAX_SHADOW];
-		/** シャドウマップ */
-		RenderTarget m_shadowMap[MAX_SHADOW];
+		/** 影が届く範囲の箱の小さい方の角 */
+		Vector3 m_shadowAreaMin[MAX_SHADOW_AREA];
+		/** 影が届く範囲の箱の大きい方の角 */
+		Vector3 m_shadowAreaMax[MAX_SHADOW_AREA];
+		/** シャドウマップ(影を落とすモデルごとに、1 マスずつ使う) */
+		RenderTarget m_shadowMap;
 		/** 影を落とすモデル(毎フレーム登録) */
-		std::vector<Model*> m_shadowCasters;
+		std::vector<ShadowCaster> m_shadowCasters;
 		/** モデルのリスト */
 		std::vector<Model*> m_models;
 		/** 2Dパスで描画するもの(スプライト・文字)のリスト。登録した順番に描画する */

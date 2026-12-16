@@ -40,6 +40,8 @@ namespace nsK2EngineLow
 		, m_shadowModelInitData()
 		, m_forwardModel()
 		, m_shadowModel()
+		, m_shadowLocalMin(Vector3::Zero)
+		, m_shadowLocalMax(Vector3::Zero)
 		, m_position(Vector3::Zero)
 		, m_rotation(Quaternion::Identity)
 		, m_scale(Vector3::One)
@@ -169,19 +171,39 @@ namespace nsK2EngineLow
 			// フォーマットが合っていないとD3D12 が実行時エラーを出す
 			m_shadowModelInitData.m_colorBufferFormat[0] = DXGI_FORMAT_R32_FLOAT;
 			m_shadowModel.Init(m_shadowModelInitData);
+
+			// アニメーションしないモデルは、影を写す範囲を決めるために、モデルの大きさを調べておく
+			// (アニメーションするモデルは、毎フレーム骨の位置から決める)
+			if (!m_isAnimted)
+			{
+				bool isFirst = true;
+				for (const TkmFile::SMesh& mesh : m_shadowModel.GetTkmFile().GetMeshParts())
+				{
+					for (const TkmFile::SVertex& vertex : mesh.vertexBuffer)
+					{
+						if (isFirst)
+						{
+							m_shadowLocalMin = vertex.pos;
+							m_shadowLocalMax = vertex.pos;
+							isFirst = false;
+							continue;
+						}
+						m_shadowLocalMin.x = min(m_shadowLocalMin.x, vertex.pos.x);
+						m_shadowLocalMin.y = min(m_shadowLocalMin.y, vertex.pos.y);
+						m_shadowLocalMin.z = min(m_shadowLocalMin.z, vertex.pos.z);
+						m_shadowLocalMax.x = max(m_shadowLocalMax.x, vertex.pos.x);
+						m_shadowLocalMax.y = max(m_shadowLocalMax.y, vertex.pos.y);
+						m_shadowLocalMax.z = max(m_shadowLocalMax.z, vertex.pos.z);
+					}
+				}
+			}
 		}
 
 		// 影を受ける(シャドウレシーバー)場合
 		if (m_isReceiveShadow == true)
 		{
-			int srvNo = 0;
-
-			// 来た順に拡張SRVに詰めるような処理になる(これで枚数を知らずに入れることができるようになった)
-			RenderingEngine::GetInstance().QueryShadowMapTexture([&](Texture& shadowMap)
-			{
-				m_modelInitData.m_expandShaderResoruceView[srvNo] = &shadowMap;
-				srvNo++;
-			});
+			// シャドウマップ(t10)
+			m_modelInitData.m_expandShaderResoruceView[0] = &RenderingEngine::GetInstance().GetShadowMapTexture();
 
 			// 拡張定数バッファにライトの定数バッファを設定
 			m_modelInitData.m_expandConstantBuffer = &SceneLight::GetInstance().GetLightCB();
@@ -229,7 +251,7 @@ namespace nsK2EngineLow
 
 		if (m_isShadowCaster && m_ditherAlpha >= SHADOW_MIN_DITHER_ALPHA) {
 			// シャドウキャスターを登録
-			RenderingEngine::GetInstance().AddShadowCaster(m_shadowModel);
+			RenderingEngine::GetInstance().AddShadowCaster(m_shadowModel, m_isAnimted ? &m_skeleton : nullptr, m_shadowLocalMin, m_shadowLocalMax);
 		}
 	}
 }

@@ -596,8 +596,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         130.0,
         0.0,
@@ -616,8 +616,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         130.0,
         0.0,
@@ -636,8 +636,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         130.0,
         0.0,
@@ -656,8 +656,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         130.0,
         0.0,
@@ -676,8 +676,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         130.0,
         0.0,
@@ -696,8 +696,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         130.0,
         0.0,
@@ -716,8 +716,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -270.0,
         0.0,
@@ -736,8 +736,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -270.0,
         0.0,
@@ -756,8 +756,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -270.0,
         0.0,
@@ -776,8 +776,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -270.0,
         0.0,
@@ -796,8 +796,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -270.0,
         0.0,
@@ -816,8 +816,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -270.0,
         0.0,
@@ -836,8 +836,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -670.0,
         0.0,
@@ -856,8 +856,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -670.0,
         0.0,
@@ -876,8 +876,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -670.0,
         0.0,
@@ -896,8 +896,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -670.0,
         0.0,
@@ -916,8 +916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -670.0,
         0.0,
@@ -936,8 +936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -670.0,
         0.0,
@@ -956,8 +956,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -1070.0,
         0.0,
@@ -976,8 +976,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -1070.0,
         0.0,
@@ -996,8 +996,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -1070.0,
         0.0,
@@ -1016,8 +1016,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -1069.0,
         0.0,
@@ -1036,8 +1036,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -1070.0,
         0.0,
@@ -1056,8 +1056,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         -1069.0,
         0.0,
@@ -1076,8 +1076,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1729.9998779296875,
         0.0,
@@ -1096,8 +1096,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1729.9998779296875,
         0.0,
@@ -1116,8 +1116,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1729.9998779296875,
         0.0,
@@ -1136,8 +1136,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1729.9998779296875,
         0.0,
@@ -1156,8 +1156,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1729.9998779296875,
         0.0,
@@ -1176,8 +1176,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1729.9998779296875,
         0.0,
@@ -1196,8 +1196,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1329.9998779296875,
         0.0,
@@ -1216,8 +1216,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1329.9998779296875,
         0.0,
@@ -1236,8 +1236,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1329.9998779296875,
         0.0,
@@ -1256,8 +1256,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1329.9998779296875,
         0.0,
@@ -1276,8 +1276,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1329.9998779296875,
         0.0,
@@ -1296,8 +1296,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1329.9998779296875,
         0.0,
@@ -1316,8 +1316,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         930.0,
         0.0,
@@ -1336,8 +1336,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         930.0,
         0.0,
@@ -1356,8 +1356,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         930.0,
         0.0,
@@ -1376,8 +1376,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         930.0,
         0.0,
@@ -1396,8 +1396,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         930.0,
         0.0,
@@ -1416,8 +1416,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         930.0,
         0.0,
@@ -1436,8 +1436,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         530.0,
         0.0,
@@ -1456,8 +1456,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         530.0,
         0.0,
@@ -1476,8 +1476,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         530.0,
         0.0,
@@ -1496,8 +1496,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         530.0,
         0.0,
@@ -1516,8 +1516,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         530.0,
         0.0,
@@ -1536,8 +1536,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         530.0,
         0.0,
@@ -1556,8 +1556,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -469.9999694824219,
         -90.0,
@@ -1576,8 +1576,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -70.0,
         -90.0,
@@ -1596,8 +1596,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         330.0,
         -90.0,
@@ -1616,8 +1616,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         730.0,
         -90.0,
@@ -1636,8 +1636,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -870.0,
         -90.0,
@@ -1656,8 +1656,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1069.0,
         -90.0,
@@ -1676,8 +1676,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -469.9999694824219,
         310.0,
@@ -1696,8 +1696,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -70.0,
         310.0,
@@ -1716,8 +1716,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         330.0,
         310.0,
@@ -1736,8 +1736,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         730.0,
         310.0,
@@ -1756,8 +1756,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -870.0,
         310.0,
@@ -1776,8 +1776,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1069.0,
         310.0,
@@ -1796,8 +1796,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1130.0,
         -90.0,
@@ -1816,8 +1816,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1529.9998779296875,
         -90.0,
@@ -1836,8 +1836,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1130.0,
         310.0,
@@ -1856,8 +1856,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1529.9998779296875,
         310.0,
@@ -1876,8 +1876,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -469.9999694824219,
         -90.0,
@@ -1896,8 +1896,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -70.0,
         -90.0,
@@ -1916,8 +1916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         330.0,
         -90.0,
@@ -1936,8 +1936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         730.0,
         -90.0,
@@ -1956,8 +1956,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -870.0,
         -90.0,
@@ -1976,8 +1976,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1069.0,
         -90.0,
@@ -1996,8 +1996,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -469.9999694824219,
         310.0,
@@ -2016,8 +2016,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -70.0,
         310.0,
@@ -2036,8 +2036,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         330.0,
         310.0,
@@ -2056,8 +2056,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         730.0,
         310.0,
@@ -2076,8 +2076,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -870.0,
         310.0,
@@ -2096,8 +2096,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1069.0,
         310.0,
@@ -2116,8 +2116,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1130.0,
         -90.0,
@@ -2136,8 +2136,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1529.9998779296875,
         -90.0,
@@ -2156,8 +2156,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1130.0,
         310.0,
@@ -2176,8 +2176,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1529.9998779296875,
         310.0,
@@ -2196,8 +2196,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.627685546875,
         -100.09466552734375,
@@ -2216,8 +2216,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         -100.09466552734375,
@@ -2236,8 +2236,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         -100.09466552734375,
@@ -2256,8 +2256,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         -100.09466552734375,
@@ -2276,8 +2276,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         -100.09466552734375,
@@ -2296,8 +2296,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         -100.09466552734375,
@@ -2316,8 +2316,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.627685546875,
         299.9053649902344,
@@ -2336,8 +2336,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         299.9053649902344,
@@ -2356,8 +2356,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         299.9053649902344,
@@ -2376,8 +2376,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         299.9053649902344,
@@ -2396,8 +2396,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         299.9053649902344,
@@ -2416,8 +2416,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         -1058.6278076171875,
         299.9053649902344,
@@ -2456,8 +2456,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting09.tkm",
-      "name": "SM_PicturePlane__Painting09",
+      "model": "Assets/modelData/Stage/SM_Picture_09.tkm",
+      "name": "SM_Picture_09",
       "position": [
         1090.9075927734375,
         200.77420043945313,
@@ -2476,8 +2476,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting10.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting10",
+      "model": "Assets/modelData/Stage/SM_Picture01_10.tkm",
+      "name": "SM_Picture01_10",
       "position": [
         1758.140380859375,
         279.00921630859375,
@@ -2516,8 +2516,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting18.tkm",
-      "name": "SM_PicturePlane__Painting18",
+      "model": "Assets/modelData/Stage/SM_Picture_18.tkm",
+      "name": "SM_Picture_18",
       "position": [
         382.6244201660156,
         191.837890625,
@@ -2556,8 +2556,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting12.tkm",
-      "name": "SM_PicturePlane__Painting12",
+      "model": "Assets/modelData/Stage/SM_Picture_12.tkm",
+      "name": "SM_Picture_12",
       "position": [
         112.64595794677734,
         201.3751220703125,
@@ -2596,8 +2596,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting11.tkm",
-      "name": "SM_PicturePlane__Painting11",
+      "model": "Assets/modelData/Stage/SM_Picture_11.tkm",
+      "name": "SM_Picture_11",
       "position": [
         -165.32167053222656,
         199.32843017578125,
@@ -2636,8 +2636,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting08.tkm",
-      "name": "SM_PicturePlane__Painting08",
+      "model": "Assets/modelData/Stage/SM_Picture_08.tkm",
+      "name": "SM_Picture_08",
       "position": [
         499.05218505859375,
         428.9572448730469,
@@ -2676,8 +2676,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_OvalPainting__Painting14.tkm",
-      "name": "SM_OvalPainting__Painting14",
+      "model": "Assets/modelData/Stage/SM_OvalPainting_14.tkm",
+      "name": "SM_OvalPainting_14",
       "position": [
         265.3226623535156,
         419.63336181640625,
@@ -2716,8 +2716,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting13.tkm",
-      "name": "SM_PicturePlane__Painting13",
+      "model": "Assets/modelData/Stage/SM_Picture_13.tkm",
+      "name": "SM_Picture_13",
       "position": [
         -471.5567626953125,
         315.67132568359375,
@@ -2756,8 +2756,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting21.tkm",
-      "name": "SM_PicturePlane__Painting21",
+      "model": "Assets/modelData/Stage/SM_Picture_21.tkm",
+      "name": "SM_Picture_21",
       "position": [
         -361.00335693359375,
         187.9486083984375,
@@ -2796,8 +2796,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting16.tkm",
-      "name": "SM_PicturePlane__Painting16",
+      "model": "Assets/modelData/Stage/SM_Picture_16.tkm",
+      "name": "SM_Picture_16",
       "position": [
         788.3927612304688,
         318.7792663574219,
@@ -2836,8 +2836,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint06.tkm",
-      "name": "SM_PicturePlane__PicturePaint06",
+      "model": "Assets/modelData/Stage/SM_Picture_P06.tkm",
+      "name": "SM_Picture_P06",
       "position": [
         -359.23846435546875,
         430.52294921875,
@@ -2856,8 +2856,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting20.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting20",
+      "model": "Assets/modelData/Stage/SM_Picture01_20.tkm",
+      "name": "SM_Picture01_20",
       "position": [
         1721.46337890625,
         279.00921630859375,
@@ -2896,8 +2896,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting19.tkm",
-      "name": "SM_PicturePlane__Painting19",
+      "model": "Assets/modelData/Stage/SM_Picture_19.tkm",
+      "name": "SM_Picture_19",
       "position": [
         -564.0748291015625,
         187.94866943359375,
@@ -2916,8 +2916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture02__Painting06.tkm",
-      "name": "SM_Picture02__Painting06",
+      "model": "Assets/modelData/Stage/SM_Picture02_06.tkm",
+      "name": "SM_Picture02_06",
       "position": [
         146.0277557373047,
         201.53347778320313,
@@ -2936,8 +2936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting07.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting07",
+      "model": "Assets/modelData/Stage/SM_Picture01_07.tkm",
+      "name": "SM_Picture01_07",
       "position": [
         -111.67094421386719,
         279.00921630859375,
@@ -2956,8 +2956,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting17_1.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting17_1",
+      "model": "Assets/modelData/Stage/SM_Picture01_17.tkm",
+      "name": "SM_Picture01_17",
       "position": [
         417.5340576171875,
         279.00921630859375,
@@ -2996,8 +2996,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting23.tkm",
-      "name": "SM_PicturePlane__Painting23",
+      "model": "Assets/modelData/Stage/SM_Picture_23.tkm",
+      "name": "SM_Picture_23",
       "position": [
         -551.080810546875,
         425.5419006347656,
@@ -3016,8 +3016,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture01__Fbx_Default_Material_Painting22.tkm",
-      "name": "SM_Picture01__Fbx_Default_Material_Painting22",
+      "model": "Assets/modelData/Stage/SM_Picture01_22.tkm",
+      "name": "SM_Picture01_22",
       "position": [
         872.4837036132813,
         279.00921630859375,
@@ -3056,8 +3056,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__Painting24.tkm",
-      "name": "SM_PicturePlane__Painting24",
+      "model": "Assets/modelData/Stage/SM_Picture_24.tkm",
+      "name": "SM_Picture_24",
       "position": [
         630.4674072265625,
         450.2008972167969,
@@ -3096,8 +3096,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint05.tkm",
-      "name": "SM_PicturePlane__PicturePaint05",
+      "model": "Assets/modelData/Stage/SM_Picture_P05.tkm",
+      "name": "SM_Picture_P05",
       "position": [
         1110.1182861328125,
         199.64706420898438,
@@ -3136,8 +3136,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint02.tkm",
-      "name": "SM_PicturePlane__PicturePaint02",
+      "model": "Assets/modelData/Stage/SM_Picture_P02.tkm",
+      "name": "SM_Picture_P02",
       "position": [
         1128.376708984375,
         432.6960144042969,
@@ -4336,8 +4336,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint04.tkm",
-      "name": "SM_Picture03__PictureFrames01_PicturePaint04",
+      "model": "Assets/modelData/Stage/SM_Picture03_P04.tkm",
+      "name": "SM_Picture03_P04",
       "position": [
         138.74696350097656,
         389.5703125,
@@ -4356,8 +4356,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint07.tkm",
-      "name": "SM_Picture03__PictureFrames01_PicturePaint07",
+      "model": "Assets/modelData/Stage/SM_Picture03_P07.tkm",
+      "name": "SM_Picture03_P07",
       "position": [
         44.519920349121094,
         420.1998291015625,
@@ -4376,8 +4376,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__Fbx_Default_Material_Painting15_1.tkm",
-      "name": "SM_Picture03__Fbx_Default_Material_Painting15_1",
+      "model": "Assets/modelData/Stage/SM_Picture03_15.tkm",
+      "name": "SM_Picture03_15",
       "position": [
         633.7403564453125,
         281.35162353515625,
@@ -4396,8 +4396,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint08.tkm",
-      "name": "SM_Picture03__PictureFrames01_PicturePaint08",
+      "model": "Assets/modelData/Stage/SM_Picture03_P08.tkm",
+      "name": "SM_Picture03_P08",
       "position": [
         633.7404174804688,
         174.49359130859375,
@@ -4416,8 +4416,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_Picture03__PictureFrames01_PicturePaint03.tkm",
-      "name": "SM_Picture03__PictureFrames01_PicturePaint03",
+      "model": "Assets/modelData/Stage/SM_Picture03_P03.tkm",
+      "name": "SM_Picture03_P03",
       "position": [
         -166.0017547607422,
         420.1998291015625,
@@ -4916,8 +4916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         1930.0001220703125,
         -4.76702880859375,
@@ -4936,8 +4936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         1340.0,
         -4.76702880859375,
@@ -4956,8 +4956,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         939.9999389648438,
         -4.76702880859375,
@@ -4976,8 +4976,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         540.0,
         -4.76702880859375,
@@ -4996,8 +4996,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         140.0,
         -4.76702880859375,
@@ -5016,8 +5016,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         -260.0,
         -4.76702880859375,
@@ -5036,8 +5036,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         -660.0,
         -4.76702880859375,
@@ -5056,8 +5056,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         -1060.0001220703125,
         -4.76702880859375,
@@ -5076,8 +5076,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         -1069.0,
         -4.76702880859375,
@@ -5096,8 +5096,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         -1059.9998779296875,
         -4.76702880859375,
@@ -5116,8 +5116,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         -659.9998779296875,
         -4.76702880859375,
@@ -5136,8 +5136,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         -259.9998779296875,
         -4.76702880859375,
@@ -5156,8 +5156,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         140.0001220703125,
         -4.76702880859375,
@@ -5176,8 +5176,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         540.0,
         -4.76702880859375,
@@ -5196,8 +5196,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         940.0000610351563,
         -4.76702880859375,
@@ -5216,8 +5216,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         1464.3779296875,
         -4.76702880859375,
@@ -6916,8 +6916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1930.0,
         0.0,
@@ -6936,8 +6936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1930.0,
         0.0,
@@ -6956,8 +6956,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         1930.0,
         0.0,
@@ -6976,8 +6976,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         3430.0,
         0.0,
@@ -6996,8 +6996,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         3430.0,
         0.0,
@@ -7016,8 +7016,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         3030.0,
         0.0,
@@ -7036,8 +7036,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         3030.0,
         0.0,
@@ -7056,8 +7056,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         3030.0,
         0.0,
@@ -7076,8 +7076,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         2630.0,
         0.0,
@@ -7096,8 +7096,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         2630.0,
         0.0,
@@ -7116,8 +7116,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         2630.0,
         0.0,
@@ -7136,8 +7136,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         2230.0,
         0.0,
@@ -7156,8 +7156,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         2230.0,
         0.0,
@@ -7176,8 +7176,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         2230.0,
         0.0,
@@ -7196,8 +7196,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1929.9998779296875,
         -90.0,
@@ -7216,8 +7216,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         2330.0,
         -90.0,
@@ -7236,8 +7236,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1929.9998779296875,
         310.0,
@@ -7256,8 +7256,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         2730.0,
         -90.0,
@@ -7276,8 +7276,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         2730.0,
         310.0,
@@ -7296,8 +7296,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1929.9998779296875,
         -90.0,
@@ -7316,8 +7316,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         2330.0,
         -90.0,
@@ -7336,8 +7336,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         1929.9998779296875,
         310.0,
@@ -7356,8 +7356,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         2730.0,
         -90.0,
@@ -7376,8 +7376,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         2730.0,
         310.0,
@@ -7396,8 +7396,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         3130.0,
         310.0,
@@ -7416,8 +7416,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor01.tkm",
-      "name": "SM_FloorTile01__FlatColor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat01.tkm",
+      "name": "SM_Floor_Flat01",
       "position": [
         3750.0,
         -90.0,
@@ -7456,8 +7456,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_PicturePlane__PicturePaint01.tkm",
-      "name": "SM_PicturePlane__PicturePaint01",
+      "model": "Assets/modelData/Stage/SM_Picture_P01.tkm",
+      "name": "SM_Picture_P01",
       "position": [
         2137.09130859375,
         197.06878662109375,
@@ -7576,8 +7576,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         1961.1658935546875,
         -4.76702880859375,
@@ -7596,8 +7596,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01Color01.tkm",
-      "name": "SM_WallTrim01__WallTrims01Color01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_B.tkm",
+      "name": "SM_WallTrim01_B",
       "position": [
         1930.0,
         -4.76702880859375,
@@ -7876,8 +7876,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         -90.0,
@@ -7896,8 +7896,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         -90.0,
@@ -7916,8 +7916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         -90.0,
@@ -7936,8 +7936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         -90.0,
@@ -7956,8 +7956,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         310.0,
@@ -7976,8 +7976,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         310.0,
@@ -7996,8 +7996,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         310.0,
@@ -8016,8 +8016,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03_SeamWall",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03_SeamWall",
       "position": [
         1940.0,
         310.0,
@@ -8716,8 +8716,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         1953.5064697265625,
         705.2329711914063,
@@ -8736,8 +8736,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         939.9999389648438,
         705.2329711914063,
@@ -8756,8 +8756,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         540.0,
         705.2329711914063,
@@ -8776,8 +8776,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         140.0,
         705.2329711914063,
@@ -8796,8 +8796,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         -260.0,
         705.2329711914063,
@@ -8816,8 +8816,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         -660.0,
         705.2329711914063,
@@ -8836,8 +8836,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         -1059.9998779296875,
         705.2329711914063,
@@ -8856,8 +8856,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         -659.9998779296875,
         705.2329711914063,
@@ -8876,8 +8876,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         -259.9998779296875,
         705.2329711914063,
@@ -8896,8 +8896,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         140.0001220703125,
         705.2329711914063,
@@ -8916,8 +8916,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         540.0,
         705.2329711914063,
@@ -8936,8 +8936,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         940.0000610351563,
         705.2329711914063,
@@ -8956,8 +8956,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         1340.0,
         705.2329711914063,
@@ -9096,8 +9096,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__WoodFloor01.tkm",
-      "name": "SM_FloorTile01__WoodFloor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Wood.tkm",
+      "name": "SM_Floor_Wood",
       "position": [
         3430.0,
         0.0,
@@ -9156,8 +9156,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         3130.0,
         -90.0,
@@ -9196,8 +9196,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor01.tkm",
-      "name": "SM_FloorTile01__FlatColor01",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat01.tkm",
+      "name": "SM_Floor_Flat01",
       "position": [
         3750.0,
         -90.0,
@@ -9276,8 +9276,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_WallTrim01__WallTrims01.tkm",
-      "name": "SM_WallTrim01__WallTrims01",
+      "model": "Assets/modelData/Stage/SM_WallTrim01_A.tkm",
+      "name": "SM_WallTrim01_A",
       "position": [
         1340.0,
         705.2329711914063,
@@ -9316,8 +9316,8 @@
     },
     {
       "collision": true,
-      "model": "Assets/modelData/Stage/SM_FloorTile01__FlatColor03.tkm",
-      "name": "SM_FloorTile01__FlatColor03",
+      "model": "Assets/modelData/Stage/SM_Floor_Flat03.tkm",
+      "name": "SM_Floor_Flat03",
       "position": [
         2330.0,
         310.0,

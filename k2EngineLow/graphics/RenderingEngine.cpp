@@ -9,18 +9,14 @@ namespace nsK2EngineLow
 {
 	namespace
 	{
-		/** ライトカメラの原点からの距離 */
-		constexpr float LIGHT_CAMERA_VECTOR = -1000.0f;
-		/** シャドウマップの横の解像度(影の範囲(建物の階など)は横長になりやすいので、横を大きくする) */
-		constexpr int SHADOW_MAP_WIDTH = 4096;
-		/** シャドウマップの縦の解像度 */
-		constexpr int SHADOW_MAP_HEIGHT = 1024;
-		/** ライトカメラの遠平面(SetShadowArea を呼ぶまでの仮の値) */
-		constexpr float LIGHT_CAMERA_FAR = 800.0f;
-		/** ライトカメラを、影の範囲の箱の上面からどれだけ上に置くか */
-		constexpr float LIGHT_CAMERA_MARGIN = 10.0f;
-		/** 深度の範囲の余白(箱の上面・底面がちょうど近平面・遠平面に乗らないように) */
-		constexpr float LIGHT_DEPTH_MARGIN = 1.0f;
+		/** シャドウマップの解像度(縦・横。影を落とすモデルの数で、マスに分けて使う) */
+		constexpr int SHADOW_MAP_RESOLUTION = 4096;
+		/** 写す範囲の余白(骨から、服・帽子・指先などがはみ出す分) */
+		constexpr float SHADOW_AREA_MARGIN = 30.0f;
+		/** 写す範囲の大きさをそろえる単位(体が動くたびに影の細かさが変わって、ちらつかないように) */
+		constexpr float SHADOW_AREA_SIZE_STEP = 8.0f;
+		/** どの範囲(階)にもいないモデルの影が、足元からどれだけ下まで届くか */
+		constexpr float SHADOW_DEFAULT_REACH = 800.0f;
 	}
 
 
@@ -37,34 +33,7 @@ namespace nsK2EngineLow
 		// パス1: シャドウマップパス
 		//=====================================================
 		K2_PROFILE_BEGIN("Shadow");
-		// 使う影の範囲の数だけ描く(残りのシャドウマップは、あとでスポットライトに使う)
-		for (int i = 0; i < USE_SHADOW_COUNT; i++)
-		{
-			// 書き込める状態になるまで待つ
-			rc.WaitUntilToPossibleSetRenderTarget(m_shadowMap[i]);
-			// 描き先をシャドウマップに切り替え
-			rc.SetRenderTargetAndViewport(m_shadowMap[i]);
-			// 白でクリア(Create で渡したクリア色)
-			rc.ClearRenderTargetView(m_shadowMap[i]);
-			
-			for (auto* caster : m_shadowCasters)
-			{
-				// 自分がいる範囲のシャドウマップにだけ描く
-				// ※ Model の行列の定数バッファは 1 つしかない。同じフレームに 2 つのカメラで描くと、
-				//    後から描いた方のカメラの行列で上書きされ、どちらのシャドウマップも同じカメラで描かれてしまう
-				if (FindShadowAreaIndex(*caster) != i) continue;
-				caster->Draw(rc, m_lightCamera[i]);
-			}
-		}
-
-		// シャドウキャスターリストをマイフレーム空にする
-		m_shadowCasters.clear();
-
-		for (int i = 0; i < USE_SHADOW_COUNT; i++)
-		{
-			// 描き終わるまで待つ → 以後テクスチャとして読める
-			rc.WaitUntilFinishDrawingToRenderTarget(m_shadowMap[i]);
-		}
+		RenderShadowMap(rc);
 		K2_PROFILE_END();
 
 		// =============================================
@@ -274,17 +243,13 @@ namespace nsK2EngineLow
 
 		// シャドウマップのクリアカラーを白に設定
 		float clearColor[4] = { 1.0f,1.0f,1.0f,1.0f };
-		for (int i = 0; i < MAX_SHADOW; i++)
-		{
-			// シャドウマップのレンダリングターゲットを作成
-			m_shadowMap[i].Create(
-				SHADOW_MAP_WIDTH, SHADOW_MAP_HEIGHT, // 解像度(横長)
-				1, 1,							  // ミップマップ数、配列数(1でよい)
-				DXGI_FORMAT_R32_FLOAT,			  // DXGI_FORMAT_R8G8B8A8_UNORMから変わった(float 1チャンネル)
-				DXGI_FORMAT_D32_FLOAT,			  // 深度バッファのフォーマット
-				clearColor						  // シャドウマップのクリアカラー
-			);
-		}
+		m_shadowMap.Create(
+			SHADOW_MAP_RESOLUTION, SHADOW_MAP_RESOLUTION,
+			1, 1,							  // ミップマップ数、配列数(1でよい)
+			DXGI_FORMAT_R32_FLOAT,			  // DXGI_FORMAT_R8G8B8A8_UNORMから変わった(float 1チャンネル)
+			DXGI_FORMAT_D32_FLOAT,			  // 深度バッファのフォーマット
+			clearColor						  // シャドウマップのクリアカラー
+		);
 
 		// G-Buffer とディファードライティングの初期化
 		// ※ ライティングのスプライトがシャドウマップを使うので、シャドウマップを作った後に行う
@@ -337,14 +302,11 @@ namespace nsK2EngineLow
 		initData.m_width = FRAME_BUFFER_W;
 		initData.m_height = FRAME_BUFFER_H;
 		initData.m_fxFilePath = "Assets/shader/deferredLighting.fx";
-		// t0 ~ t2 : G-Buffer、t3 ~ t6 : シャドウマップ(シェーダーの register と順番を合わせる)
+		// t0 ~ t2 : G-Buffer、t3 : シャドウマップ(シェーダーの register と順番を合わせる)
 		initData.m_textures[0] = &m_gAlbedoRT.GetRenderTargetTexture();
 		initData.m_textures[1] = &m_gNormalRT.GetRenderTargetTexture();
 		initData.m_textures[2] = &m_gDepthRT.GetRenderTargetTexture();
-		for (int i = 0; i < MAX_SHADOW; i++)
-		{
-			initData.m_textures[3 + i] = &m_shadowMap[i].GetRenderTargetTexture();
-		}
+		initData.m_textures[3] = &m_shadowMap.GetRenderTargetTexture();
 		// b1 : ライトの定数バッファ(描画のたびに VRAM にコピーされるので、ImGui で変えた値もすぐ反映される)
 		initData.m_expandConstantBuffer = &SceneLight::GetInstance().GetLightCB();
 		initData.m_expandConstantBufferSize = sizeof(SceneLight::LightCB);
@@ -365,90 +327,172 @@ namespace nsK2EngineLow
 		Vector3 lightDir = targetPos - lightPos;
 		lightDir.Normalize();
 		scLight.SetDirection(lightDir);
-
-		// ライトの逆側・上空に置く
-		for (int i = 0; i < MAX_SHADOW; i++)
-		{
-			m_lightCamera[i].SetPosition(lightDir * LIGHT_CAMERA_VECTOR);
-			// キャラのいるあたりを見る
-			m_lightCamera[i].SetTarget(Vector3::Zero);
-			// 真下を向くときはY以外の値を上げる(Yだと視線と平行になり行列が壊れるから)
-			// ※ Z を上にすると、シャドウマップの横 = ワールドの X になる(横長のシャドウマップに合わせる)
-			m_lightCamera[i].SetUp({ 0.0f,0.0f,1.0f });
-			// 平行投影
-			m_lightCamera[i].SetUpdateProjMatrixFunc(Camera::enUpdateProjMatrixFunc_Ortho);
-			// 影の深度の範囲(初期値の 1～5000 は広いため、深度が粗い)
-			m_lightCamera[i].SetNear(1.0f);
-			m_lightCamera[i].SetFar(LIGHT_CAMERA_FAR);
-			// 影を写す範囲の幅
-			m_lightCamera[i].SetWidth(SHADOW_WIDTH);
-			// 影を写す範囲の高さ(この範囲外には影はできない)
-			m_lightCamera[i].SetHeight(SHADOW_HEIGHT);
-			// ライトカメラの更新
-			m_lightCamera[i].Update();
-
-			scLight.SetLightProjMatrix(i, m_lightCamera[i].GetViewProjectionMatrix());
-		}
 	}
 
 
 	void RenderingEngine::SetShadowArea(const int index, const Vector3& areaMin, const Vector3& areaMax)
 	{
-		if (index < 0 || index >= USE_SHADOW_COUNT) return;
+		if (index < 0 || index >= MAX_SHADOW_AREA) return;
 
-		// どのモデルをどの範囲に描くかを決めるために覚えておく
 		m_shadowAreaMin[index] = areaMin;
 		m_shadowAreaMax[index] = areaMax;
-
-		// 箱の真ん中と大きさ
-		Vector3 center = areaMin;
-		center.Add(areaMax);
-		center.Scale(0.5f);
-		Vector3 size = areaMax;
-		size.Subtract(areaMin);
-
-		// 箱の真上から、真下を向いて写す
-		// ※ ライトの向きに合わせて傾けると、深度(カメラからの距離)が高さと一致しなくなり、
-		//    深度で範囲を区切っても、上の範囲の影が下の範囲(の端のほう)に漏れる。
-		//    真下に向ければ「深度 = 高さ」になるので、範囲の上下がぴったり区切れる
-		Vector3 position = center;
-		position.y = areaMax.y + LIGHT_CAMERA_MARGIN;
-
-		Camera& lightCamera = m_lightCamera[index];
-		lightCamera.SetPosition(position);
-		lightCamera.SetTarget(center);
-		// 横 = X、縦 = Z(InitializeLight で上の向きを Z にしている)
-		lightCamera.SetWidth(size.x);
-		lightCamera.SetHeight(size.z);
-		// 深度は箱の高さだけにする(範囲の外は、シェーダーで影なしにする → 他の範囲の影が混ざらない)
-		lightCamera.SetNear(LIGHT_CAMERA_MARGIN - LIGHT_DEPTH_MARGIN);
-		lightCamera.SetFar(LIGHT_CAMERA_MARGIN + size.y + LIGHT_DEPTH_MARGIN);
-		lightCamera.Update();
-		SceneLight::GetInstance().SetLightProjMatrix(index, lightCamera.GetViewProjectionMatrix());
 	}
 
 
-	int RenderingEngine::FindShadowAreaIndex(const Model& model) const
+	float RenderingEngine::FindShadowFloorY(const Vector3& position) const
 	{
-		// モデルの位置(ワールド行列の平行移動。キャラクターなら足元)
-		const Matrix& world = model.GetWorldMatrix();
-		const float x = world.m[3][0];
-		const float y = world.m[3][1];
-		const float z = world.m[3][2];
-
-		for (int i = 0; i < USE_SHADOW_COUNT; i++)
+		for (int i = 0; i < MAX_SHADOW_AREA; i++)
 		{
 			const Vector3& areaMin = m_shadowAreaMin[i];
 			const Vector3& areaMax = m_shadowAreaMax[i];
-			if (x >= areaMin.x && x <= areaMax.x
-				&& y >= areaMin.y && y <= areaMax.y
-				&& z >= areaMin.z && z <= areaMax.z)
+			if (position.x >= areaMin.x && position.x <= areaMax.x
+				&& position.y >= areaMin.y && position.y <= areaMax.y
+				&& position.z >= areaMin.z && position.z <= areaMax.z)
 			{
-				return i;
+				return areaMin.y;
 			}
 		}
-		// どの範囲にも入っていなければ 0 番(SetShadowArea を呼んでいないシーンも、今まで通り 0 番に描く)
-		return 0;
+		return position.y - SHADOW_DEFAULT_REACH;
+	}
+
+
+	void RenderingEngine::RenderShadowMap(RenderContext& rc)
+	{
+		SceneLight::ShadowParam& shadow = SceneLight::GetInstance().GetLightCB().shadowParam;
+
+		// 影を落とすモデルの数に合わせて、シャドウマップを同じ大きさのマスに分ける
+		// (9 人なら 3 x 3、31 人なら 6 x 6。少ないほど 1 人分が細かくなる)
+		const int casterNum = min(static_cast<int>(m_shadowCasters.size()), SceneLight::MAX_SHADOW_CASTER);
+		int gridCount = 1;
+		while (gridCount * gridCount < casterNum) gridCount++;
+		const int tileResolution = SHADOW_MAP_RESOLUTION / gridCount;
+
+		shadow.casterNum = casterNum;
+		shadow.atlasSize = static_cast<float>(SHADOW_MAP_RESOLUTION);
+		shadow.tileSize = static_cast<float>(tileResolution) / SHADOW_MAP_RESOLUTION;
+
+		// 書き込める状態になるまで待つ
+		rc.WaitUntilToPossibleSetRenderTarget(m_shadowMap);
+		// 描き先をシャドウマップに切り替え
+		rc.SetRenderTargetAndViewport(m_shadowMap);
+		// 白でクリア(Create で渡したクリア色)
+		rc.ClearRenderTargetView(m_shadowMap);
+
+		for (int i = 0; i < casterNum; i++)
+		{
+			const ShadowCaster& caster = m_shadowCasters[i];
+			SceneLight::ShadowCasterParam& param = shadow.casterList[i];
+			CalcShadowCasterArea(caster, tileResolution, param);
+
+			// 自分のマスにだけ描く
+			const int tileX = (i % gridCount) * tileResolution;
+			const int tileY = (i / gridCount) * tileResolution;
+			param.tileOffsetU = static_cast<float>(tileX) / SHADOW_MAP_RESOLUTION;
+			param.tileOffsetV = static_cast<float>(tileY) / SHADOW_MAP_RESOLUTION;
+
+			D3D12_VIEWPORT viewport;
+			viewport.TopLeftX = static_cast<float>(tileX);
+			viewport.TopLeftY = static_cast<float>(tileY);
+			viewport.Width = static_cast<float>(tileResolution);
+			viewport.Height = static_cast<float>(tileResolution);
+			viewport.MinDepth = 0.0f;
+			viewport.MaxDepth = 1.0f;
+			rc.SetViewportAndScissor(viewport);
+			// ※ SetViewportAndScissor はシザリング矩形を左上(0, 0)から作るので、自分のマスに合わせ直す
+			D3D12_RECT scissorRect;
+			scissorRect.left = tileX;
+			scissorRect.top = tileY;
+			scissorRect.right = tileX + tileResolution;
+			scissorRect.bottom = tileY + tileResolution;
+			rc.SetScissorRect(scissorRect);
+
+			// ライトから見る行列(横 = right、縦 = up、奥 = direction)
+			Matrix view = Matrix::Identity;
+			const Vector3* axisList[] = { &shadow.right, &shadow.up, &shadow.direction };
+			for (int axis = 0; axis < 3; axis++)
+			{
+				view.m[0][axis] = axisList[axis]->x;
+				view.m[1][axis] = axisList[axis]->y;
+				view.m[2][axis] = axisList[axis]->z;
+			}
+			view.m[3][0] = -param.centerX;
+			view.m[3][1] = -param.centerY;
+			view.m[3][2] = -param.nearDepth;
+			// 平行投影(写す範囲を -1 ~ 1、奥行きを 0 ~ 1 にする)
+			Matrix projection = Matrix::Identity;
+			projection.m[0][0] = 1.0f / param.halfSize;
+			projection.m[1][1] = 1.0f / param.halfSize;
+			projection.m[2][2] = 1.0f / param.depthRange;
+
+			// ※ Model の行列の定数バッファは 1 つしかないので、1 つのモデルを 1 フレームに 2 回描かない
+			caster.model->Draw(rc, view, projection);
+		}
+
+		// シャドウキャスターリストを毎フレーム空にする
+		m_shadowCasters.clear();
+
+		// 描き終わるまで待つ → 以後テクスチャとして読める
+		rc.WaitUntilFinishDrawingToRenderTarget(m_shadowMap);
+	}
+
+
+	void RenderingEngine::CalcShadowCasterArea(const ShadowCaster& caster, const int tileResolution, SceneLight::ShadowCasterParam& outParam) const
+	{
+		const SceneLight::ShadowParam& shadow = SceneLight::GetInstance().GetLightCB().shadowParam;
+
+		// ライトから見た、体の端から端まで(x = 横、y = 縦、z = 奥行き)
+		Vector3 boundsMin(FLT_MAX, FLT_MAX, FLT_MAX);
+		Vector3 boundsMax(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+		auto addPoint = [&](const Vector3& point)
+		{
+			const Vector3 lightPoint(shadow.right.Dot(point), shadow.up.Dot(point), shadow.direction.Dot(point));
+			boundsMin.x = min(boundsMin.x, lightPoint.x);
+			boundsMin.y = min(boundsMin.y, lightPoint.y);
+			boundsMin.z = min(boundsMin.z, lightPoint.z);
+			boundsMax.x = max(boundsMax.x, lightPoint.x);
+			boundsMax.y = max(boundsMax.y, lightPoint.y);
+			boundsMax.z = max(boundsMax.z, lightPoint.z);
+		};
+
+		const Matrix& world = caster.model->GetWorldMatrix();
+		if (caster.skeleton != nullptr && caster.skeleton->GetNumBones() > 0)
+		{
+			// 骨の位置は、今のポーズに合わせて動く(腕を上げれば広く、しゃがめば小さくなる)
+			for (int i = 0; i < caster.skeleton->GetNumBones(); i++)
+			{
+				const Matrix& bone = caster.skeleton->GetBone(i)->GetWorldMatrix();
+				addPoint(Vector3(bone.m[3][0], bone.m[3][1], bone.m[3][2]));
+			}
+		}
+		else
+		{
+			// 骨が無いモデルは、モデルの箱の 8 つの角
+			for (int i = 0; i < 8; i++)
+			{
+				Vector3 corner(
+					(i & 1) ? caster.localMax.x : caster.localMin.x,
+					(i & 2) ? caster.localMax.y : caster.localMin.y,
+					(i & 4) ? caster.localMax.z : caster.localMin.z);
+				world.Apply(corner);
+				addPoint(corner);
+			}
+		}
+
+		// マスは正方形なので、横と縦の大きい方に合わせる
+		const float sizeX = boundsMax.x - boundsMin.x;
+		const float sizeY = boundsMax.y - boundsMin.y;
+		const float halfSize = max(sizeX, sizeY) * 0.5f + SHADOW_AREA_MARGIN;
+		outParam.halfSize = ceilf(halfSize / SHADOW_AREA_SIZE_STEP) * SHADOW_AREA_SIZE_STEP;
+
+		// 真ん中を、シャドウマップの 1 ピクセルの単位にそろえる(少し動いた時に、影のふちがちらつかないように)
+		const float texelSize = outParam.halfSize * 2.0f / tileResolution;
+		outParam.centerX = floorf((boundsMin.x + boundsMax.x) * 0.5f / texelSize) * texelSize;
+		outParam.centerY = floorf((boundsMin.y + boundsMax.y) * 0.5f / texelSize) * texelSize;
+		outParam.nearDepth = boundsMin.z - SHADOW_AREA_MARGIN;
+		outParam.depthRange = boundsMax.z - boundsMin.z + SHADOW_AREA_MARGIN * 2.0f;
+
+		// 影を落とす一番下の高さ(今いる階の床)
+		outParam.floorY = FindShadowFloorY(Vector3(world.m[3][0], world.m[3][1], world.m[3][2]));
 	}
 
 

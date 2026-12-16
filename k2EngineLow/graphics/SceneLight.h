@@ -65,19 +65,55 @@ namespace nsK2EngineLow
 		};
 
 
+		/** 影を落とすモデルの最大数(CharacterShadow.hlsli の MAX_SHADOW_CASTER と必ず合わせる) */
+		static constexpr int MAX_SHADOW_CASTER = 64;
+
+
 		/**
-		 * @brief シャドウパラメータの構造体
+		 * @brief 影を落とすモデル 1 つ分の構造体(シャドウマップのどのマスに、どの範囲を写したか)
+		 * @details RenderingEngine がシャドウマップを描く時に入れる
+		 */
+		struct ShadowCasterParam
+		{
+			float centerX = 0.0f;			// 写す範囲の真ん中(ライトから見た横)
+			float centerY = 0.0f;			// 写す範囲の真ん中(ライトから見た縦)
+			float halfSize = 1.0f;			// 写す範囲の半分の大きさ
+			float nearDepth = 0.0f;			// 写す範囲の一番手前(ライトの向きの距離)
+			float depthRange = 1.0f;		// 写す範囲の奥行き
+			float floorY = 0.0f;			// これより低い所には影を落とさない(下の階に漏れないように)
+			float tileOffsetU = 0.0f;		// シャドウマップの中のマスの左上(UV)
+			float tileOffsetV = 0.0f;
+		};
+
+
+		/**
+		 * @brief 影の構造体
 		 */
 		struct ShadowParam
 		{
-			float shadowBias;               // シャドウバイアス
-			Vector3 pad4;                   // パディング(空けるだけ)
-			float shadowBiasMin;            // シャドウバイアスの最小値
-			Vector3 pad5;                   // パディング(空けるだけ)
+			Vector3 right;					// ライトから見た横の向き
+			float tileSize;					// マス 1 つの大きさ(UV)
+			Vector3 up;						// ライトから見た縦の向き
+			float atlasSize;				// シャドウマップの解像度(ピクセル)
+			Vector3 direction;				// 影を落とす光の向き
+			int casterNum;					// 影を落とすモデルの数
+			float softness;					// 影を落とす体から 1 離れるごとに、ふちをどれだけぼかすか
+			float maxBlur;					// ぼかす幅の上限(ワールドの長さ)
+			float strength;					// 影の濃さ(0 = 影なし、1 = 直接光が全部消える)
+			float pad;						// パディング(空けるだけ)
+			ShadowCasterParam casterList[MAX_SHADOW_CASTER];
 
 			ShadowParam()
-				: shadowBias(0.005f)
-				, shadowBiasMin(0.0001f)
+				: right(Vector3(1.0f, 0.0f, 0.0f))
+				, tileSize(1.0f)
+				, up(Vector3(0.0f, 0.0f, 1.0f))
+				, atlasSize(1.0f)
+				, direction(Vector3(0.0f, -1.0f, 0.0f))
+				, casterNum(0)
+				, softness(0.025f)
+				, maxBlur(5.0f)
+				, strength(1.0f)
+				, pad(0.0f)
 			{}
 		};
 
@@ -144,8 +180,7 @@ namespace nsK2EngineLow
 			DirectionLight directionLight;		   // ディレクションライト
 			AmbientLight ambientLight;			   // 環境光
 			Light light;						   // ライト
-			Matrix mLVP[4];						   // ライトビュープロジェクション行列
-			ShadowParam shadowParam;			   // シャドウパラメータ
+			ShadowParam shadowParam;			   // 影
 			
 			static const int MAX_POINT_LIGHTS = 4; // 最大ポイントライト数
 			PTLight ptLights[MAX_POINT_LIGHTS];    // ポイントライト
@@ -165,7 +200,6 @@ namespace nsK2EngineLow
 				: directionLight(DirectionLight())
 				, ambientLight(AmbientLight())
 				, light(Light())
-				, mLVP()
 				, shadowParam(ShadowParam())
 				, numPointLights(0)
 				, outlineBaseWidth(0.0f)
@@ -221,31 +255,32 @@ namespace nsK2EngineLow
 		}
 
 		/**
-		 * @brief ライトビュープロジェクション行列を設定
-		 * @param index 何番目のライトか
-		 * @param mLVP ライトビュープロジェクション行列
+		 * @brief 影の付け方を設定
+		 * @param direction 影を落とす光の向き(下向き。傾けるほど影が横に伸びる。明るさの計算に使う SetDirection とは別)
+		 * @param softness 影を落とす体から 1 離れるごとに、ふちをどれだけぼかすか(0 = 全部くっきり)
+		 * @param maxBlur ぼかす幅の上限(ワールドの長さ)
+		 * @param strength 影の濃さ(0 = 影なし、1 = 直接光が全部消える)
 		 */
-		void SetLightProjMatrix(int index, const Matrix& mlvp)
+		void SetShadow(const Vector3& direction, const float softness, const float maxBlur, const float strength)
 		{
-			m_lightCB.mLVP[index] = mlvp;
-		}
+			ShadowParam& shadow = m_lightCB.shadowParam;
+			shadow.softness = softness;
+			shadow.maxBlur = maxBlur;
+			shadow.strength = strength;
 
-		/**
-		 * @brief シャドウバイアスを設定
-		 * @param bias シャドウバイアス
-		 */
-		void SetShadowBias(float bias)
-		{
-			m_lightCB.shadowParam.shadowBias = bias;
-		}
+			// 向きが決まらない時は、前の向きのままにする
+			if (direction.LengthSq() <= 0.0f) return;
+			shadow.direction = direction;
+			shadow.direction.Normalize();
 
-		/**
-		 * @brief シャドウバイアスの最小値を設定
-		 * @param biasMin シャドウバイアスの最小値
-		 */
-		void SetShadowBiasMin(float biasMin)
-		{
-			m_lightCB.shadowParam.shadowBiasMin = biasMin;
+			// ライトから見た横・縦の向き。縦はワールドの Z に合わせる
+			// ※ 光が Z と平行な時は、横が決まらなくなるので Y に合わせる
+			const bool isAlongZ = fabsf(shadow.direction.z) > 0.99f;
+			const Vector3 upBase = isAlongZ ? Vector3(0.0f, 1.0f, 0.0f) : Vector3(0.0f, 0.0f, 1.0f);
+			shadow.right.Cross(upBase, shadow.direction);
+			shadow.right.Normalize();
+			shadow.up.Cross(shadow.direction, shadow.right);
+			shadow.up.Normalize();
 		}
 
 		/**
