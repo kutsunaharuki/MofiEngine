@@ -742,14 +742,8 @@ namespace app
 
 		// 今のピントが、選んだ被写体に合っているかどうか(被写体がいなければ、合っていない)
 		// ※ ここで return すると、被写体がいないときに撮った写真が記録されず、前の結果が残ってしまう
-		// ※ 真ん中の十字が、被写体の輪郭線(体)の中に入っている(範囲内の)時だけ、合っている扱いにする
-		bool isInFocus = false;
-		if (focusSubject != nullptr && m_finderController.IsSubjectInRange())
-		{
-			// ファインダーのカメラから、被写体のピントを合わせる位置(体の中心)までの距離
-			Vector3 toSubject = focusSubject->GetFocusPosition() - m_photoCapture.GetFinderCamera().GetPosition();
-			isInFocus = m_photoCapture.IsInFocus(toSubject.Length());
-		}
+		// ※ 画面でくっきり見えているのに、合っていない扱いにならないように、オートフォーカスの判定をそのまま使う
+		const bool isInFocus = m_finderController.IsSubjectInFocus();
 
 		// ファインダーのチェック欄を、今の写り方で入れる(覗いている時だけ)
 		UpdateFinderCheck(focusSubject, isInFocus);

@@ -26,7 +26,7 @@ namespace app
 		 * @brief ファインダー(写真撮影)の操作
 		 * @details 操作 : Y で覗く / やめる、RB1 / LB1 でズーム、RT(RB2) で撮影。
 		 *          ピントはオートフォーカス。顔が真ん中のグリッドの中にある被写体のうち、一番真ん中に近いものに合わせる。
-		 *          被写体の顔のまわりに丸を出し、真ん中の十字が丸の中に入っていれば「範囲内」になる。
+		 *          画面で被写体がくっきり見えていれば、照合でも「ピントが合っている」になる。
 		 *          構えている間だけ、ファインダーの UI(FinderMenu)を出す。撮影には、クールタイムがある
 		 *
 		 * シーンからの呼び方(1フレーム)
@@ -83,10 +83,10 @@ namespace app
 			 */
 			const IPhotoSubject* GetFocusSubject() const { return m_focusSubject; }
 			/**
-			 * @brief ピントを合わせている被写体が「範囲内」か
-			 * @return 真ん中の十字が、被写体の輪郭線(体)の中に入っていれば true
+			 * @brief 今のピントが、被写体に合っているか(チェック欄と照合の両方で使う)
+			 * @return 画面でくっきり見えていれば true(被写体がいなければ false)
 			 */
-			bool IsSubjectInRange() const { return m_isSubjectInRange; }
+			bool IsSubjectInFocus() const { return m_isSubjectInFocus; }
 			/**
 			 * @brief ファインダーのチェック欄に、今の写り方で合っているかを入れる
 			 * @param isFaceVisible 顔が見えるか
@@ -141,14 +141,7 @@ namespace app
 			 */
 			bool FindFocusSubject(SubjectOnScreen& out);
 			/**
-			 * @brief 真ん中の十字が、被写体の輪郭線の中にあるか
-			 * @param subject 被写体
-			 * @return 画面の真ん中からまっすぐ飛ばしたレイが、最初に被写体の体に当たれば true
-			 * @details 輪郭線は体の形に沿って出ているので、体(当たり判定)に当たるかで見る。レイは 1 本だけなので軽い
-			 */
-			bool IsCenterOnSubject(const IPhotoSubject& subject);
-			/**
-			 * @brief 選んだ被写体にピントを合わせて、範囲内(十字が輪郭線の中)かを判定する
+			 * @brief 選んだ被写体にピントを合わせて、合っているかを判定する
 			 */
 			void AutoFocus();
 			/**
@@ -169,8 +162,8 @@ namespace app
 			ui::FinderMenu* m_finderMenu;
 			/** ピントを合わせている被写体 */
 			const IPhotoSubject* m_focusSubject;
-			/** ピントを合わせている被写体が「範囲内」か */
-			bool m_isSubjectInRange;
+			/** 今のピントが、被写体に合っているか */
+			bool m_isSubjectInFocus;
 			/** 調整用パラメーター */
 			util::Parameter<FinderParameter> m_parameter;
 			/** 被写体のリスト */
