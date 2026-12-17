@@ -1,6 +1,6 @@
 ﻿/**
  * @file PhotoMatchDebugWindow.cpp
- * @brief 照合のデバッグ表示(今の写り方を出して、見本の数値を決める道具)
+ * @brief 照合のデバッグ表示(今の写り方と、最後に撮った写真の照合の結果)
  */
 #include "stdafx.h"
 #include "PhotoMatchDebugWindow.h"
@@ -10,7 +10,6 @@
 #include "Source/Actor/Character/Enemy/EnemyBase.h"
 #include "Source/Mission/ShotMeasure.h"
 #include "Source/Mission/MissionManager.h"
-#include <cstdio>
 
 
 namespace app
@@ -27,8 +26,6 @@ namespace app
 			const ImU32 ARROW_COLOR = IM_COL32(255, 60, 60, 255);
 			/** 画面の半分(UI の座標は真ん中が原点なので、左上を原点にするときに足す) */
 			constexpr float HALF = 0.5f;
-			/** クリップボードに入れる文字の最大の長さ */
-			constexpr int SAMPLE_TEXT_SIZE = 256;
 
 
 			/**
@@ -55,10 +52,6 @@ namespace app
 				"FaceAngle",
 				"FaceBlocked",
 				"FaceInFrame",
-				"Yaw",
-				"Pitch",
-				"Size",
-				"Position",
 			};
 
 			// MATCH_ITEM_NAME_LIST の数と、MatchItem の数が合っているかをコンパイル時にチェック
@@ -104,23 +97,12 @@ namespace app
 			ImGui::Text("In front : %s", measure.isFaceInFront ? "yes" : "no");
 			ImGui::Text("Screen   : %.0f, %.0f", measure.faceScreenPosition.x, measure.faceScreenPosition.y);
 
-			// 角度・大きさ・位置(見本と比べる値)
-			ImGui::SeparatorText("Sample values");
+			// 角度・大きさ・位置(照合には使わない。見るだけ)
+			ImGui::SeparatorText("Measure");
 			ImGui::Text("Yaw      : %.1f deg", measure.yawDeg);
 			ImGui::Text("Pitch    : %.1f deg", measure.pitchDeg);
 			ImGui::Text("Size     : %.3f", measure.size);
 			ImGui::Text("Position : %.3f, %.3f", measure.position.x, measure.position.y);
-
-			// 今の値を、MissionList.json の "sample" の形でクリップボードへ(貼るだけで見本になる)
-			if (ImGui::Button("Copy as sample"))
-			{
-				char text[SAMPLE_TEXT_SIZE];
-				sprintf_s(text, "\"sample\":{ \"yawDeg\":%.1f, \"pitchDeg\":%.1f, \"size\":%.3f, \"position\":[%.3f, %.3f] }",
-					measure.yawDeg, measure.pitchDeg, measure.size, measure.position.x, measure.position.y);
-				ImGui::SetClipboardText(text);
-			}
-			ImGui::SameLine();
-			ImGui::TextDisabled("-> paste into MissionList.json");
 
 			ImGui::End();
 

@@ -31,10 +31,6 @@ namespace app
 				const nlohmann::json& item = parent["tolerance"];
 				tolerance.faceAngleMax = util::JsonConverter::ToFloat(item, "faceAngleMax", base.faceAngleMax);
 				tolerance.screenMargin = util::JsonConverter::ToFloat(item, "screenMargin", base.screenMargin);
-				tolerance.yawDeg = util::JsonConverter::ToFloat(item, "yawDeg", base.yawDeg);
-				tolerance.pitchDeg = util::JsonConverter::ToFloat(item, "pitchDeg", base.pitchDeg);
-				tolerance.size = util::JsonConverter::ToFloat(item, "size", base.size);
-				tolerance.position = util::JsonConverter::ToFloat(item, "position", base.position);
 				return tolerance;
 			}
 
@@ -109,18 +105,6 @@ namespace app
 				// ※ json(ファイル全体)ではなく item(このミッション)を渡す。json だと共通の値がそのまま入るだけになる
 				mission.tolerance = ReadTolerance(item, m_commonTolerance);
 
-				if (item.contains("sample"))
-				{
-					// ※ キーの名前は PhotoMatchDebugWindow の「Copy as sample」と同じにする(違うとエラーにならず 0 になる)
-					const nlohmann::json& sample = item["sample"];
-					mission.hasSample = true;
-					mission.sample.yawDeg = util::JsonConverter::ToFloat(sample, "yawDeg", 0.0f);
-					mission.sample.pitchDeg = util::JsonConverter::ToFloat(sample, "pitchDeg", 0.0f);
-					mission.sample.size = util::JsonConverter::ToFloat(sample, "size", 0.0f);
-					mission.sample.position = util::JsonConverter::ToVector2(sample, "position", Vector2(0.5f, 0.5f));
-					mission.sample.poseTime = util::JsonConverter::ToFloat(sample, "poseTime", mission.sample.poseTime);
-				}
-
 				// ミッションの一覧にミッションの構造を入れる
 				m_missionList.push_back(mission);
 			}
@@ -187,7 +171,7 @@ namespace app
 			// 進行中のミッションが無ければ、照合しない
 			record.status = ShotStatus::NoMission;
 
-			// 結果を覚えたミッションの番号(ジャッジの UI で見本の絵を出すのに使う)
+			// 結果を覚えたミッションの番号(写真の記録に残す)
 			int lastMissionIndex = -1;
 
 			for (int missionIndex = 0; missionIndex < static_cast<int>(m_missionList.size()); ++missionIndex)
@@ -197,7 +181,7 @@ namespace app
 				// まだ受け取っていないミッションと、終わったミッションは数えない
 				if (mission.phase != MissionPhase::Shooting) continue;
 
-				// 見本と撮った写真を照合
+				// 撮った写真がミッションの条件に合っているかを照合
 				const MatchResult result = MissionJudge::Judge(shot, mission);
 				// 狙いの悪党のミッションの結果を覚える
 				const bool isTargetMission = result.isSuccess[static_cast<size_t>(MatchItem::Target)];

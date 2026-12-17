@@ -1,7 +1,7 @@
 ﻿/**
  * @file ShotMeasure.h
  * @brief 撮った瞬間に悪党がどう写っているかを測る
- * @details 見本や許容値は知らない。判定は MissionJudge が行うようにする。
+ * @details 許容値は知らない。判定は MissionJudge が行うようにする。
  */
 #pragma once
 

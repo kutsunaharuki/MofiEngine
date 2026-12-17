@@ -94,9 +94,6 @@
     <Filter Include="Source\Actor\Character\Visitor\Object">
       <UniqueIdentifier>{dc47d0bd-764e-4128-9139-b8f750299570}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\UI\SampleMenu">
-      <UniqueIdentifier>{a1fcf144-973d-485c-8497-110241eefb54}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\UI\ResultMenu">
       <UniqueIdentifier>{5d3b7a2e-8c41-4f6b-9e17-2b6c4a9f0d35}</UniqueIdentifier>
     </Filter>
@@ -354,12 +351,6 @@
     <ClCompile Include="Source\DebugTool\PhotoMatchDebugWindow.cpp">
       <Filter>Source\DebugTool</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Mission\PhotoSampleRenderer.cpp">
-      <Filter>Source\Mission</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\UI\SampleMenu\SampleMenu.cpp">
-      <Filter>Source\UI\SampleMenu</Filter>
-    </ClCompile>
     <ClCompile Include="Source\UI\ResultMenu\ResultMenu.cpp">
       <Filter>Source\UI\ResultMenu</Filter>
     </ClCompile>
@@ -404,9 +395,6 @@
     </ClCompile>
     <ClCompile Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.cpp">
       <Filter>Source\UI\TitlePressButtonMenu</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Actor\Character\Boy\PhotoChance.cpp">
-      <Filter>Source\Actor\Character\Boy</Filter>
     </ClCompile>
     <ClCompile Include="Source\Actor\Character\Guard\Guard.cpp">
       <Filter>Source\Actor\Character\Guard</Filter>
@@ -659,12 +647,6 @@
     <ClInclude Include="Source\DebugTool\PhotoMatchDebugWindow.h">
       <Filter>Source\DebugTool</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Mission\PhotoSampleRenderer.h">
-      <Filter>Source\Mission</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\UI\SampleMenu\SampleMenu.h">
-      <Filter>Source\UI\SampleMenu</Filter>
-    </ClInclude>
     <ClInclude Include="Source\UI\ResultMenu\ResultMenu.h">
       <Filter>Source\UI\ResultMenu</Filter>
     </ClInclude>
@@ -709,9 +691,6 @@
     </ClInclude>
     <ClInclude Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.h">
       <Filter>Source\UI\TitlePressButtonMenu</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Actor\Character\Boy\PhotoChance.h">
-      <Filter>Source\Actor\Character\Boy</Filter>
     </ClInclude>
     <ClInclude Include="Source\Actor\Character\Guard\Guard.h">
       <Filter>Source\Actor\Character\Guard</Filter>

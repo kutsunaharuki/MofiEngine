@@ -200,7 +200,6 @@ namespace app
 			, m_chaseRepathTimer(0.0f)
 			, m_prevLostPosition(Vector3::Zero)
 			, m_hasLostBefore(false)
-			, m_waryTimer(0.0f)
 			, m_isAlarm(false)
 			, m_giveUpTimer(0.0f)
 			, m_isWanted(false)
@@ -289,8 +288,6 @@ namespace app
 			// 世界の時間で進める(スローモーションで遅くなる)
 			const float deltaTime = util::WorldTime::GetDeltaTime();
 
-			// 気を付けている時間を減らす
-			if (m_waryTimer > 0.0f) m_waryTimer -= deltaTime;
 			// 追いかけるのをあきらめた後の、主人公を見ない時間を減らす
 			if (m_giveUpTimer > 0.0f) m_giveUpTimer -= deltaTime;
 
@@ -559,7 +556,6 @@ namespace app
 			m_isPlayerMarked = false;
 			m_lostTimer = 0.0f;
 			m_hasLostBefore = false;
-			m_waryTimer = 0.0f;
 			m_giveUpTimer = 0.0f;
 			m_vision.Reset();
 
@@ -947,18 +943,6 @@ namespace app
 		}
 
 
-		void EnemyBase::NotifyLeanShot(const Vector3& pillarPosition)
-		{
-			// 柱から遠ければ気にしない
-			const EnemyParameter& parameter = m_enemyParameter.Get();
-			const Vector3 toPillar = pillarPosition - m_transform.GetWorldPosition();
-			if (toPillar.LengthSq() > parameter.pillarWaryDistance * parameter.pillarWaryDistance) return;
-
-			// しばらく気を付ける(主人公に早く気づく)
-			m_waryTimer = parameter.waryTime;
-		}
-
-
 		void EnemyBase::StartFound()
 		{
 			if (m_isFound || m_characterStateMachine == nullptr) return;
@@ -1020,10 +1004,10 @@ namespace app
 				return;
 			}
 
-			// 調べに来ている間(音がした所・見失った所)と、気を付けている間(柱からのぞいて撮られた)は、早く気づく
+			// 調べに来ている間(音がした所・見失った所)は、早く気づく
 			const EnemyParameter& parameter = m_enemyParameter.Get();
 			ai::VisionSetting lookSetting = setting;
-			if (GetEnemyStateMachine()->IsInvestigating() || m_waryTimer > 0.0f)
+			if (GetEnemyStateMachine()->IsInvestigating())
 			{
 				lookSetting.noticeTime *= parameter.investigateNoticeRate;
 			}

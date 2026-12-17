@@ -286,57 +286,5 @@ namespace app
 			void Update() override;
 			void Exit() override;
 		};
-
-
-
-
-		/*****************************************************/
-
-
-		/**
-		 * @brief 柱の左からのぞいて、カメラを構えるステート
-		 * @details しゃがんでいれば、しゃがんだままのぞく(R3 で切りかえると、アニメーションも変わる)
-		 */
-		class BoyLeanLeftState : public BoyStateBase
-		{
-			appState(BoyLeanLeftState);
-
-		public:
-			explicit BoyLeanLeftState(BoyStateMachine& stateMachine) : BoyStateBase(stateMachine), m_isCrouchAnimation(false) {}
-
-			void Enter() override;
-			void Update() override;
-			void Exit() override;
-
-		private:
-			/** しゃがんでのぞくアニメーションを再生しているか */
-			bool m_isCrouchAnimation;
-		};
-
-
-
-
-		/*****************************************************/
-
-
-		/**
-		 * @brief 柱の右からのぞいて、カメラを構えるステート
-		 * @details しゃがんでいれば、しゃがんだままのぞく(R3 で切りかえると、アニメーションも変わる)
-		 */
-		class BoyLeanRightState : public BoyStateBase
-		{
-			appState(BoyLeanRightState);
-
-		public:
-			explicit BoyLeanRightState(BoyStateMachine& stateMachine) : BoyStateBase(stateMachine), m_isCrouchAnimation(false) {}
-
-			void Enter() override;
-			void Update() override;
-			void Exit() override;
-
-		private:
-			/** しゃがんでのぞくアニメーションを再生しているか */
-			bool m_isCrouchAnimation;
-		};
 	}
 }

@@ -138,7 +138,7 @@ namespace app
 
 			m_prevEyePos = m_target->GetWorldPosition();
 			m_prevEyePos.y += m_parameter.Get().eyeHeight;
-			// しゃがむと下がる・柱からのぞくと横にずれる
+			// しゃがむと下がる
 			m_prevEyePos += m_eyeOffset;
 
 			return m_prevEyePos;

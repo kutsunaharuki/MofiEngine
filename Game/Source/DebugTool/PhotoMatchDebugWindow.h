@@ -1,6 +1,6 @@
 ﻿/**
  * @file PhotoMatchDebugWindow.h
- * @brief 照合のデバッグ表示(今の写り方を出して、見本の数値を決める道具)
+ * @brief 照合のデバッグ表示(今の写り方と、最後に撮った写真の照合の結果)
  */
 #pragma once
 
@@ -25,7 +25,6 @@ namespace app
 		/**
 		 * @brief 照合のデバッグ表示
 		 * @details Debug の時だけ出す。ピントの被写体の悪党を毎フレーム測って、値と顔の向きの矢印を出す。
-		 *          「Copy as sample」で、今の値を MissionList.json の "sample" の形でクリップボードに入れる(貼るだけで見本になる)
 		 *          表示するものは InGameScene が持っていて、ここは借りて見せるだけ(作る・消すはしない)
 		 */
 		class PhotoMatchDebugWindow : public Noncopyable

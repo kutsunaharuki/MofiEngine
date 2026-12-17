@@ -219,7 +219,7 @@ namespace app
 			 * @brief あとから絵(テクスチャ)を渡す
 			 * @param texture オフスクリーンで描いた絵など(渡した側が持ち続ける)
 			 * @details JSON の "asset" を空にして "texture":true にした UI に使う。
-			 *          違う絵を渡した時だけスプライトを作り直す(見本のミッションが変わった時など)
+			 *          違う絵を渡した時だけスプライトを作り直す(別の写真に変わった時など)
 			 */
 			void SetTexture(Texture& texture);
 

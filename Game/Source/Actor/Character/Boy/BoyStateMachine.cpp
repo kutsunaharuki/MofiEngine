@@ -42,8 +42,6 @@ namespace app
 			AddState<BoyCrouchWalkState>(*this);
 			AddState<BoyCrouchCameraState>(*this);
 			AddState<BoyCrouchPhotoWalkState>(*this);
-			AddState<BoyLeanLeftState>(*this);
-			AddState<BoyLeanRightState>(*this);
 		}
 
 
@@ -84,10 +82,6 @@ namespace app
 			// ファインダーを覗いて止まっている時
 			if (isFinderActive)
 			{
-				// 柱の近くなら、柱からのぞく(しゃがんでいれば、しゃがんだままのぞく)
-				const EnLeanSide leanSide = m_boy->GetLeanSide();
-				if (leanSide == EnLeanSide::Left) return FindState(BoyLeanLeftState::ID());
-				if (leanSide == EnLeanSide::Right) return FindState(BoyLeanRightState::ID());
 				// しゃがんでいれば、しゃがんで構える
 				if (m_isCrouching) return FindState(BoyCrouchCameraState::ID());
 				return FindState(BoyPhotoIdleState::ID());

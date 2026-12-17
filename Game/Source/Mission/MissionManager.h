@@ -42,7 +42,7 @@ namespace app
 			actor::EnemyBase::EnemyType subjectType = actor::EnemyBase::EnemyType::Max;
 			/** 照合の結果(Counted / Failed の時だけ使う) */
 			MatchResult result;
-			/** 比べたミッションの番号(ミッションの一覧の順番。比べていなければ -1。見本の絵を出すのに使う) */
+			/** 比べたミッションの番号(ミッションの一覧の順番。比べていなければ -1) */
 			int missionIndex = -1;
 		};
 
@@ -105,7 +105,7 @@ namespace app
 			 */
 			const std::vector<MissionData>& GetMissionList() const { return m_missionList; }
 			/**
-		 	 * @brief 見本を取得
+		 	 * @brief 照合の許容値を取得(全部のミッションに共通の値)
 			 */
 			const MatchTolerance GetMatchTolerance() const { return m_commonTolerance; }
 			/**

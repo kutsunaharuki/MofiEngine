@@ -92,8 +92,6 @@
   "sameLostDistance":300.0,
   "alertSearchRadius":600.0,
   "alertSearchPointCount":3,
-  "pillarWaryDistance":600.0,
-  "waryTime":30.0,
   "hearDistance":800.0,
   "investigateNoticeRate":0.4,
 

@@ -212,23 +212,12 @@ namespace app
 			 */
 			EnemyBase* FindFoundEnemy() const;
 			/**
-			 * @brief 登録された敵の位置を、一覧に入れる(前の中身は消す)
-			 * @param positionList 入れる先(毎フレーム作り直さないように、呼ぶ側が持っておく)
-			 */
-			void CollectPositions(std::vector<Vector3>& positionList) const;
-			/**
 			 * @brief 登録された敵みんなに、シャッター音を聞かせる
 			 * @param soundPosition 音がした所
 			 * @param photographedEnemy 撮られた悪党(この悪党だけが主人公をマークする)
 			 * @details 聞こえるかどうか(距離)は、悪党ごとに決める
 			 */
 			void NotifyShutterSound(const Vector3& soundPosition, const EnemyBase* photographedEnemy);
-			/**
-			 * @brief 登録された敵みんなに、柱からのぞいて撮られたことを伝える
-			 * @param pillarPosition 柱の位置
-			 * @details 気を付けるかどうか(距離)は、悪党ごとに決める
-			 */
-			void NotifyLeanShot(const Vector3& pillarPosition);
 
 
 		private:

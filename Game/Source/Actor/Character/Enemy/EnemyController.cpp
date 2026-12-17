@@ -452,32 +452,11 @@ namespace app
 		}
 
 
-		void EnemyController::CollectPositions(std::vector<Vector3>& positionList) const
-		{
-			positionList.clear();
-			for (const EnemyEntry& entry : m_enemyList)
-			{
-				// 捕まった悪党は、もう館の中にいない
-				if (entry.enemy->IsArrested()) continue;
-				positionList.push_back(entry.enemy->GetTransform().GetWorldPosition());
-			}
-		}
-
-
 		void EnemyController::NotifyShutterSound(const Vector3& soundPosition, const EnemyBase* photographedEnemy)
 		{
 			for (EnemyEntry& entry : m_enemyList)
 			{
 				entry.enemy->HearShutterSound(soundPosition, entry.enemy == photographedEnemy);
-			}
-		}
-
-
-		void EnemyController::NotifyLeanShot(const Vector3& pillarPosition)
-		{
-			for (EnemyEntry& entry : m_enemyList)
-			{
-				entry.enemy->NotifyLeanShot(pillarPosition);
 			}
 		}
 

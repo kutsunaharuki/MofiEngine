@@ -102,14 +102,8 @@ namespace app
 			// シャッター音
 			/** シャッター音が聞こえる距離(撮った所から、これより遠いと聞こえない) */
 			float hearDistance;
-			/** 調べに来ている間(音がした所・見失った所)と、気を付けている間の、気づく時間の倍率(小さいほど早く気づく) */
+			/** 調べに来ている間(音がした所・見失った所)の、気づく時間の倍率(小さいほど早く気づく) */
 			float investigateNoticeRate;
-
-			// 柱からのぞいて撮られた時
-			/** のぞいて撮られた柱から、この距離の中にいる悪党は気を付けるようになる */
-			float pillarWaryDistance;
-			/** 気を付けている時間(秒) */
-			float waryTime;
 
 			// 警報
 			/** 警報が鳴っている間の、気づく時間の倍率(小さいほど早く気づく。調べに来ている間の倍率とも掛け合わせる) */
@@ -153,8 +147,6 @@ namespace app
 				, sameLostDistance(300.0f)
 				, hearDistance(800.0f)
 				, investigateNoticeRate(0.4f)
-				, pillarWaryDistance(600.0f)
-				, waryTime(30.0f)
 				, alarmNoticeRate(0.5f)
 				, alarmViewDistanceRate(1.3f)
 				, giveUpTime(5.0f)
@@ -224,7 +216,7 @@ namespace app
 				headBone = file.GetString("headBone", headBone);
 				headForwardLocal = file.GetVector3("headForwardLocal", headForwardLocal);
 
-				// 手のボーンの名前(見本の絵で、絵画を持たせる)
+				// 手のボーンの名前(盗んだ絵画を両手でつかむ)
 				leftHandBone = file.GetString("leftHandBone", leftHandBone);
 				rightHandBone = file.GetString("rightHandBone", rightHandBone);
 
@@ -262,10 +254,6 @@ namespace app
 				// シャッター音
 				hearDistance = file.GetFloat("hearDistance", hearDistance);
 				investigateNoticeRate = file.GetFloat("investigateNoticeRate", investigateNoticeRate);
-
-				// 柱からのぞいて撮られた時
-				pillarWaryDistance = file.GetFloat("pillarWaryDistance", pillarWaryDistance);
-				waryTime = file.GetFloat("waryTime", waryTime);
 
 				// 警報
 				alarmNoticeRate = file.GetFloat("alarmNoticeRate", alarmNoticeRate);

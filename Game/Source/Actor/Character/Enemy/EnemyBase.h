@@ -307,17 +307,6 @@ namespace app
 			 */
 			bool IsPlayerMarked() const { return m_isPlayerMarked; }
 			/**
-			 * @brief 柱からのぞいて撮られたことを知らせる(その柱の近くにいれば、しばらく気を付ける)
-			 * @param pillarPosition のぞいて撮られた柱の位置
-			 * @details 柱から pillarWaryDistance の中にいれば、waryTime の間、主人公に早く気づく
-			 */
-			void NotifyLeanShot(const Vector3& pillarPosition);
-			/**
-			 * @brief 気を付けているか
-			 * @return 気を付けていれば true(デバッグで表示する)
-			 */
-			bool IsWary() const { return m_waryTimer > 0.0f; }
-			/**
 			 * @brief 主人公を見つけた(見つけたステートになり、主人公の方へ走っていく)
 			 * @details 警戒・盗み・道順はやめる。一度見つけたら、もどらない。Start 前に呼ばれた時は何もしない
 			 */
@@ -512,8 +501,6 @@ namespace app
 			Vector3 m_prevLostPosition;
 			/** 前に主人公を見失ったことがあるか */
 			bool m_hasLostBefore;
-			/** 気を付けている残りの時間(秒。柱からのぞいて撮られた時) */
-			float m_waryTimer;
 			/** 警報が鳴っているか(鳴っている間は、主人公に早く・遠くから気づく) */
 			bool m_isAlarm;
 			/** 追いかけるのをあきらめてから、主人公を見ない残りの時間(秒。警備員に守られた時) */

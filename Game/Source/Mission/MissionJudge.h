@@ -15,14 +15,6 @@ namespace app
 	namespace mission
 	{
 		/**
-		 * 構図(左右・上下の角度、大きさ、位置)も照合するか
-		 * ※ 細かすぎて難しく、面白くなかったので見ない(顔が見える・盗んでいる・ピントだけで決める)
-		 *    もう一度見る時は true にする(照合ジャッジの画面にも、構図の項目がまた出る)
-		 */
-		constexpr bool IS_CHECK_COMPOSITION = false;
-
-
-		/**
 		 * @brief 照合の項目(判定の順番)
 		 */
 		enum class MatchItem : uint8_t
@@ -33,32 +25,18 @@ namespace app
 			FaceAngle,		// 顔がこちらを向いているか
 			FaceBlocked,	// 顔が隠れていないか
 			FaceInFrame,	// 顔が枠の中か
-			Yaw,			// 左右の角度
-			Pitch,			// 上下の角度
-			Size,			// 大きさ
-			Position,		// 位置
 			Max
 		};
-		/**
-		 * @brief 構図の項目か(左右・上下の角度、大きさ、位置)
-		 * @param item 項目
-		 * @return 構図の項目なら true
-		 */
-		inline bool IsCompositionItem(const MatchItem item)
-		{
-			return item == MatchItem::Yaw || item == MatchItem::Pitch
-				|| item == MatchItem::Size || item == MatchItem::Position;
-		}
 
-		
+
 		/**
-		 * @brief 照合の結果(項目ごとの合否と見本のずれ)
+		 * @brief 照合の結果(項目ごとの合否とずれ)
 		 */
 		struct MatchResult
 		{
 			/** 項目ごとの合否 */
 			std::array<bool, static_cast<size_t>(MatchItem::Max)> isSuccess = {};
-			/** 項目ごとのずれ(UI で「あと右へ 20°」と出すときに使用) */
+			/** 項目ごとのずれ(顔の向きだけ入れる。許容値を何度超えたか) */
 			std::array<float, static_cast<size_t>(MatchItem::Max)> diff	   = {};
 
 			/** 全部の項目が成功しているか */
@@ -102,7 +80,7 @@ namespace app
 		{
 		public:
 			/**
-			 * @brief 撮った写真をミッションの見本と照合する
+			 * @brief 撮った写真が、ミッションの条件に合っているかを照合する
 			 * @param shot 撮った瞬間の情報
 			 * @param mission ミッション
 			 * @return 項目ごとの合否のずれ

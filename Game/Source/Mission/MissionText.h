@@ -43,10 +43,6 @@ namespace app
 			case MatchItem::FaceAngle:   return L"顔の向き";
 			case MatchItem::FaceBlocked: return L"顔が隠れている";
 			case MatchItem::FaceInFrame: return L"顔が枠の外";
-			case MatchItem::Yaw:         return L"左右の角度";
-			case MatchItem::Pitch:       return L"上下の角度";
-			case MatchItem::Size:        return L"大きさ";
-			case MatchItem::Position:    return L"位置";
 			default:                     return L"";
 			}
 		}
@@ -67,10 +63,6 @@ namespace app
 			case MatchItem::FaceAngle:   return L"顔がこちらを向いている";
 			case MatchItem::FaceBlocked: return L"顔が隠れていない";
 			case MatchItem::FaceInFrame: return L"顔が画面の中";
-			case MatchItem::Yaw:         return L"左右の角度";
-			case MatchItem::Pitch:       return L"上下の角度";
-			case MatchItem::Size:        return L"大きさ";
-			case MatchItem::Position:    return L"位置";
 			default:                     return L"";
 			}
 		}

@@ -19,7 +19,6 @@
 #include "Source/Stage/LightController.h"
 #include "Source/Stage/AlarmController.h"
 #include "Source/Stage/GuideArrowController.h"
-#include "Source/Actor/Character/Boy/PhotoChance.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
 #include <atomic>
 #include <memory>
@@ -162,11 +161,6 @@ namespace app
 		 */
 		void DrawGameLoopDebug();
 		/**
-		 * @brief 柱からのぞけるかを調べて、主人公に渡す
-		 * @details ファインダーを覗いている時だけ調べる(覗いていなければ、のぞかない)
-		 */
-		void UpdatePhotoChance();
-		/**
 		 * @brief 近くの悪党に、シャッター音を聞かせる(音がした所へ見に来る)
 		 * @param focusSubject 撮った時のピントの被写体
 		 * @details 悪党の顔か背中(頭)が写っていて、間に物が無い時だけ音が出る。
@@ -177,10 +171,6 @@ namespace app
 		 * @brief 追いかけられている間の「！」を動かす(見失われたら消して、元に戻る)
 		 */
 		void UpdateFoundMark();
-		/**
-		 * @brief 柱からのぞいて撮った時の処理(その柱はしばらく使えない。柱の近くの悪党は気を付ける)
-		 */
-		void NotifyLeanShot();
 		/**
 		 * @brief 「！」を、見つけた悪党の頭の上に置く
 		 */
@@ -345,10 +335,6 @@ namespace app
 		nsK2EngineLow::PhotoCapture m_photoCapture;
 		/** 主人公 */
 		std::unique_ptr<app::actor::Boy> m_boy;
-		/** フォトチャンス(柱からのぞいて撮れるかを調べる) */
-		actor::PhotoChance m_photoChance;
-		/** 悪党の位置の一覧(フォトチャンスに渡す。毎フレーム作り直さないように持っておく) */
-		std::vector<Vector3> m_enemyPositionList;
 		/** ステージ(置物) */
 		std::unique_ptr<app::stage::Stage> m_stage;
 		/** ステージエディタ(Debug の時だけ作る。Release では nullptr) */
@@ -364,7 +350,7 @@ namespace app
 		debug::NavigationDebugWindow m_navigationDebugWindow;
 		/** 読み込み時間の計測と表示 */
 		debug::LoadTimeWindow m_loadTimeWindow;
-		/** 照合のデバッグ表示(今の写り方を出して、見本の数値を決める道具。Debug の時だけ) */
+		/** 照合のデバッグ表示(今の写り方と、最後に撮った写真の照合の結果を出す。Debug の時だけ) */
 		debug::PhotoMatchDebugWindow m_photoMatchDebugWindow;
 
 		/** 経路探索の地図(悪党と一般客が使う) */

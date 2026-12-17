@@ -350,10 +350,6 @@ namespace app
 			m_boy->SetGameCamera(m_gameCamera.get());
 			m_gameCamera->Update();
 
-			// 柱からのぞける所(フォトチャンス)を調べるために、ステージから柱を集める
-			// ※ 画面の横の広さも覚えるので、カメラを更新した後に呼ぶ
-			m_photoChance.Initialize(*m_stage, m_boy->GetParameter().leanPillarName);
-
 			// 経路探索のデバッグ表示に、見せるものを渡す(全部作り終わってから渡す)
 			debug::NavigationDebugWindow::Target navigationDebugTarget;
 			navigationDebugTarget.boy = m_boy.get();
@@ -669,8 +665,6 @@ namespace app
 
 		// 主人公の更新(ファインダーを覗いている間は、撮影ステートになる)
 		m_boy->SetIsFinderActive(m_photoCapture.IsFinderActive());
-		// 柱からのぞけるか(ファインダーを覗いている時だけ調べる)
-		UpdatePhotoChance();
 		// ステージエディタのパースの画面で、右クリック + WASD でカメラを飛ばしている間は、主人公を動かさない
 		// ※ WASD は主人公の移動にも使っているので、止めないと一緒に歩いてしまう
 		const bool isEditorCameraFlying = m_stageEditor != nullptr && m_stageEditor->IsCameraFlying();
@@ -683,7 +677,7 @@ namespace app
 		// ファインダーを覗いている間だけ、1人称にする
 		m_gameCamera->SetFirstPeerson(m_photoCapture.IsFinderActive());
 		m_gameCamera->SetZoomRatio(m_photoCapture.GetFinderZoomRatio());
-		// しゃがむと目が下がる・柱からのぞくと目が横にずれる
+		// しゃがむと目が下がる
 		m_gameCamera->SetEyeOffset(m_boy->GetEyeOffset());
 		m_gameCamera->Update();
 
@@ -738,7 +732,7 @@ namespace app
 		// オートフォーカスが選んだ被写体(いなければ nullptr)
 		const camera::IPhotoSubject* focusSubject = m_finderController.GetFocusSubject();
 
-		// 照合のデバッグ表示(Debug の時だけ。今の写り方を出して、見本の数値を決める道具)
+		// 照合のデバッグ表示(Debug の時だけ。今の写り方と、最後に撮った写真の照合の結果を出す)
 		// ※ 悪党とファインダーのカメラを更新した後に呼ぶ(撮った時の判定と同じ値になるように)
 		m_photoMatchDebugWindow.Draw(m_enemyController.FindEnemy(focusSubject),m_photoCapture.GetFinderCamera(), m_boy->GetCollisionObject(), m_missionManager);
 
@@ -757,8 +751,6 @@ namespace app
 			JudgeMissionShot(focusSubject, isInFocus);
 			// 撮った悪党は、シャッター音を聞いて見に来る(照合の画面を閉じた後に歩き出す)
 			NotifyShutterSound(focusSubject);
-			// 柱からのぞいて撮ったら、その柱はしばらく使えない。柱の近くの悪党は気を付けるようになる
-			NotifyLeanShot();
 			// 撮った直後に、照合の結果を出す(次のフレームから時間が止まる)
 			if (m_judgeController.Open(m_missionManager))
 			{
@@ -1010,44 +1002,6 @@ namespace app
 		// 音は、近くの悪党みんなに聞こえる(遠い悪党には聞こえない。距離は悪党ごとの hearDistance)
 		// 撮った時に主人公がいた所へ見に行く。主人公をマークするのは、撮られた悪党だけ
 		m_enemyController.NotifyShutterSound(m_boy->GetTransform().GetWorldPosition(), photographedEnemy);
-	}
-
-
-	void InGameScene::NotifyLeanShot()
-	{
-		// 柱からのぞいている時だけ
-		if (!m_boy->IsLeaning()) return;
-
-		Vector3 pillarPosition;
-		if (!m_photoChance.UseCurrentPillar(m_boy->GetParameter().leanPillarCooldown, pillarPosition)) return;
-
-		// 柱の近くの悪党は、しばらく気を付ける(距離は悪党ごとの pillarWaryDistance)
-		m_enemyController.NotifyLeanShot(pillarPosition);
-	}
-
-
-	void InGameScene::UpdatePhotoChance()
-	{
-		// のぞいて撮った柱が、また使えるようになるまでの時間を減らす(覗いていない時も)
-		m_photoChance.UpdateCooldown(g_gameTime->GetFrameDeltaTime());
-
-		// 覗いていない時は、のぞかない
-		if (!m_photoCapture.IsFinderActive())
-		{
-			m_boy->SetLeanSide(actor::EnLeanSide::None);
-			return;
-		}
-
-		// 悪党の位置を集める(主人公と悪党の間に柱があるかを見る)
-		m_enemyController.CollectPositions(m_enemyPositionList);
-
-		const actor::EnLeanSide leanSide = m_photoChance.Update(
-			m_boy->GetTransform().GetWorldPosition(),
-			m_gameCamera->GetForwardXZ(),
-			m_gameCamera->GetRightXZ(),
-			m_enemyPositionList,
-			m_boy->GetParameter());
-		m_boy->SetLeanSide(leanSide);
 	}
 
 

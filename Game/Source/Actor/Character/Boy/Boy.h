@@ -6,7 +6,6 @@
 #include "Source/Actor/Character/CharacterBase.h"
 #include "Source/Util/ParameterManager.h"
 #include "Source/Actor/Character/Boy/Object/BoyParameter.h"
-#include "Source/Actor/Character/Boy/PhotoChance.h"
 
 
 namespace app
@@ -37,10 +36,6 @@ namespace app
 			CrouchWalk,            // しゃがんだまま歩く
 			CrouchCamera,          // しゃがんでカメラを構える
 			CrouchShoot,           // しゃがんで撮る
-			LeanCameraLeft,        // 柱の左からのぞいてカメラを構える
-			LeanCameraRight,       // 柱の右からのぞいてカメラを構える
-			CrouchLeanCameraLeft,  // しゃがんで、柱の左からのぞいてカメラを構える
-			CrouchLeanCameraRight, // しゃがんで、柱の右からのぞいてカメラを構える
 			Max
 		};
 
@@ -102,18 +97,7 @@ namespace app
 			bool IsInputLocked() const { return m_isInputLocked; }
 
 			/**
-			 * @brief 柱のどちらからのぞけるかを設定(シーンが PhotoChance で調べて渡す)
-			 * @param leanSide のぞく向き(のぞけなければ None)
-			 * @details ファインダーを覗いて止まっている時に、この向きでのぞく
-			 */
-			void SetLeanSide(const EnLeanSide leanSide) { m_leanSide = leanSide; }
-			/**
-			 * @brief 柱のどちらからのぞけるか
-			 * @return のぞく向き
-			 */
-			EnLeanSide GetLeanSide() const { return m_leanSide; }
-			/**
-			 * @brief 目(カメラ)の位置のずれを取得(しゃがむと下がる・のぞくと横にずれる)
+			 * @brief 目(カメラ)の位置のずれを取得(しゃがむと下がる)
 			 * @return ずれ(ワールドの向き)。GameCamera に渡す
 			 */
 			const Vector3& GetEyeOffset() const { return m_eyeOffset; }
@@ -122,11 +106,6 @@ namespace app
 			 * @return しゃがんでいれば true
 			 */
 			bool IsCrouching() const;
-			/**
-			 * @brief 柱からのぞいているか
-			 * @return のぞくステート(左・右)なら true
-			 */
-			bool IsLeaning() const;
 
 			/**
 			 * @brief 調整用パラメーターを取得
@@ -173,7 +152,7 @@ namespace app
 
 		private:
 			/**
-			 * @brief 手に持つカメラを、手のボーンの位置と向きに合わせる
+			 * @brief 手に持つカメラを、両手の真ん中に置いて、手の向きに合わせて回す
 			 * @param parameter 調整パラメーター
 			 */
 			void UpdateHandCamera(const BoyParameter& parameter);
@@ -195,8 +174,6 @@ namespace app
 			bool m_isInputLocked;
 			/** 目立ちやすさの倍率 */
 			float m_noticeScale;
-			/** 柱のどちらからのぞけるか */
-			EnLeanSide m_leanSide;
 			/** 目(カメラ)の位置のずれ */
 			Vector3 m_eyeOffset;
 			/** しゃがんだ時に、悪党が見る高さ(パラメーターの値を Update で覚える) */
@@ -213,6 +190,14 @@ namespace app
 			int m_palmBoneNo;
 			/** 今探している、手のひらの先の方のボーンの名前 */
 			std::string m_palmBoneName;
+			/** 左手のボーンの番号(見つからなければ -1) */
+			int m_leftHandBoneNo;
+			/** 今探している、左手のボーンの名前 */
+			std::string m_leftHandBoneName;
+			/** 左の手のひらの先の方のボーンの番号(見つからなければ -1) */
+			int m_leftPalmBoneNo;
+			/** 今探している、左の手のひらの先の方のボーンの名前 */
+			std::string m_leftPalmBoneName;
 		};
 	}
 }

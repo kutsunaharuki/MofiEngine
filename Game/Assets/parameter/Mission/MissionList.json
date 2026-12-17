@@ -6,11 +6,7 @@
 
   "tolerance":{
     "faceAngleMax":70.0,
-    "screenMargin":40.0,
-    "yawDeg":20.0,
-    "pitchDeg":15.0,
-    "size":0.1,
-    "position":0.15
+    "screenMargin":40.0
   },
 
   "missions":[
@@ -28,14 +24,7 @@
       "report":[
         { "text":"おお、これは確かな証拠だ！\nよく撮ってくれたな。" },
         { "text":"あとは任せてくれ。大男を捕まえてくる！" }
-      ],
-      "sample":{
-        "yawDeg":60.0,
-        "pitchDeg":5.0,
-        "size":0.3,
-        "position":[0.48,0.53],
-        "poseTime":2.8
-      }
+      ]
     },
     {
       "comment":"ねずみ男のミッションの内容",
@@ -50,14 +39,7 @@
       "report":[
         { "text":"ねずみ男に間違いない！\nこれで捕まえられるぞ。" },
         { "text":"すぐに行ってくる。きみはここで待っていてくれ！" }
-      ],
-      "sample":{
-        "yawDeg":60.0,
-        "pitchDeg":5.0,
-        "size":0.25,
-        "position":[0.5,0.5],
-        "poseTime":2.8
-      }
+      ]
     }
   ]
 }
