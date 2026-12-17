@@ -48,30 +48,6 @@ namespace app
 			};
 
 
-			/********** 会社勤めの男性 **********/
-
-			/** 会社勤めの男性のアニメーションデータ */
-			const AnimationData OFFICE_MAN_ANIMATION_DATA[] =
-			{
-					{ "Assets/animData/Visitor/OfficeMan/Idle.tka",     true } // 待機
-				,	{ "Assets/animData/Visitor/OfficeMan/Walk.tka",     true } // 歩行
-				,	{ "Assets/animData/Visitor/OfficeMan/Talk.tka",     true } // 会話
-				,	{ "Assets/animData/Visitor/OfficeMan/WalkTalk.tka", true } // 歩きながら会話
-			};
-			// OFFICE_MAN_ANIMATION_DATA の数と、VisitorAnimation の数があっているかをコンパイル時にチェック
-			static_assert(sizeof(OFFICE_MAN_ANIMATION_DATA) / sizeof(OFFICE_MAN_ANIMATION_DATA[0]) == VISITOR_BASIC_ANIMATION_NUM,
-				"OFFICE_MAN_ANIMATION_DATA と VisitorAnimation の数が合っていません。");
-
-			/** 会社勤めの男性のモデルデータ */
-			const ModelData OFFICE_MAN_MODEL_DATA =
-			{
-				"Assets/modelData/Visitor/OfficeMan/OfficeMan.tkm",
-				OFFICE_MAN_ANIMATION_DATA,
-				enModelUpAxisZ,
-				VISITOR_BASIC_ANIMATION_NUM
-			};
-
-
 			/********** アフロの女性 **********/
 
 			/** アフロの女性のアニメーションデータ */
@@ -409,7 +385,6 @@ namespace app
 			const ModelData* VISITOR_MODEL_DATA_LIST[] =
 			{
 					&KAREN_MODEL_DATA		// カレン
-				,	&OFFICE_MAN_MODEL_DATA	// 会社勤めの男性
 				,	&WOMAN_AFRO_MODEL_DATA	// アフロの女性
 				,	&WOMAN_ASIAN_MODEL_DATA	// アジア系の女性
 				,	&WOMAN_EURO_MODEL_DATA	// ヨーロッパ系の女性
@@ -434,7 +409,6 @@ namespace app
 			const char* VISITOR_PARAMETER_JSON_LIST[] =
 			{
 					"Assets/parameter/Actor/Character/Visitor/Karen/KarenParameter.json"
-				,	"Assets/parameter/Actor/Character/Visitor/OfficeMan/OfficeManParameter.json"
 				,	"Assets/parameter/Actor/Character/Visitor/WomanAfro/WomanAfroParameter.json"
 				,	"Assets/parameter/Actor/Character/Visitor/WomanAsian/WomanAsianParameter.json"
 				,	"Assets/parameter/Actor/Character/Visitor/WomanEuro/WomanEuroParameter.json"
@@ -455,7 +429,6 @@ namespace app
 			const char* VISITOR_TYPE_NAME_LIST[] =
 			{
 					"Karen"
-				,	"OfficeMan"
 				,	"WomanAfro"
 				,	"WomanAsian"
 				,	"WomanEuro"

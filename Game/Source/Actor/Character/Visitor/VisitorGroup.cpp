@@ -60,11 +60,10 @@ namespace app
 			/** 赤ちゃんのモデルの場所 */
 			constexpr const char* BABY_MODEL_PATH = "Assets/modelData/Visitor/Family/family_models/family_models/Baby/Baby.tkm";
 
-			/** SetSpawn を呼ばなかった時(試し用)に選ぶ見た目(今までの 5 人) */
+			/** SetSpawn を呼ばなかった時(試し用)に選ぶ見た目(1 人で来る客の 4 人) */
 			const Visitor::VisitorType DEFAULT_TYPE_LIST[] =
 			{
 					Visitor::VisitorType::Karen
-				,	Visitor::VisitorType::OfficeMan
 				,	Visitor::VisitorType::WomanAfro
 				,	Visitor::VisitorType::WomanAsian
 				,	Visitor::VisitorType::WomanEuro
@@ -138,7 +137,7 @@ namespace app
 			}
 			else
 			{
-				// 試し用: JSON の人数で、今までの 5 人から等しい確率で選ぶ
+				// 試し用: JSON の人数で、1 人で来る客の 4 人から等しい確率で選ぶ
 				const int memberCount = TClamp<int>::Clamp(parameter.memberCount, MEMBER_COUNT_MIN, MEMBER_COUNT_MAX);
 				constexpr int typeCount = static_cast<int>(sizeof(DEFAULT_TYPE_LIST) / sizeof(DEFAULT_TYPE_LIST[0]));
 				std::uniform_int_distribution<int> typeRange(0, typeCount - 1);

@@ -162,6 +162,9 @@
     <ClCompile Include="..\ThirdParty\imgui\backends\imgui_impl_win32.cpp">
       <Filter>Source\Imgui</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Scene\DebugScene.cpp">
+      <Filter>Source\Scene</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Scene\InGameScene.cpp">
       <Filter>Source\Scene</Filter>
     </ClCompile>
@@ -396,6 +399,9 @@
     <ClCompile Include="Source\DebugTool\AlarmDebugWindow.cpp">
       <Filter>Source\DebugTool</Filter>
     </ClCompile>
+    <ClCompile Include="Source\DebugTool\HandCameraDebugWindow.cpp">
+      <Filter>Source\DebugTool</Filter>
+    </ClCompile>
     <ClCompile Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.cpp">
       <Filter>Source\UI\TitlePressButtonMenu</Filter>
     </ClCompile>
@@ -424,6 +430,9 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="Source\Util\CRC32.h">
       <Filter>Source\Util</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Scene\DebugScene.h">
+      <Filter>Source\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Source\Scene\InGameScene.h">
       <Filter>Source\Scene</Filter>
@@ -693,6 +702,9 @@
       <Filter>Source\DebugTool</Filter>
     </ClInclude>
     <ClInclude Include="Source\DebugTool\AlarmDebugWindow.h">
+      <Filter>Source\DebugTool</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DebugTool\HandCameraDebugWindow.h">
       <Filter>Source\DebugTool</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.h">

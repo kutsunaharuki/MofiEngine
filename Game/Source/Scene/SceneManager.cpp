@@ -4,6 +4,7 @@
  */
 #include "stdafx.h"
 #include "SceneManager.h"
+#include "DebugScene.h"
 #include "InGameScene.h"
 #include "ResultScene.h"
 #include "TitleScene.h"
@@ -25,6 +26,14 @@ namespace app
         constexpr float TITLE_SCENE_HEIGHT = 1080.0f;
         /** ロード画面のレイアウトのパス */
         constexpr const char* LOADING_LAYOUT_PATH = "Assets/parameter/UI/Loading/Loading.json";
+
+#ifdef APP_ENABLE_PARAMETER_HOTRELOAD
+        /**
+         * 起動したら、タイトルを通らずにすぐ DebugScene を出すか(Debug / Preview だけ)
+         * ※ 素材の確認が終わったら false に戻す(Release は、いつもタイトルから始まる)
+         */
+        constexpr bool IS_START_DEBUG_SCENE = true;
+#endif
     }
 
 
@@ -35,6 +44,10 @@ namespace app
         AddSceneMap<app::InGameScene>();
         AddSceneMap<app::ResultScene>();
         AddSceneMap<app::TitleScene>();
+#ifdef APP_ENABLE_PARAMETER_HOTRELOAD
+        // 素材を確かめるためのシーン(Debug / Preview だけ)
+        AddSceneMap<app::DebugScene>();
+#endif
 
         // フェード用のスプライトレンダーを作成して初期化
         m_fadeSpriteRender = std::make_unique<SpriteRender>();
@@ -49,7 +62,11 @@ namespace app
         m_loadingMenu = m_loadingLayout.GetMenu<ui::LoadingMenu>();
 
         // 最初のシーンを作成
-        CreateScene(TitleScene::ID());
+        uint32_t firstSceneId = TitleScene::ID();
+#ifdef APP_ENABLE_PARAMETER_HOTRELOAD
+        if (IS_START_DEBUG_SCENE) firstSceneId = DebugScene::ID();
+#endif
+        CreateScene(firstSceneId);
     }
 
     

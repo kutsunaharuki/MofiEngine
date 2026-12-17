@@ -26,7 +26,6 @@ namespace app
 			enum class VisitorType : uint8_t
 			{
 				Karen,			// カレン
-				OfficeMan,		// サラリーマン
 				WomanAfro,		// アフロの女性
 				WomanAsian,		// アジア系の女性
 				WomanEuro,		// ヨーロッパ系の女性

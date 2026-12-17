@@ -583,6 +583,8 @@ namespace app
 		m_loadTimeWindow.Draw();
 		// 警報の見た目の調整(Debug の時だけ。部屋の赤さ・回る光)
 		m_alarmDebugWindow.Draw(m_alarmController);
+		// 手に持つカメラの調整(Debug の時だけ。手に埋まらないように位置・向き・大きさを決める)
+		m_handCameraDebugWindow.Draw();
 		// ゲームループ確認用(Debug の時だけ。撮らずにミッションを進める)
 		DrawGameLoopDebug();
 

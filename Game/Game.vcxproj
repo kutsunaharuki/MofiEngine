@@ -313,11 +313,13 @@
     <ClCompile Include="Source\Core\TransformNode.cpp" />
     <ClCompile Include="Source\DebugTool\FlashDebugWindow.cpp" />
     <ClCompile Include="Source\DebugTool\AlarmDebugWindow.cpp" />
+    <ClCompile Include="Source\DebugTool\HandCameraDebugWindow.cpp" />
     <ClCompile Include="Source\DebugTool\LoadTimeWindow.cpp" />
     <ClCompile Include="Source\DebugTool\PhotoMatchDebugWindow.cpp" />
     <ClCompile Include="Source\Mission\MissionManager.cpp" />
     <ClCompile Include="Source\Mission\PhotoSampleRenderer.cpp" />
     <ClCompile Include="Source\Mission\ShotMeasure.cpp" />
+    <ClCompile Include="Source\Scene\DebugScene.cpp" />
     <ClCompile Include="Source\Scene\InGameScene.cpp" />
     <ClCompile Include="Source\Scene\IScene.cpp" />
     <ClCompile Include="Source\Scene\ResultScene.cpp" />
@@ -411,11 +413,13 @@
     <ClInclude Include="Source\Core\TransformNode.h" />
     <ClInclude Include="Source\DebugTool\FlashDebugWindow.h" />
     <ClInclude Include="Source\DebugTool\AlarmDebugWindow.h" />
+    <ClInclude Include="Source\DebugTool\HandCameraDebugWindow.h" />
     <ClInclude Include="Source\DebugTool\LoadTimeWindow.h" />
     <ClInclude Include="Source\DebugTool\PhotoMatchDebugWindow.h" />
     <ClInclude Include="Source\Mission\MissionManager.h" />
     <ClInclude Include="Source\Mission\PhotoSampleRenderer.h" />
     <ClInclude Include="Source\Mission\ShotMeasure.h" />
+    <ClInclude Include="Source\Scene\DebugScene.h" />
     <ClInclude Include="Source\Scene\InGameScene.h" />
     <ClInclude Include="Source\Scene\IScene.h" />
     <ClInclude Include="Source\Scene\ResultScene.h" />

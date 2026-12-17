@@ -1,13 +1,15 @@
 """
-新しいルール用のモデル(扇形・非常ベル)のテクスチャを作る
+新しいルール用のモデル(扇形・非常ベル・ポラロイドカメラ)のテクスチャを作る
 
-使い方 : python tools/Blender/make_rule_textures.py
-  → Game/Assets/modelData/Guard/GuardSight.dds、Game/Assets/modelData/Alarm/EmergencyBell.dds
+使い方 : python tools/Blender/make_rule_textures.py [作る物の名前(無ければ全部)]
+  → Game/Assets/modelData/Guard/GuardSight.dds、Game/Assets/modelData/Alarm/EmergencyBell.dds、
+     Game/Assets/modelData/Camera/PolaroidCamera.dds
 ※ 先にこれを動かしてから、make_rule_models.py(Blender)でモデルを作る
 ※ 文字のフォントは BIZ UDゴシック(SIL Open Font License)
 """
 import os
 import subprocess
+import sys
 import tempfile
 from PIL import Image, ImageDraw, ImageFont
 
@@ -62,7 +64,45 @@ def bell():
     return img.resize((512, 512), Image.LANCZOS)
 
 
+def polaroid():
+    """上の段 = 無地の色 8 つ(64 ごと)、その下 = レンズ・フラッシュ・のぞき窓・名札"""
+    s = 4
+    cream = (236, 228, 208)
+    img = Image.new('RGB', (512 * s, 512 * s), cream)
+    d = ImageDraw.Draw(img)
+    rect = lambda x0, y0, x1, y1, c: d.rectangle([x0 * s, y0 * s, x1 * s - 1, y1 * s - 1], fill=c)
+    ring = lambda x, y, r, c: d.ellipse([(x - r) * s, (y - r) * s, (x + r) * s, (y + r) * s], fill=c)
+    # 生成り・こい生成り・炭・黒・銀・赤・白・予備(生成り)。make_rule_models.py の CAMERA_COLOR と同じ順
+    for i, color in enumerate((cream, (196, 186, 164), (52, 52, 58), (16, 16, 20), (168, 170, 176), (217, 51, 64), WHITE, cream)):
+        rect(i * 64, 0, (i + 1) * 64, 64, color)
+    # レンズ(中心 96,160・半径 96)。奥へ行くほど暗く、左上に光
+    rect(0, 64, 192, 256, (16, 16, 20))
+    for r, color in ((96, (24, 24, 30)), (80, (44, 46, 56)), (74, (14, 16, 24)), (60, (26, 38, 66)), (44, (36, 54, 96)), (28, (12, 16, 30)), (14, (4, 4, 8))):
+        ring(96, 160, r, color)
+    ring(68, 130, 13, (196, 216, 240))
+    ring(122, 190, 6, (110, 136, 184))
+    # フラッシュ(縦のみぞ)
+    rect(192, 64, 320, 160, (226, 234, 240))
+    for x in range(196, 320, 12):
+        rect(x, 64, x + 4, 160, (188, 200, 212))
+    rect(248, 104, 264, 120, (255, 246, 214))
+    # のぞき窓(ななめの光)
+    rect(336, 64, 464, 160, (22, 28, 42))
+    d.polygon([(352 * s, 160 * s), (392 * s, 64 * s), (416 * s, 64 * s), (376 * s, 160 * s)], fill=(70, 88, 122))
+    # 名札
+    rect(208, 172, 432, 228, (52, 52, 58))
+    d.text((320 * s, 200 * s), 'INSTANT', font=ImageFont.truetype(FONT, 46 * s), fill=cream, anchor='mm')
+    return img.resize((512, 512), Image.LANCZOS)
+
+
+TEXTURES = {
+    'GuardSight': (sight, 'Guard'),
+    'EmergencyBell': (bell, 'Alarm'),
+    'PolaroidCamera': (polaroid, 'Camera'),
+}
+
 if __name__ == '__main__':
-    save(sight(), 'Guard', 'GuardSight')
-    save(bell(), 'Alarm', 'EmergencyBell')
+    for name in sys.argv[1:] or TEXTURES:
+        make, folder = TEXTURES[name]
+        save(make(), folder, name)
     print('OK')

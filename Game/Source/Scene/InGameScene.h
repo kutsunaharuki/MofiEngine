@@ -15,6 +15,7 @@
 #include "Source/DebugTool/LoadTimeWindow.h"
 #include "Source/DebugTool/PhotoMatchDebugWindow.h"
 #include "Source/DebugTool/AlarmDebugWindow.h"
+#include "Source/DebugTool/HandCameraDebugWindow.h"
 #include "Source/Stage/LightController.h"
 #include "Source/Stage/AlarmController.h"
 #include "Source/Stage/GuideArrowController.h"
@@ -399,6 +400,8 @@ namespace app
 		std::vector<Vector3> m_arrowTargetList;
 		/** 警報の見た目の調整ウィンドウ(Debug の時だけ) */
 		debug::AlarmDebugWindow m_alarmDebugWindow;
+		/** 手に持つカメラの調整ウィンドウ(Debug の時だけ) */
+		debug::HandCameraDebugWindow m_handCameraDebugWindow;
 
 		// UI関連
 		/** サウンドオプション(入力と音量の受け渡し。メニューの UI も持っている) */

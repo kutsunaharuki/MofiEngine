@@ -5,6 +5,8 @@
 #include "stdafx.h"
 #include "TitleScene.h"
 #include "InGameScene.h"
+#include "DebugScene.h"
+#include "imgui.h"
 #include "Source/Sound/SoundManager.h"
 #include "Source/UI/TitleEventMenu/TitleEventMenu.h"
 
@@ -33,6 +35,7 @@ namespace app
         , m_titleEventMenu(nullptr)
         , m_titleSelectIndex(static_cast<int>(ui::TitleEventMenu::TitleTextType::Start))
         , m_isRequestInGame(false)
+        , m_isRequestDebug(false)
         , m_isStartFlash(false)
         , m_titleState(TitleState::PressButton)
         , m_pressButtonMenu(nullptr)
@@ -89,6 +92,14 @@ namespace app
     {
         // タイトルのフラッシュの調整
         m_titleFlashDebugWindow.Draw(m_titleEventMenu);
+
+#ifdef APP_ENABLE_PARAMETER_HOTRELOAD
+        // F2 で、素材を確かめるシーンへ移る(文字を入力している時・Start を決めた後は移らない)
+        if (!m_isStartFlash && !ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F2, false))
+        {
+            m_isRequestDebug = true;
+        }
+#endif
 
         // トランスフォームを更新
         m_transform.UpdateTransform();
@@ -204,6 +215,16 @@ namespace app
 
     bool TitleScene::RequestScene(uint32_t& id, float& waitTime)
     {
+#ifdef APP_ENABLE_PARAMETER_HOTRELOAD
+        // 素材を確かめるシーンに移る
+        if (m_isRequestDebug)
+        {
+            id = DebugScene::ID();
+            waitTime = 0.3f;
+            return true;
+        }
+#endif
+
         // サウンドオプションを開いている間は、Aボタンをメニューが使うので遷移しない
         if (m_soundOption.IsOpen())
         {

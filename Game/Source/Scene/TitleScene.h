@@ -58,6 +58,8 @@ namespace app
 	private:
 		/** インゲームへ移るかを保存する用 */
 		bool m_isRequestInGame;
+		/** 素材を確かめるシーン(DebugScene)へ移るか(Debug / Preview だけ) */
+		bool m_isRequestDebug;
 		/** Start を決めて、まぶしいフラッシュをしている途中か(終わったらインゲームへ移る) */
 		bool m_isStartFlash;
 
