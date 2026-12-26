@@ -103,6 +103,28 @@ namespace app
 
 
 		/**
+		 * @brief 警備員の歩くステート(持ち場で像のまわりを回る)
+		 */
+		class GuardWalkState final : public GuardState
+		{
+			appState(GuardWalkState);
+
+		public:
+			explicit GuardWalkState(GuardStateMachine& stateMachine) : GuardState(stateMachine) {}
+			~GuardWalkState() override = default;
+
+			void Enter() override;
+			void Update() override;
+			void Exit() override;
+		};
+
+
+
+
+		/******************************************************/
+
+
+		/**
 		 * @brief 警備員の悪党を捕まえるステート(後ろからつかんで、手錠をかける)
 		 * @details アニメーションを 1 回だけ再生して、終わったら終わったことを知らせる。
 		 *          悪党の方は EnemyArrestedState が、同時に捕まるアニメーションを再生する

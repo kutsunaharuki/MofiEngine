@@ -35,6 +35,7 @@ namespace app
 			AddState<GuardIdleState>(*this);
 			AddState<GuardOfferState>(*this);
 			AddState<GuardRunState>(*this);
+			AddState<GuardWalkState>(*this);
 			AddState<GuardArrestState>(*this);
 		}
 
@@ -62,6 +63,8 @@ namespace app
 			float speed = m_guardOwner->IsArresting() ? GetParameter().arrestRunSpeed : GetParameter().runSpeed;
 			// 捕まえた悪党と一緒にいる間は、悪党との距離に合わせた速さ
 			if (m_guardOwner->IsWithVillain()) speed = m_guardOwner->GetFollowSpeed();
+			// 持ち場で歩いている時は、歩く速さ
+			if (m_guardOwner->IsWalking()) speed = GetParameter().walkSpeed;
 			Vector3 moveSpeed = m_guardOwner->GetMoveSpeed();
 			moveSpeed.x = direction.x * speed;
 			moveSpeed.z = direction.z * speed;
@@ -135,8 +138,8 @@ namespace app
 			if (m_guardOwner->IsCuffing()) return FindState(GuardArrestState::ID());
 			// 差し出している間は、ほかの入力があっても差し出すのを先にする
 			if (m_guardOwner->IsOffering()) return FindState(GuardOfferState::ID());
-			// 走る方向が入力されていれば走る
-			if (IsMoveInput()) return FindState(GuardRunState::ID());
+			// 走る方向が入力されていれば走る(持ち場で歩いている時は歩く)
+			if (IsMoveInput()) return FindState(m_guardOwner->IsWalking() ? GuardWalkState::ID() : GuardRunState::ID());
 			return FindState(GuardIdleState::ID());
 		}
 	}

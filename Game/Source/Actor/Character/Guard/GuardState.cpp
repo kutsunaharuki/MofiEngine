@@ -93,6 +93,31 @@ namespace app
 		/***************************************************/
 
 
+		void GuardWalkState::Enter()
+		{
+			m_stateMachine.PlayAnimation(Guard::GuardAnimation::Walk);
+		}
+
+
+		void GuardWalkState::Update()
+		{
+			// 入力された方向へ、歩く速さで進む
+			m_stateMachine.Move();
+		}
+
+
+		void GuardWalkState::Exit()
+		{
+			// 歩き終わったら止める(次のステートで滑らないように)
+			m_stateMachine.StopMove();
+		}
+
+
+
+
+		/***************************************************/
+
+
 		void GuardArrestState::Enter()
 		{
 			m_stateMachine.PlayCuffAnimation();

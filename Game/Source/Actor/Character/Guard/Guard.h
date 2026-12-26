@@ -7,6 +7,7 @@
 #include "Source/Util/ParameterManager.h"
 #include "Source/Util/WorldTime.h"
 #include "Object/GuardParameter.h"
+#include <vector>
 
 
 namespace app
@@ -31,6 +32,7 @@ namespace app
 				Run,			// 走る
 				ArrestBigMan,	// 大男を捕まえる(後ろからつかんで、手錠をかける)
 				ArrestRatMan,	// ねずみ男を捕まえる
+				Walk,			// 歩く(持ち場で像のまわりを回る)
 				Max				// 最大
 			};
 
@@ -98,6 +100,39 @@ namespace app
 			const Vector3& GetMoveDirection() const { return m_moveDirection; }
 
 			/**
+			 * @brief 歩くかを設定(走る代わりに、歩く速さ・歩くアニメーションで動く)
+			 * @param isWalking 歩くなら true
+			 */
+			void SetWalking(const bool isWalking) { m_isWalking = isWalking; }
+			/**
+			 * @brief 歩いているか
+			 * @return 歩くなら true
+			 */
+			bool IsWalking() const { return m_isWalking; }
+
+			/**
+			 * @brief 見ている範囲(扇形)を調べるかを設定
+			 * @param isSightActive 調べるなら true(持ち場にいる時だけ)
+			 */
+			void SetSightActive(const bool isSightActive) { m_isSightActive = isSightActive; }
+			/**
+			 * @brief 見ている範囲を調べているか
+			 * @return 調べていれば true
+			 */
+			bool IsSightActive() const { return m_isSightActive; }
+			/**
+			 * @brief 見ている範囲の扇形のふちの点を取得(左から右へ。置物でさえぎられた所は短い)
+			 * @return 床の高さの点の一覧(調べていなければ空)
+			 */
+			const std::vector<Vector3>& GetSightPointList() const { return m_sightPointList; }
+			/**
+			 * @brief 相手が見ている範囲の中にいるか
+			 * @param target 相手(主人公など)
+			 * @return 扇形の中にいて、目から相手までの間に置物が無ければ true
+			 */
+			bool IsInSight(const CharacterBase& target) const;
+
+			/**
 			 * @brief 証拠写真をもらった悪党を、捕まえに行っているかを設定
 			 * @param isArresting 捕まえに行っているなら true(arrestRunSpeed で走る)
 			 */
@@ -161,6 +196,14 @@ namespace app
 
 
 		private:
+			/**
+			 * @brief 見ている範囲の扇形を作る(目の高さからレイを飛ばして、置物でさえぎられた所までにする)
+			 * @param parameter 調整パラメーター
+			 */
+			void UpdateSight(const GuardParameter& parameter);
+
+
+		private:
 			/** 警備員の調整パラメーター */
 			util::Parameter<GuardParameter> m_parameter;
 			/** 走る方向(長さ 0 なら止まる) */
@@ -179,6 +222,19 @@ namespace app
 			bool m_isWithVillain;
 			/** 悪党と一緒にいる間の、動く速さ */
 			float m_followSpeed;
+			/** 歩くか(走る代わりに) */
+			bool m_isWalking;
+			/** 見ている範囲を調べるか */
+			bool m_isSightActive;
+			/** 見ている範囲の扇形のふちの点(左から右へ) */
+			std::vector<Vector3> m_sightPointList;
+			/** 最後に扇形を作った時の、目の位置・前の向き・見える距離・開いている角度の半分の cos(IsInSight で使う) */
+			Vector3 m_sightEyePosition;
+			Vector3 m_sightForward;
+			float m_sightDistance;
+			float m_sightHalfAngleCos;
+			/** 相手のどこを見るか(足元からの高さ) */
+			float m_sightTargetHeight;
 		};
 	}
 }

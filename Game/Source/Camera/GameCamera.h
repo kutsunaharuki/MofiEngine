@@ -21,6 +21,11 @@ namespace app
 			float rotateSpeed = 102.0f;
 			/** ファインダーを覗いているときの、回る速さ(1秒に回る角度。度) */
 			float finderRotateSpeed = 48.0f;
+			/**
+			 * ズームしているほど、ファインダーをゆっくり回すか
+			 * ※ false にすると、ズームしても回る速さが変わらない(直す前の動き。比較の動画を撮るために残している)
+			 */
+			bool isZoomSlowRotate = true;
 			/** 3人称のときの、目の位置からカメラまでの距離 */
 			float thirdPersonDistance = 250.0f;
 			/** 目の高さ(足元からの高さ) */
@@ -40,6 +45,7 @@ namespace app
 			{
 				rotateSpeed = file.GetFloat("rotateSpeed", rotateSpeed);
 				finderRotateSpeed = file.GetFloat("finderRotateSpeed", finderRotateSpeed);
+				isZoomSlowRotate = file.GetBool("isZoomSlowRotate", isZoomSlowRotate);
 				thirdPersonDistance = file.GetFloat("thirdPersonDistance", thirdPersonDistance);
 				eyeHeight = file.GetFloat("eyeHeight", eyeHeight);
 				collisionRadius = file.GetFloat("collisionRadius", collisionRadius);

@@ -313,6 +313,8 @@
     <ClCompile Include="Source\DebugTool\FlashDebugWindow.cpp" />
     <ClCompile Include="Source\DebugTool\AlarmDebugWindow.cpp" />
     <ClCompile Include="Source\DebugTool\HandCameraDebugWindow.cpp" />
+    <ClCompile Include="Source\DebugTool\GuardSightDebugWindow.cpp" />
+    <ClCompile Include="Source\DebugTool\CollisionDebugWindow.cpp" />
     <ClCompile Include="Source\DebugTool\LoadTimeWindow.cpp" />
     <ClCompile Include="Source\DebugTool\PhotoMatchDebugWindow.cpp" />
     <ClCompile Include="Source\Mission\MissionManager.cpp" />
@@ -410,6 +412,9 @@
     <ClInclude Include="Source\DebugTool\FlashDebugWindow.h" />
     <ClInclude Include="Source\DebugTool\AlarmDebugWindow.h" />
     <ClInclude Include="Source\DebugTool\HandCameraDebugWindow.h" />
+    <ClInclude Include="Source\DebugTool\GuardSightDebugWindow.h" />
+    <ClInclude Include="Source\DebugTool\CollisionDebugWindow.h" />
+    <ClInclude Include="Source\DebugTool\WorldToImGui.h" />
     <ClInclude Include="Source\DebugTool\LoadTimeWindow.h" />
     <ClInclude Include="Source\DebugTool\PhotoMatchDebugWindow.h" />
     <ClInclude Include="Source\Mission\MissionManager.h" />

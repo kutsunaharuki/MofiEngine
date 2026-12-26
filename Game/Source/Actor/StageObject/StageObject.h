@@ -130,6 +130,11 @@ namespace app
 			 */
 			bool IsCollision() const { return m_isCollision; }
 			/**
+			 * @brief 当たり判定の物を取得(デバッグで線を描くのに使う)
+			 * @return 当たり判定の物(付けていなければ nullptr)
+			 */
+			const btCollisionObject* GetCollisionObject() const { return m_physicsObject ? m_physicsObject->GetbtCollisionObject() : nullptr; }
+			/**
 			 * @brief 盗まれたかを設定
 			 * @param isStolen 盗まれたら true(描かなくなる。当たり判定は残す)
 			 */

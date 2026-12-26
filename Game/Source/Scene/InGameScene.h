@@ -16,6 +16,8 @@
 #include "Source/DebugTool/PhotoMatchDebugWindow.h"
 #include "Source/DebugTool/AlarmDebugWindow.h"
 #include "Source/DebugTool/HandCameraDebugWindow.h"
+#include "Source/DebugTool/GuardSightDebugWindow.h"
+#include "Source/DebugTool/CollisionDebugWindow.h"
 #include "Source/Stage/LightController.h"
 #include "Source/Stage/AlarmController.h"
 #include "Source/Stage/GuideArrowController.h"
@@ -388,6 +390,10 @@ namespace app
 		debug::AlarmDebugWindow m_alarmDebugWindow;
 		/** 手に持つカメラの調整ウィンドウ(Debug の時だけ) */
 		debug::HandCameraDebugWindow m_handCameraDebugWindow;
+		/** 警備員の見ている範囲の表示(Debug の時だけ) */
+		debug::GuardSightDebugWindow m_guardSightDebugWindow;
+		/** 選んだ置物の当たり判定の表示(Debug の時だけ) */
+		debug::CollisionDebugWindow m_collisionDebugWindow;
 
 		// UI関連
 		/** サウンドオプション(入力と音量の受け渡し。メニューの UI も持っている) */

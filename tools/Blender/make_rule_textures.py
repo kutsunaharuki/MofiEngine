@@ -1,9 +1,8 @@
 """
-新しいルール用のモデル(扇形・非常ベル・ポラロイドカメラ)のテクスチャを作る
+新しいルール用のモデル(非常ベル・ポラロイドカメラ)のテクスチャを作る
 
 使い方 : python tools/Blender/make_rule_textures.py [作る物の名前(無ければ全部)]
-  → Game/Assets/modelData/Guard/GuardSight.dds、Game/Assets/modelData/Alarm/EmergencyBell.dds、
-     Game/Assets/modelData/Camera/PolaroidCamera.dds
+  → Game/Assets/modelData/Alarm/EmergencyBell.dds、Game/Assets/modelData/Camera/PolaroidCamera.dds
 ※ 先にこれを動かしてから、make_rule_models.py(Blender)でモデルを作る
 ※ 文字のフォントは BIZ UDゴシック(SIL Open Font License)
 """
@@ -35,13 +34,6 @@ def save(img, folder, name):
     for file_name in os.listdir(out_dir):
         if file_name.lower() == (name + '.dds').lower() and file_name != name + '.dds':
             os.rename(os.path.join(out_dir, file_name), os.path.join(out_dir, name + '.dds'))
-
-
-def sight():
-    """左半分 = 面の帯、右半分 = ふちの線"""
-    img = Image.new('RGB', (64, 64), (84, 190, 240))
-    ImageDraw.Draw(img).rectangle([32, 0, 63, 63], fill=(214, 244, 255))
-    return img
 
 
 def bell():
@@ -96,7 +88,6 @@ def polaroid():
 
 
 TEXTURES = {
-    'GuardSight': (sight, 'Guard'),
     'EmergencyBell': (bell, 'Alarm'),
     'PolaroidCamera': (polaroid, 'Camera'),
 }

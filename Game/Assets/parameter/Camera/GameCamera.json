@@ -1,6 +1,7 @@
 {
   "rotateSpeed": 102.0,
   "finderRotateSpeed": 48.0,
+  "isZoomSlowRotate": true,
   "thirdPersonDistance": 250.0,
   "eyeHeight": 120.0,
   "collisionRadius": 15.0,

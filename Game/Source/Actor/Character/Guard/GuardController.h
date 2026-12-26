@@ -29,6 +29,8 @@ namespace app
 	{
 		/** 前方宣言 */
 		class Guard;
+		/** 警備員の調整パラメーター */
+		struct GuardParameter;
 
 
 		/**
@@ -201,6 +203,12 @@ namespace app
 			 * @return 警備員の数(全部の階)
 			 */
 			int GetGuardCount() const { return static_cast<int>(m_guardList.size()); }
+			/**
+			 * @brief 警備員を取得(デバッグで見ている範囲を描くのに使う)
+			 * @param index 番号(0 ~ GetGuardCount() - 1)
+			 * @return 警備員(番号が外れていれば nullptr)
+			 */
+			const Guard* GetGuard(const int index) const;
 
 
 		private:
@@ -232,6 +240,14 @@ namespace app
 			 * @param deltaTime 1フレームの経過時間(秒)
 			 */
 			void UpdateMove(GuardEntry& entry, const float deltaTime);
+			/**
+			 * @brief 持ち場で立っている時の動き(像のまわりを歩く。見ている範囲を調べる)
+			 * @param entry 警備員 1 人分
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 * @details patrolCenter が無い警備員は、その場に立っているだけ。話している間は止まる。
+			 *          最初は右回りで、1 周したら逆回りにする(くり返す)
+			 */
+			void UpdatePatrol(GuardEntry& entry, const float deltaTime);
 			/**
 			 * @brief 動く相手へ、道順を求め直しながら走る
 			 * @param entry 警備員 1 人分
@@ -318,6 +334,20 @@ namespace app
 				std::unique_ptr<ai::PathFollower> pathFollower;
 				/** 今の動き方 */
 				MoveMode mode = MoveMode::Stay;
+				/** 持ち場で像のまわりを歩くか(GuardSpawn.json に patrolCenter がある時) */
+				bool hasPatrol = false;
+				/** 歩いて回る円の真ん中(像の位置) */
+				Vector3 patrolCenter;
+				/** 歩いて回る円の半径 */
+				float patrolRadius = 0.0f;
+				/** 回る向き(1 = 右回り、-1 = 左回り) */
+				float patrolSign = 1.0f;
+				/** 今の向きで回った角度(度。360 を超えたら 1 周なので、逆回りにする) */
+				float patrolTurnedDeg = 0.0f;
+				/** 前のフレームの、像から見た角度(度) */
+				float patrolPrevAngleDeg = 0.0f;
+				/** patrolPrevAngleDeg が入っているか(持ち場を離れたら入れ直す) */
+				bool hasPatrolPrevAngle = false;
 				/** 道順を求め直すまでの残りの時間(秒) */
 				float repathTimer = 0.0f;
 				/** あきらめて立ち止まる残りの時間(秒) */
@@ -367,6 +397,7 @@ namespace app
 			float m_reinforcementDelay;
 			/** 増援が出てくるまでの残り時間(0以下なら出さない) */
 			float m_reinforcementTimer;
+
 		};
 	}
 }

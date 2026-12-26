@@ -1,11 +1,10 @@
 """
-新しいルール用のモデルを作る(警備員の見ている範囲の扇形・非常ベルのスイッチ・ポラロイドカメラ)
+新しいルール用のモデルを作る(非常ベルのスイッチ・ポラロイドカメラ)
 
 使い方 : blender.exe --background --factory-startup --python tools/Blender/make_rule_models.py [-- 作る物の名前(無ければ全部)]
-  → Game/Assets/modelData/Guard/GuardSight.tkm
-     Game/Assets/modelData/Alarm/EmergencyBell.tkm(箱)・EmergencyBellButton.tkm(押すボタン)
+  → Game/Assets/modelData/Alarm/EmergencyBell.tkm(箱)・EmergencyBellButton.tkm(押すボタン)
      Game/Assets/modelData/Camera/PolaroidCamera.tkm
-     tools/Blender/work/GuardSight.blend・EmergencyBell.blend・PolaroidCamera.blend
+     tools/Blender/work/EmergencyBell.blend・PolaroidCamera.blend
 
 決まりごと
   - 前は Blender の -Y(ゲームの +Z)、上は Z
@@ -26,15 +25,6 @@ sys.dont_write_bytecode = True
 import tkm_export
 
 MODEL_DIR = os.path.abspath(os.path.join(HERE, '..', '..', 'Game', 'Assets', 'modelData'))
-
-# ---- 扇形(半径 100 で作る。ゲームでは「見える距離 / 100」を大きさにする)
-SIGHT_RADIUS = 100.0
-SIGHT_ANGLE_DEG = 90.0      # 開いている角度(左右を合わせて)。大きさでは変えられないので、変える時はここを直して作り直す
-SIGHT_STEP_DEG = 3.0        # 円の細かさ
-SIGHT_EDGE = 1.6            # ふちの線の太さ
-SIGHT_START = 8.0           # 警備員の足元は空ける
-SIGHT_BAND = 3.0            # 帯の太さ
-SIGHT_GAP = 5.0             # 帯と帯の間(ここから床が見える)
 
 # ---- 非常ベル(原点は、箱の裏の真ん中 = 壁に付く所)
 BELL_W, BELL_H, BELL_D = 36.0, 48.0, 9.0
@@ -62,48 +52,6 @@ def to_object(bm, name, texture):
 def set_uv(face, layer, uv_of):
     for loop in face.loops:
         loop[layer].uv = uv_of(loop.vert.co)
-
-
-# ------------------------------------------------------------------ 扇形
-def make_sight():
-    bm = bmesh.new()
-    layer = bm.loops.layers.uv.new('UVMap')
-    half = math.radians(SIGHT_ANGLE_DEG / 2)
-    count = round(SIGHT_ANGLE_DEG / SIGHT_STEP_DEG)
-    edge_uv, band_uv = (0.75, 0.5), (0.25, 0.5)
-
-    def point(radius, angle):
-        return (math.sin(angle) * radius, -math.cos(angle) * radius, 0.0)
-
-    def add(points, uv):
-        face = bm.faces.new([bm.verts.new(p) for p in points])
-        face.normal_update()
-        if face.normal.z < 0:
-            face.normal_flip()
-        set_uv(face, layer, lambda _: uv)
-
-    def arc(inner, outer, uv, margin):
-        """margin : 左右のふちの線に重ならないように空ける長さ"""
-        inner_half, outer_half = half - margin / inner, half - margin / outer
-        for i in range(count):
-            t0, t1 = -1 + 2 * i / count, -1 + 2 * (i + 1) / count
-            add([point(inner, inner_half * t0), point(inner, inner_half * t1),
-                 point(outer, outer_half * t1), point(outer, outer_half * t0)], uv)
-
-    # 帯(警備員から遠い方へ、波のように並べる)
-    radius = SIGHT_START + SIGHT_GAP
-    while radius + SIGHT_BAND < SIGHT_RADIUS - SIGHT_EDGE - 1.0:
-        arc(radius, radius + SIGHT_BAND, band_uv, SIGHT_EDGE)
-        radius += SIGHT_BAND + SIGHT_GAP
-    # 外側のふち
-    arc(SIGHT_RADIUS - SIGHT_EDGE, SIGHT_RADIUS, edge_uv, 0.0)
-    # 左右のふち
-    for side in (-1, 1):
-        a = half * side
-        outer = SIGHT_RADIUS - SIGHT_EDGE
-        add([point(SIGHT_START, a), point(outer, a),
-             point(outer, a - side * SIGHT_EDGE / outer), point(SIGHT_START, a - side * SIGHT_EDGE / SIGHT_START)], edge_uv)
-    return to_object(bm, 'GuardSight', 'GuardSight')
 
 
 # ------------------------------------------------------------------ 非常ベル
@@ -264,7 +212,6 @@ def export(obj, *path):
 
 # .blend の名前 : [(作る関数, フォルダ, ファイルの名前)]
 MODELS = {
-    'GuardSight': [(make_sight, 'Guard', 'GuardSight.tkm')],
     'EmergencyBell': [(make_bell, 'Alarm', 'EmergencyBell.tkm'), (make_button, 'Alarm', 'EmergencyBellButton.tkm')],
     'PolaroidCamera': [(make_camera, 'Camera', 'PolaroidCamera.tkm')],
 }

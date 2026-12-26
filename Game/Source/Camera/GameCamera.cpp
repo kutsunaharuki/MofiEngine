@@ -172,8 +172,10 @@ namespace app
 
 			// ファインダーを覗いているときは、狙いやすいようにゆっくり回す
 			// さらにズームしているほど遅くする(見えている範囲が狭い分だけ遅くして、景色が流れる速さをそろえる)
+			// ※ isZoomSlowRotate が false の時は遅くしない(直す前の動き。比較の動画を撮るため)
 			const GameCameraParameter& parameter = m_parameter.Get();
-			const float rotateSpeed = m_isFirstPerson ? parameter.finderRotateSpeed * m_zoomRatio : parameter.rotateSpeed;
+			const float zoomRate = parameter.isZoomSlowRotate ? m_zoomRatio : 1.0f;
+			const float rotateSpeed = m_isFirstPerson ? parameter.finderRotateSpeed * zoomRate : parameter.rotateSpeed;
 
 			// フレームレートが変わっても、同じ速さで回るようにする(速さは 1 秒に回る角度)
 			const float deltaTime = g_gameTime->GetFrameDeltaTime();

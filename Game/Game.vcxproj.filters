@@ -393,6 +393,12 @@
     <ClCompile Include="Source\DebugTool\HandCameraDebugWindow.cpp">
       <Filter>Source\DebugTool</Filter>
     </ClCompile>
+    <ClCompile Include="Source\DebugTool\GuardSightDebugWindow.cpp">
+      <Filter>Source\DebugTool</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\DebugTool\CollisionDebugWindow.cpp">
+      <Filter>Source\DebugTool</Filter>
+    </ClCompile>
     <ClCompile Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.cpp">
       <Filter>Source\UI\TitlePressButtonMenu</Filter>
     </ClCompile>
@@ -687,6 +693,15 @@
       <Filter>Source\DebugTool</Filter>
     </ClInclude>
     <ClInclude Include="Source\DebugTool\HandCameraDebugWindow.h">
+      <Filter>Source\DebugTool</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DebugTool\GuardSightDebugWindow.h">
+      <Filter>Source\DebugTool</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DebugTool\CollisionDebugWindow.h">
+      <Filter>Source\DebugTool</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\DebugTool\WorldToImGui.h">
       <Filter>Source\DebugTool</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\TitlePressButtonMenu\TitlePressButtonMenu.h">

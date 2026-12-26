@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <climits>
+#include <cmath>
 #include <cstdlib>
 #include <vector>
 
@@ -37,6 +38,12 @@ namespace app
 			constexpr float DEFAULT_REINFORCEMENT_DELAY = 3.0f;
 			/** JSON に protectCount が無い警備員が、主人公を守れる回数(フロアを見ている人・ミッションを出す人は 1 回ずつ) */
 			constexpr int DEFAULT_PROTECT_COUNT = 1;
+			/** JSON に patrolRadius が無い時の、像のまわりを歩く円の半径 */
+			constexpr float DEFAULT_PATROL_RADIUS = 230.0f;
+			/** 1 周の角度(度) */
+			constexpr float FULL_TURN_DEG = 360.0f;
+			/** 半周の角度(度。前のフレームとの角度の差を -180 ~ 180 にする) */
+			constexpr float HALF_TURN_DEG = 180.0f;
 			/** 通れるマスを探す時に、何マス先まで探すか */
 			constexpr int OPEN_CELL_SEARCH_RADIUS = 5;
 
@@ -152,6 +159,15 @@ namespace app
 					util::JsonConverter::ToInt(item, "missionIndex", NO_MISSION),
 					false,
 					util::JsonConverter::ToInt(item, "protectCount", DEFAULT_PROTECT_COUNT));
+
+				// 像のまわりを歩く(書いた警備員だけ)。最初は右回りで、1 周したら逆回りになる
+				if (item.contains("patrolCenter"))
+				{
+					GuardEntry& entry = m_guardList.back();
+					entry.hasPatrol = true;
+					entry.patrolCenter = util::JsonConverter::ToVector3(item, "patrolCenter");
+					entry.patrolRadius = util::JsonConverter::ToFloat(item, "patrolRadius", DEFAULT_PATROL_RADIUS);
+				}
 			}
 
 			// 捕まえた悪党を連れていく非常口
@@ -229,8 +245,16 @@ namespace app
 				return;
 			}
 
-			// 道順を求めるものが無ければ、動かない(今までどおり立っているだけ)
-			if (m_pathfinder == nullptr) return;
+			// 歩く・見ている範囲は、持ち場で立っている時だけ(UpdatePatrol で戻す)
+			guard.SetWalking(false);
+			guard.SetSightActive(false);
+
+			// 道順を求めるものが無ければ、追いかけない(持ち場の動きだけ)
+			if (m_pathfinder == nullptr)
+			{
+				UpdatePatrol(entry, deltaTime);
+				return;
+			}
 
 			// 1. 証拠写真をもらった悪党か、絵を持った悪党がいれば、その悪党へ走る
 			Vector3 target;
@@ -240,6 +264,8 @@ namespace app
 				{
 					// 追いかけ始め: すぐに道順を求める。話している相手の方を向くのもやめる
 					entry.mode = MoveMode::Chase;
+					// 持ち場に戻ったら、像から見た角度を測り直す(離れている間に動いた分を、回った角度に入れない)
+					entry.hasPatrolPrevAngle = false;
 					entry.repathTimer = 0.0f;
 					entry.waitTimer = 0.0f;
 					guard.ClearFaceDirection();
@@ -263,10 +289,10 @@ namespace app
 					guard.SetMoveDirection(entry.pathFollower->GetDirection() * entry.pathFollower->GetMoveAmount());
 					return;
 				}
-				// 着いたら止まって、元の向きへ戻る
+				// 着いたら止まって、元の向きへ戻る(像のまわりを歩く警備員は、そのまま歩き出す)
 				entry.pathFollower->Clear();
 				entry.mode = MoveMode::Stay;
-				guard.SetFaceDirection(entry.homeForward);
+				if (!entry.hasPatrol) guard.SetFaceDirection(entry.homeForward);
 			}
 
 			// 3. 元の場所で立っている(増援は、出てきた所に戻ったら消える)
@@ -275,7 +301,68 @@ namespace app
 				Hide(entry);
 				return;
 			}
+			UpdatePatrol(entry, deltaTime);
+		}
+
+
+		void GuardController::UpdatePatrol(GuardEntry& entry, const float deltaTime)
+		{
+			Guard& guard = *entry.guard;
+
+			// 持ち場では、見ている範囲を調べる
+			guard.SetSightActive(true);
 			guard.SetMoveDirection(Vector3::Zero);
+			if (!entry.hasPatrol) return;
+
+			// 話している間(主人公の方を向いている間)と、差し出している間は止まる
+			if (guard.GetFaceDirection().LengthSq() > 0.0f || guard.IsOffering()) return;
+
+			const GuardParameter& parameter = guard.GetParameter();
+			// 像から見た今の角度(Z+ が 0、X+ が +90 度)
+			const Vector3& position = guard.GetTransform().GetWorldPosition();
+			const float angleRad = std::atan2(position.x - entry.patrolCenter.x, position.z - entry.patrolCenter.z);
+			const float angleDeg = Math::RadToDeg(angleRad);
+
+			// 前のフレームから、今の向きにどれだけ回ったかを足す(逆に戻った分は引く)
+			// 1 周したら、回る向きを逆にする
+			if (entry.hasPatrolPrevAngle)
+			{
+				float deltaDeg = angleDeg - entry.patrolPrevAngleDeg;
+				// -180 ~ 180 をまたいだ時に、1 周分の差にならないようにする
+				if (deltaDeg > HALF_TURN_DEG) deltaDeg -= FULL_TURN_DEG;
+				if (deltaDeg < -HALF_TURN_DEG) deltaDeg += FULL_TURN_DEG;
+				entry.patrolTurnedDeg += deltaDeg * entry.patrolSign;
+				if (entry.patrolTurnedDeg >= FULL_TURN_DEG)
+				{
+					entry.patrolSign = -entry.patrolSign;
+					entry.patrolTurnedDeg = 0.0f;
+				}
+			}
+			entry.patrolPrevAngleDeg = angleDeg;
+			entry.hasPatrolPrevAngle = true;
+
+			// 回る向きへ少し先の円の上を目指す
+			// ※ 円から外れていても(戻ってきた時など)、目指す所が円の上なので、少しずつ円に乗る
+			const float targetRad = angleRad + entry.patrolSign * Math::DegToRad(parameter.patrolLeadDeg);
+			const Vector3 target(
+				entry.patrolCenter.x + std::sin(targetRad) * entry.patrolRadius,
+				position.y,
+				entry.patrolCenter.z + std::cos(targetRad) * entry.patrolRadius);
+
+			Vector3 direction = target - position;
+			direction.y = 0.0f;
+			if (direction.LengthSq() < MOVE_AMOUNT_THRESHOLD * MOVE_AMOUNT_THRESHOLD) return;
+			direction.Normalize();
+
+			guard.SetWalking(true);
+			guard.SetMoveDirection(direction);
+		}
+
+
+		const Guard* GuardController::GetGuard(const int index) const
+		{
+			if (index < 0 || index >= static_cast<int>(m_guardList.size())) return nullptr;
+			return m_guardList[index].guard.get();
 		}
 
 

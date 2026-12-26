@@ -7,14 +7,9 @@
       "rotationDegY":180,
       "missionIndex":0,
       "comment_protectCount":"悪党に追いかけられている主人公を守れる回数(警報が鳴っていない時だけ)。書かなければ 1",
-      "protectCount":1
-    },
-    {
-      "comment":"1F 東(ねずみ男のミッション。階段の手前。階段の下は通れないので、館内側に置く)",
-      "position":[1700,0,450],
-      "rotationDegY":-90,
-      "missionIndex":1,
-      "protectCount":1
+      "protectCount":1,
+      "patrolCenter":[430,0,445],
+      "patrolRadius":230.0
     }
   ],
   "comment_escortExit":"捕まえた悪党を連れていく非常口の前(ドアの館内側の、通れる所)。主人公の最初の場所(2650, 10, 450)に一番近い、東の部屋の南の非常口。ここで警備員と悪党がうっすら消える",

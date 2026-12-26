@@ -50,6 +50,24 @@ namespace app
 			/** 悪党に追いかけられている主人公が、この距離(横の距離)まで来たら守る(守れる回数が残っている時だけ) */
 			float protectDistance;
 
+			// 持ち場で像のまわりを歩く(GuardSpawn.json に patrolCenter を書いた警備員だけ)
+			/** 歩く速さ */
+			float walkSpeed;
+			/** 円の上の、今いる所からこの角度(度)だけ先を目指して歩く(大きいほど早く円に乗る) */
+			float patrolLeadDeg;
+
+			// 見ている範囲(扇形)
+			/** 見える距離 */
+			float sightDistance;
+			/** 扇形の開いている角度(度。左右を合わせて) */
+			float sightAngleDeg;
+			/** 目の高さ(足元から。ここからレイを飛ばして、置物でさえぎられた所までにする) */
+			float sightEyeHeight;
+			/** 相手のどこを見るか(足元からの高さ。しゃがんだ主人公は低くなる) */
+			float sightTargetHeight;
+			/** 扇形を作るレイの本数(多いほど、さえぎられた形が細かくなる) */
+			int sightRayCount;
+
 
 			GuardParameter()
 				: scale(Vector3::One)
@@ -67,6 +85,13 @@ namespace app
 				, escortFadeTime(1.5f)
 				, chaseRepathInterval(0.5f)
 				, protectDistance(250.0f)
+				, walkSpeed(60.0f)
+				, patrolLeadDeg(20.0f)
+				, sightDistance(500.0f)
+				, sightAngleDeg(90.0f)
+				, sightEyeHeight(120.0f)
+				, sightTargetHeight(70.0f)
+				, sightRayCount(31)
 			{}
 
 
@@ -91,6 +116,13 @@ namespace app
 				escortFadeTime = file.GetFloat("escortFadeTime", escortFadeTime);
 				chaseRepathInterval = file.GetFloat("chaseRepathInterval", chaseRepathInterval);
 				protectDistance = file.GetFloat("protectDistance", protectDistance);
+				walkSpeed = file.GetFloat("walkSpeed", walkSpeed);
+				patrolLeadDeg = file.GetFloat("patrolLeadDeg", patrolLeadDeg);
+				sightDistance = file.GetFloat("sightDistance", sightDistance);
+				sightAngleDeg = file.GetFloat("sightAngleDeg", sightAngleDeg);
+				sightEyeHeight = file.GetFloat("sightEyeHeight", sightEyeHeight);
+				sightTargetHeight = file.GetFloat("sightTargetHeight", sightTargetHeight);
+				sightRayCount = file.GetInt("sightRayCount", sightRayCount);
 			}
 		};
 	}

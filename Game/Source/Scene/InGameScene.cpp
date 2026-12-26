@@ -581,6 +581,10 @@ namespace app
 		m_alarmDebugWindow.Draw(m_alarmController);
 		// 手に持つカメラの調整(Debug の時だけ。手に埋まらないように位置・向き・大きさを決める)
 		m_handCameraDebugWindow.Draw();
+		// 警備員の見ている範囲(Debug の時だけ。扇形と、主人公が見えているか)
+		m_guardSightDebugWindow.Draw(m_guardController, *m_boy);
+		// 選んだ置物の当たり判定(Debug の時だけ。全部描くと重いので、選んだ物だけ)
+		if (m_stage) m_collisionDebugWindow.Draw(*m_stage);
 		// ゲームループ確認用(Debug の時だけ。撮らずにミッションを進める)
 		DrawGameLoopDebug();
 

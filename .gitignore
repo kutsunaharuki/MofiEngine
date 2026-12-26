@@ -439,3 +439,7 @@ ASALocalRun/
 /Sample/Sample_25/Game/Assets/modelData/preset
 /Sample/Sample_24/Game/Assets/modelData/preset
 /Sample/Sample_24/Game/Assets/shader
+
+# VS Code(CMake Tools が勝手に作る設定と、DirectXTK だけの構成。ゲームのビルドは Game.sln なので使わない)
+/.vscode/
+/build/
