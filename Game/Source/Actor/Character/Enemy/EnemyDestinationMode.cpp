@@ -25,6 +25,11 @@ namespace app
 			constexpr int DETOUR_MIN_DISTANCE_CELL = 2;
 			/** 美術品が決まっていない */
 			constexpr int NO_TARGET = -1;
+			/**
+			 * 盗んだ絵を非常口へ運び出しに行くか
+			 * false の間は運び出しに行かず、持てる枚数も気にせずに盗み続ける(運び出しのコードは残してある)
+			 */
+			constexpr bool IS_CARRY_OUT_ENABLED = false;
 			/** 向き終わったとみなす角度(度) */
 			constexpr float FACE_DONE_DEG = 10.0f;
 			/** 向きが決まらないくらい短い長さ(の 2 乗) */
@@ -107,7 +112,7 @@ namespace app
 				// しまった絵が持てる枚数になった(または、もう盗める絵が無い)時は、非常口へ運び出しに行く
 				// ※ 階が変わって一覧を入れ直した時・警戒が解けた時も、ここで運び出しに戻る
 				const bool isFull = static_cast<int>(m_stowedTargetList.size()) >= (std::max)(m_setting.maxCarryCount, 1);
-				if (IsStowed() && (isFull || m_targetList.empty()))
+				if (IS_CARRY_OUT_ENABLED && IsStowed() && (isFull || m_targetList.empty()))
 				{
 					StartEscape();
 					break;
@@ -605,7 +610,8 @@ namespace app
 			EraseCurrentTarget();
 
 			// まだ持てて、盗める絵も残っていれば、まず警備員から遠い所へ逃げる(着いたら次の美術品へ)
-			const bool isFull = static_cast<int>(m_stowedTargetList.size()) >= (std::max)(m_setting.maxCarryCount, 1);
+			// ※ 運び出しをしない間は、持てる枚数に関係なく逃げて次を盗みに行く
+			const bool isFull = IS_CARRY_OUT_ENABLED && static_cast<int>(m_stowedTargetList.size()) >= (std::max)(m_setting.maxCarryCount, 1);
 			if (!isFull && !m_targetList.empty() && StartFlee()) return;
 
 			// 次の美術品を選ぶところから(持てる枚数になっていたら、NoTarget が非常口へ向かわせる)

@@ -318,6 +318,8 @@ namespace app
 			m_lightController.Initialize(m_stageLayout.get());
 			// 警報(天井の赤いランプ)
 			m_alarmController.Initialize();
+			// 西の端のドア(人が近づくと開く)
+			m_doorController.Initialize();
 			// 用のある警備員の方を指す矢印(同時に指すのは、多くてもミッションの数)
 			m_guideArrowController.Initialize(static_cast<int>(m_missionManager.GetMissionList().size()));
 
@@ -714,6 +716,17 @@ namespace app
 		// 用のある警備員の方を指す矢印(主人公と警備員を動かした後に決める)
 		UpdateArrow();
 
+		// ドア(主人公・悪党・警備員のだれかが近くにいれば開く)
+		m_doorPersonPositionList.clear();
+		m_doorPersonPositionList.push_back(m_boy->GetTransform().GetWorldPosition());
+		for (auto& enemy : m_enemyList)
+		{
+			m_doorPersonPositionList.push_back(enemy->GetTransform().GetWorldPosition());
+		}
+		m_guardController.AppendPositions(m_doorPersonPositionList);
+		m_doorController.SetPersonPositionList(m_doorPersonPositionList);
+		m_doorController.Update();
+
 		// 主人公を見つけた悪党がいれば、「！」を出す。見失ったら消す
 		CheckFound();
 		UpdateFoundMark();
@@ -838,6 +851,9 @@ namespace app
 		{
 			m_guideArrowController.Render(rc);
 		}
+
+		// ドアの描画
+		m_doorController.Render(rc);
 
 		// 一般客の描画(主人公と同じ階で、カメラに映っている人だけ)
 		{

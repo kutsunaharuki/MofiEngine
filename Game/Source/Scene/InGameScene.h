@@ -21,6 +21,7 @@
 #include "Source/Stage/LightController.h"
 #include "Source/Stage/AlarmController.h"
 #include "Source/Stage/GuideArrowController.h"
+#include "Source/Stage/DoorController.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
 #include <atomic>
 #include <memory>
@@ -386,6 +387,10 @@ namespace app
 		stage::GuideArrowController m_guideArrowController;
 		/** 矢印で指す警備員の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
 		std::vector<Vector3> m_arrowTargetList;
+		/** 西の端のドア(人が近づくと開く。当たり判定も扉の板と一緒に動く) */
+		stage::DoorController m_doorController;
+		/** ドアに渡す人の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
+		std::vector<Vector3> m_doorPersonPositionList;
 		/** 警報の見た目の調整ウィンドウ(Debug の時だけ) */
 		debug::AlarmDebugWindow m_alarmDebugWindow;
 		/** 手に持つカメラの調整ウィンドウ(Debug の時だけ) */
