@@ -12,8 +12,10 @@
       "patrolRadius":230.0
     }
   ],
-  "comment_escortExit":"捕まえた悪党を連れていく非常口の前(ドアの館内側の、通れる所)。主人公の最初の場所(2650, 10, 450)に一番近い、東の部屋の南の非常口。ここで警備員と悪党がうっすら消える",
-  "escortExit":[2205,0,130],
+  "comment_alarmBell":"非常ベルの位置(通れる所)。証拠写真を全部もらった警備員がここまで走って、着いたら警報が鳴る。位置は仮(前の escortExit と同じ、東の部屋の南の非常口の前)なので、ベルを置いたら合わせる",
+  "alarmBell":[2205,0,130],
+  "comment_blockPosition":"避難が始まったら、警備員がここ(出口の前)に立って悪党を足止めする。足止めする距離は GuardParameter.json の catchDistance。位置は仮",
+  "blockPosition":[2205,0,130],
   "comment_reinforcement":"警報が鳴ってから何秒か経つとここから出てくる警備員(増援)。警報が止まると出てきた所へ戻って消える",
   "reinforcementDelay":3.0,
   "reinforcements":[

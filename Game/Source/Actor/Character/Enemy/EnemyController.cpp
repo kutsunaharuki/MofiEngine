@@ -29,11 +29,6 @@ namespace app
 			};
 			/** 美術品から外す名前の始まり(SM_Picture で始まるが、作品の説明プレート) */
 			constexpr const char* EXCLUDE_NAME_PREFIX = "SM_PictureLabel";
-			/**
-			 * 絵を持った悪党が、警備員に近づいたら捕まるか
-			 * ※ 盗んだ絵はすぐしまうので、今は捕まえない(あとで「証拠があれば捕まえられる」ようにする時に true にする)
-			 */
-			constexpr bool IS_GUARD_CATCH_ENABLED = false;
 			/** ステージの構造が無い時の階(全部 1F 扱い) */
 			constexpr int DEFAULT_FLOOR = 0;
 			/** 額縁の名前の始まり */
@@ -248,17 +243,8 @@ namespace app
 				m_escapedCount += entry.enemy->EscapedWithArt();
 			}
 
-			// 絵を持った悪党が警備員に近づいたら捕まる(絵は壁に戻り、同じ種類の新しい悪党が非常口から出てくる)
-			// ※ 今は捕まえない(IS_GUARD_CATCH_ENABLED)
-			if (IS_GUARD_CATCH_ENABLED && m_guardController != nullptr)
-			{
-				for (EnemyEntry& entry : m_enemyList)
-				{
-					if (!entry.enemy->IsHoldingArt()) continue;
-					if (!m_guardController->CanCatch(entry.enemy->GetTransform().GetWorldPosition())) continue;
-					OnCaught(entry);
-				}
-			}
+			// ※ 警備員は悪党を捕まえない(出口の前で足止めするだけ。GuardController::CanBlock)
+			//    足止めで悪党を止めるのは、悪党が出口へ向かう動き(⑧)と一緒に入れる
 		}
 
 

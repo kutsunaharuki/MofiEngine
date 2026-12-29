@@ -33,7 +33,7 @@ namespace app
 			float animationBlendTime;
 			/** 主人公が話しかけられる距離(横の距離。ミッションを出す警備員だけが使う) */
 			float talkDistance;
-			/** 絵を持った悪党がこの距離(横の距離)まで来たら捕まえる */
+			/** 出口の前で足止めしている時に、悪党がこの距離(横の距離)まで来たら足止めする */
 			float catchDistance;
 			/** 大男を捕まえるアニメーションの時の、悪党との距離(警備員の手が、悪党の手首に届く所) */
 			float cuffDistanceBigMan;

@@ -18,7 +18,7 @@ namespace app
 		 * @details 天井に赤いランプを置き、鳴っている間だけ、
 		 *          1. ランプから赤い光を出して Y 軸で回す(エンジンのスポットライト。SceneLight の ptLights。最大 4 つ)
 		 *          2. 部屋全体を少しだけ赤くする(環境光とディレクションライトの色に、赤みを掛ける。ゆっくり明滅する)
-		 *          鳴らすか止めるかはシーンが決める(絵が盗まれてから ringTime の間だけ鳴らす)。
+		 *          鳴らすか止めるかはシーンが決める(警備員が非常ベルを鳴らした後、ずっと鳴らす。ringTime は今は使っていない)。
 		 *          JSON : Assets/parameter/Alarm/Alarm.json(デバッグウィンドウから保存できる)
 		 */
 		class AlarmController : public Noncopyable

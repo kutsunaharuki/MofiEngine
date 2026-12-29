@@ -11,6 +11,7 @@
 #include "Source/Actor/Character/Enemy/EnemyController.h"
 #include "Source/Actor/Character/Guard/GuardController.h"
 #include "Source/Mission/MissionManager.h"
+#include "Source/Mission/GameProgress.h"
 #include "Source/DebugTool/NavigationDebugWindow.h"
 #include "Source/DebugTool/LoadTimeWindow.h"
 #include "Source/DebugTool/PhotoMatchDebugWindow.h"
@@ -92,8 +93,6 @@ namespace app
 
 	namespace ui
 	{
-		/** 制限時間の表示 */
-		class TimerMenu;
 		/** ポーズ画面の表示 */
 		class PauseMenu;
 		/** 悪党に見つかった時の表示 */
@@ -189,11 +188,6 @@ namespace app
 		 */
 		void UpdateMissionMenu();
 		/**
-		 * @brief のこり時間を減らして、UI に渡す(0 になったら、次の RequestScene でリザルトへ)
-		 * @details MVP の Presenter の役目。ゲームの時間が動いている時だけ呼ぶ(ジャッジ・ポーズ・サウンドオプション・警備員と話している間は止まる)
-		 */
-		void UpdateTimeLimit();
-		/**
 		 * @brief ポーズ画面を開く(時間が止まる)
 		 */
 		void OpenPause();
@@ -217,8 +211,9 @@ namespace app
 		 */
 		void UpdateVisitors();
 		/**
-		 * @brief 警報の更新(絵が盗まれたら、しばらく鳴らす。鳴っている間は悪党の警戒度が上がり、一般客はパニックになる)
+		 * @brief 警報の更新(警備員が非常ベルを鳴らした後に鳴らす。鳴っている間は悪党の警戒度が上がり、一般客はパニックになる)
 		 * @details 明かりの更新(m_lightController.Update)の後に呼ぶ。
+		 *          盗まれた時には鳴らさない(写真を渡された警備員がベルを押すから鳴る、という流れにする)。
 		 *          鳴っていない時は、悪党に追いかけられている主人公を、近くの警備員が守る(1 人 1 回まで)
 		 */
 		void UpdateAlarm();
@@ -257,7 +252,7 @@ namespace app
 		/**
 		 * @brief 警備員と話し終わった時の処理(m_talkMissionIndex のミッションを 1 段階進める)
 		 * @details 受け取る前なら、ミッションを受け取る(その悪党が盗み始める)。
-		 *          写真がそろっていれば、証拠写真を渡す(警備員がその悪党を捕まえに行く)
+		 *          写真がそろっていれば、証拠写真を渡す(全部渡したら、警備員が非常ベルへ走る)
 		 */
 		void FinishTalk();
 		/**
@@ -283,18 +278,17 @@ namespace app
 		 */
 		bool IsNearGuard(actor::Guard* guard);
 		/**
-		 * @brief 証拠写真を渡した警備員に、悪党を捕まえさせる(全員捕まったら、リザルトまでの時間を数える)
-		 * @details 悪党の更新の後、警備員の更新の前に呼ぶ
+		 * @brief ゲーム全体の進行の、次へ進む条件を登録する
+		 * @details 進行(GameProgress)は悪党や警備員を知らないので、ここでラムダにして渡す。
+		 *          m_progress.Initialize の後に 1 回だけ呼ぶ
 		 */
-		void UpdateArrest();
+		void SetupProgress();
 		/**
-		 * @brief 捕まえる段階を進める(追いかける → 捕まえる → 非常口へ連れていく → 2 人ともうっすら消える)
-		 * @param missionIndex ミッションの番号
-		 * @param enemy 捕まえる悪党
-		 * @return 非常口で消え終わったら true
-		 * @details 警備員と悪党は、お互いを知らないので、ここで 2 人の動きを合わせる
+		 * @brief ゲーム全体の進行を進める
+		 * @details 段階が変わったフレームだけ、その段階の始まりの動き(警備員をベルへ走らせる等)を頼む。
+		 *          悪党の更新の後、警備員の更新の前に呼ぶ
 		 */
-		bool UpdateArrestStep(const int missionIndex, actor::EnemyBase& enemy);
+		void UpdateProgress();
 		/**
 		 * @brief 用のある警備員の方を指す矢印(主人公のまわりに浮く 3D のモデル)を更新する
 		 * @details 話せる近さにいる時と、ファインダーを覗いている間は出さない
@@ -377,12 +371,8 @@ namespace app
 		
 		/** ステージの明かり(ライトの設定と影の範囲) */
 		stage::LightController m_lightController;
-		/** 警報(天井の赤いランプ。絵が盗まれてから、しばらく光って回る) */
+		/** 警報(天井の赤いランプ。警備員が非常ベルを鳴らしてから、光って回る) */
 		stage::AlarmController m_alarmController;
-		/** 警報が鳴っている残りの時間(秒。絵が盗まれるたびに ringTime から数え直す) */
-		float m_alarmTimer;
-		/** 前のフレームまでに盗まれた絵の数(増えたら、絵が盗まれたので警報を鳴らす) */
-		int m_lastStolenCount;
 		/** 用のある警備員の方を指す矢印(主人公のまわりに浮く 3D のモデル) */
 		stage::GuideArrowController m_guideArrowController;
 		/** 矢印で指す警備員の位置(毎フレーム作り直す。メモリを取り直さないように持っておく) */
@@ -411,14 +401,6 @@ namespace app
 		ui::JudgeController m_judgeController;
 		/** 今の場面(ジャッジ・ポーズ・つかまった間は、ゲームの時間を止める) */
 		PlayMode m_playMode;
-		/** 制限時間のUIレイアウト */
-		ui::UILayout m_timerLayout;
-		/** 制限時間のメニュー */
-		ui::TimerMenu* m_timerMenu;
-		/** のこり時間(秒) */
-		float m_remainTime;
-		/** 時間切れになったか */
-		bool m_isTimeUp;
 		/** 警備員からミッションを受け取る時のUIレイアウト */
 		ui::UILayout m_briefingLayout;
 		/** 警備員からミッションを受け取る時のメニュー */
@@ -427,8 +409,8 @@ namespace app
 		int m_briefingLineIndex;
 		/** 今話している警備員が受け持つミッションの番号(話していなければ NO_MISSION) */
 		int m_talkMissionIndex;
-		/** 悪党が全員捕まってからの時間(秒。CLEAR_WAIT_TIME になったらリザルトへ) */
-		float m_clearTimer;
+		/** 最後に証拠写真を渡したミッションの番号(その警備員が非常ベルへ走る。渡していなければ NO_MISSION) */
+		int m_lastReportedMissionIndex;
 		/** ポーズ画面のUIレイアウト */
 		ui::UILayout m_pauseLayout;
 		/** ポーズ画面のメニュー */
@@ -466,5 +448,10 @@ namespace app
 
 		/** ミッションの管理(シーンと同じ寿命。リトライで作り直される) */
 		mission::MissionManager m_missionManager;
+		/**
+		 * @brief ゲーム全体の進行(盗み → 現像待ち → ベルへ走る → 警報 → 避難 → 結果)
+		 * @details 登録したラムダが this(このシーン)を使うので、シーンより長く持たせない
+		 */
+		mission::GameProgress m_progress;
 	};
 }

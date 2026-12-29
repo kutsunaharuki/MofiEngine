@@ -417,6 +417,9 @@
     <ClCompile Include="Source\Actor\Character\Guard\GuardController.cpp">
       <Filter>Source\Actor\Character\Guard</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Mission\GameProgress.cpp">
+      <Filter>Source\Mission</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h" />
@@ -727,6 +730,9 @@
     </ClInclude>
     <ClInclude Include="Source\Actor\Character\Guard\Object\GuardParameter.h">
       <Filter>Source\Actor\Character\Guard\Object</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Mission\GameProgress.h">
+      <Filter>Source\Mission</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

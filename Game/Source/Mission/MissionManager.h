@@ -85,7 +85,7 @@ namespace app
 			 */
 			bool DebugAddCount(const int index);
 			/**
-			 * @brief デバッグ: ミッションを全部達成にして、悪党も捕まったことにする
+			 * @brief デバッグ: ミッションを全部達成にして、証拠写真も渡したことにする
 			 */
 			void DebugAchieveAll();
 
@@ -136,11 +136,6 @@ namespace app
 			 * @return 全部渡していれば true(ミッションが無ければ false)
 			 */
 			bool IsAllReported() const;
-			/**
-			 * @brief 全部のミッションの悪党が捕まったか
-			 * @return 全員捕まっていれば true(ミッションが無ければ false)
-			 */
-			bool IsAllDone() const;
 			/**
 			 * @brief 最後に撮った写真の照合結果があるか
 			 * @return 悪党が写っていない・同じ盗みを取り直した際は false　それ以外は true

@@ -46,8 +46,7 @@ namespace app
 			NotReceived,   // まだ警備員から受け取っていない
 			Shooting,      // 証拠写真を撮っている
 			Reporting,     // 枚数がそろった(警備員に渡しに行く)
-			Arresting,     // 警備員が捕まえに行っている
-			Done           // 捕まえた
+			Reported       // 証拠写真を警備員に渡した(警備員が非常ベルへ走る)
 		};
 
 

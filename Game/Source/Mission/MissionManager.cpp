@@ -232,8 +232,8 @@ namespace app
 		{
 			for (MissionData& mission : m_missionList)
 			{
-				// 証拠写真を警備員に渡していないミッションは失敗(撮っただけでは、悪党は捕まらない)
-				if (mission.phase < MissionPhase::Arresting)
+				// 証拠写真を警備員に渡していないミッションは失敗(撮っただけでは、警報は鳴らない)
+				if (mission.phase < MissionPhase::Reported)
 				{
 					mission.state = MissionState::Failed;
 				}
@@ -265,7 +265,7 @@ namespace app
 			{
 				mission.currentCount = mission.requiredCount;
 				mission.state = MissionState::Achievement;
-				mission.phase = MissionPhase::Done;
+				mission.phase = MissionPhase::Reported;
 			}
 		}
 
@@ -316,19 +316,7 @@ namespace app
 
 			for (const MissionData& mission : m_missionList)
 			{
-				if (mission.phase < MissionPhase::Arresting) return false;
-			}
-			return true;
-		}
-
-
-		bool MissionManager::IsAllDone() const
-		{
-			if (m_missionList.empty()) return false;
-
-			for (const MissionData& mission : m_missionList)
-			{
-				if (mission.phase != MissionPhase::Done) return false;
+				if (mission.phase < MissionPhase::Reported) return false;
 			}
 			return true;
 		}

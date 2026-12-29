@@ -27,7 +27,6 @@
 #include "Source/Mission/ShotMeasure.h"
 #include "Source/Manager/GameResult.h"
 #include "Source/UI/JudgeMenu/JudgeMenu.h"
-#include "Source/UI/TimerMenu/TimerMenu.h"
 #include "Source/UI/PauseMenu/PauseMenu.h"
 #include "Source/UI/FoundMenu/FoundMenu.h"
 #include "Source/UI/BriefingMenu/BriefingMenu.h"
@@ -47,8 +46,6 @@ namespace app
 		constexpr const char* MISSION_LAYOUT_PATH = "Assets/parameter/UI/Mission/Mission.json";
 		/** 照合ジャッジのレイアウトのパス */
 		constexpr const char* JUDGE_LAYOUT_PATH = "Assets/parameter/UI/Judge/Judge.json";
-		/** 制限時間のレイアウトのパス */
-		constexpr const char* TIMER_LAYOUT_PATH = "Assets/parameter/UI/Timer/Timer.json";
 		/** ポーズ画面のレイアウトのパス */
 		constexpr const char* PAUSE_LAYOUT_PATH = "Assets/parameter/UI/Pause/Pause.json";
 		/** 悪党に見つかった時のレイアウトのパス */
@@ -61,10 +58,10 @@ namespace app
 		constexpr float FOUND_MARK_HEIGHT = 35.0f;
 		/** 話しているミッションが無い時の番号 */
 		constexpr int NO_MISSION = -1;
-		/** 悪党が全員捕まってから、リザルトへ移るまでの時間(秒) */
-		constexpr float CLEAR_WAIT_TIME = 3.0f;
 		/** ミッションの一覧のパス */
 		constexpr const char* MISSION_LIST_PATH = "Assets/parameter/Mission/MissionList.json";
+		/** ゲーム全体の進行のパス(パニックの時間・パトカーが着くまでの時間) */
+		constexpr const char* GAME_PROGRESS_PATH = "Assets/parameter/Mission/GameProgress.json";
 		/** ステージの配置(エディタで保存する JSON) */
 		constexpr const char* STAGE_FILE_PATH = "Assets/stage/Museum.json";
 		/** ステージの最初の配置(3ds Max で作った tkl。JSON が無い時に使う) */
@@ -89,15 +86,10 @@ namespace app
 		, m_isFinishRequested(false)
 		, m_missionMenu(nullptr)
 		, m_playMode(PlayMode::Playing)
-		, m_timerMenu(nullptr)
 		, m_briefingMenu(nullptr)
 		, m_briefingLineIndex(0)
 		, m_talkMissionIndex(NO_MISSION)
-		, m_clearTimer(0.0f)
-		, m_alarmTimer(0.0f)
-		, m_lastStolenCount(0)
-		, m_remainTime(0.0f)
-		, m_isTimeUp(false)
+		, m_lastReportedMissionIndex(NO_MISSION)
 		, m_pauseMenu(nullptr)
 		, m_pauseSelectIndex(0)
 		, m_isTitleRequested(false)
@@ -162,6 +154,9 @@ namespace app
 
 			// ミッションを読み込んでから、ミッションの UI に渡す(渡した時に行が作られる)
 			m_missionManager.Initialize(MISSION_LIST_PATH);
+			// ゲーム全体の進行を読み込んでから、次へ進む条件を登録する(Initialize で条件が消えるので、後に登録する)
+			m_progress.Initialize(GAME_PROGRESS_PATH);
+			SetupProgress();
 			// 新しいプレイを始める(前のプレイの結果と写真を空にする。リトライでもここを通る)
 			GameResult::GetInstance()->Reset();
 			m_missionLayout.Initialize<ui::MissionMenu>(MISSION_LAYOUT_PATH);
@@ -175,12 +170,6 @@ namespace app
 			m_briefingMenu = m_briefingLayout.GetMenu<ui::BriefingMenu>();
 			// 照合ジャッジの UI(撮った直後に開く)
 			m_judgeController.Initialize(JUDGE_LAYOUT_PATH);
-			// 制限時間の UI(のこり時間はミッションの JSON から決める)
-			m_timerLayout.Initialize<ui::TimerMenu>(TIMER_LAYOUT_PATH);
-			m_timerMenu = m_timerLayout.GetMenu<ui::TimerMenu>();
-			m_remainTime = m_missionManager.GetTimeLimit();
-			m_isTimeUp = false;
-			if (m_timerMenu) m_timerMenu->SetRemainTime(m_remainTime);
 			// ポーズ画面の UI(START で開く)
 			m_pauseLayout.Initialize<ui::PauseMenu>(PAUSE_LAYOUT_PATH);
 			m_pauseMenu = m_pauseLayout.GetMenu<ui::PauseMenu>();
@@ -497,15 +486,12 @@ namespace app
 
 	void InGameScene::UpdateAlarm()
 	{
-		// 絵が盗まれたら鳴らし始める(盗まれるたびに、鳴る時間を ringTime から数え直す)
-		// ※ 悪党は盗んだ絵をすぐしまうので、「絵を持っている間」だと一瞬で止まってしまう。時間で止める
-		const int stolenCount = m_enemyController.GetStolenCount();
-		if (stolenCount > m_lastStolenCount) m_alarmTimer = m_alarmController.GetSetting().ringTime;
-		m_lastStolenCount = stolenCount;
-		if (m_alarmTimer > 0.0f) m_alarmTimer -= g_gameTime->GetFrameDeltaTime();
-
-		// ※ デバッグウィンドウの「Force On」の時は、盗まれていなくても鳴らす(見た目の調整用)
-		const bool isAlarm = m_alarmTimer > 0.0f || m_alarmController.IsForced();
+		// 警備員が非常ベルを鳴らした後(警報・避難の段階)だけ鳴らす
+		// ※ 盗まれた時には鳴らさない。写真を渡された警備員がベルを押すから鳴る、という流れにする
+		const mission::ProgressPhase phase = m_progress.GetPhase();
+		const bool isRung = phase == mission::ProgressPhase::Alarm || phase == mission::ProgressPhase::Evacuate;
+		// ※ デバッグウィンドウの「Force On」の時は、段階に関係なく鳴らす(見た目の調整用)
+		const bool isAlarm = isRung || m_alarmController.IsForced();
 		m_alarmController.SetActive(isAlarm);
 		m_alarmController.Update();
 
@@ -596,8 +582,6 @@ namespace app
 		m_soundOption.Update();
 		// ミッションの UI の更新(入力は使わないので、サウンドオプションを開いていても呼ぶ)
 		m_missionLayout.Update();
-		// 制限時間の UI の更新(点滅などの動き。時間を減らすのは UpdateTimeLimit)
-		m_timerLayout.Update();
 		// 警備員からミッションを受け取る時の UI の更新(セリフが出てくる動き)
 		m_briefingLayout.Update();
 
@@ -656,9 +640,6 @@ namespace app
 			return;
 		}
 
-		// のこり時間を減らす(ミッションを受け取る前から減る。ジャッジ・ポーズ・サウンドオプション・警備員と話している間は、ここまで来ないので止まる)
-		UpdateTimeLimit();
-
 		// 用のある警備員の近くで「A 話す」を出す(話しかけたら、このフレームは主人公を動かさない)
 		if (UpdateBriefingPrompt())
 		{
@@ -708,8 +689,8 @@ namespace app
 			UpdateVisitors();
 		}
 
-		// 証拠写真を渡した警備員に、悪党を追いかけさせる・捕まえさせる
-		UpdateArrest();
+		// ゲーム全体の進行(段階が変わったら、警備員をベルへ走らせる等を頼む)
+		UpdateProgress();
 		// 警備員の更新(全員)
 		m_guardController.Update();
 
@@ -804,13 +785,6 @@ namespace app
 		if (!m_photoCapture.IsFinderActive())
 		{
 			m_missionLayout.Render(rc);
-		}
-
-		// 制限時間(ミッションを受け取ってから出す。覗いている間も、のこり時間が分かるように出す)
-		// ※ 受け取る前は時間も減らさない(UpdateTimeLimit)ので、出しても意味がない
-		if (m_missionManager.IsAnyReceived())
-		{
-			m_timerLayout.Render(rc);
 		}
 
 		// 「A 話す」とセリフの枠(出していない時は、メニューの中で何も描画されない)
@@ -922,16 +896,16 @@ namespace app
 		}
 
 
-		// TODO : ゲームオーバーの条件を作る
-		// ゴール：悪党が全員捕まって、少し(CLEAR_WAIT_TIME)たったらリザルトへ
-		// 時間切れ：のこり時間が 0 になったら、リザルトへ
-		const bool isAllAchieved = m_missionManager.IsAllDone() && m_clearTimer >= CLEAR_WAIT_TIME;
-		if (isAllAchieved || m_isTimeUp || m_isFinishRequested)
+		// 結果：パトカーが着いたら勝ち、悪党が2人とも外に出たら負け(どちらも進行が決める)
+		const bool isFinished = m_progress.GetPhase() == mission::ProgressPhase::Finish;
+		if (isFinished || m_isFinishRequested)
 		{
-			// どう終わったか(全部達成が先。最後の 1 枚と時間切れが同じフレームなら、達成にする)
+			// どう終わったか(デバッグの「Finish -> Result」で終わらせた時は Other)
 			FinishReason reason = FinishReason::Other;
-			if (isAllAchieved)   reason = FinishReason::Clear;
-			else if (m_isTimeUp) reason = FinishReason::TimeUp;
+			if (isFinished)
+			{
+				reason = (m_progress.GetResult() == mission::ProgressResult::Win) ? FinishReason::Clear : FinishReason::Escaped;
+			}
 
 			// 達成していないミッションを失敗にして、結果をリザルトに渡す(インゲームはこの後に消える)
 			m_missionManager.Finish();
@@ -1032,7 +1006,14 @@ namespace app
 
 		bool isChanged = false;
 		// 段階の名前(MissionPhase の順番)
-		constexpr const char* PHASE_NAME_LIST[] = { "NotReceived", "Shooting", "Reporting", "Arresting", "Done" };
+		constexpr const char* PHASE_NAME_LIST[] = { "NotReceived", "Shooting", "Reporting", "Reported" };
+		// ゲーム全体の進行の名前(ProgressPhase の順番)
+		constexpr const char* PROGRESS_NAME_LIST[] = { "Steal", "Develop", "BellRun", "Alarm", "Evacuate", "Finish" };
+
+		// 今の進行と、パトカーがどれくらい近づいたか
+		ImGui::Text("Progress : %s  Police %.0f%%", PROGRESS_NAME_LIST[static_cast<int>(m_progress.GetPhase())],
+			m_progress.GetPoliceRate() * 100.0f);
+		ImGui::Separator();
 
 		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
 		for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
@@ -1067,8 +1048,8 @@ namespace app
 			ImGui::PopID();
 		}
 
-		// 全部達成にして、悪党も捕まったことにする(CLEAR_WAIT_TIME の後にリザルトへ移る)
-		if (ImGui::Button("Achieve all -> Result"))
+		// 全部達成にして、証拠写真も渡したことにする(警備員が非常ベルへ走る。パトカーが着いたらリザルトへ)
+		if (ImGui::Button("Achieve all -> Report"))
 		{
 			m_missionManager.DebugAchieveAll();
 			isChanged = true;
@@ -1107,12 +1088,7 @@ namespace app
 			switch (mission.phase)
 			{
 			case mission::MissionPhase::Reporting: row.text = enemyName + L"の証拠写真を警備員に渡せ"; break;
-			case mission::MissionPhase::Arresting:
-				// 追いついた後は、非常口へ連れていく
-				row.text = L"警備員が" + enemyName
-					+ (m_guardController.GetArrestStep(i) > actor::GuardController::ArrestStep::Chase ? L"を連れていく" : L"を追いかけている");
-				break;
-			case mission::MissionPhase::Done:      row.text = enemyName + L"が捕まった"; break;
+			case mission::MissionPhase::Reported:  row.text = enemyName + L"の証拠写真を渡した"; break;
 			default:
 				// 撮っている間は、文の後ろに今の枚数を付ける(例: (1/3))
 				row.text = mission.GetDisplayText()
@@ -1129,25 +1105,6 @@ namespace app
 			rowList.push_back(row);
 		}
 		m_missionMenu->SetMissionRows(rowList);
-	}
-
-
-	void InGameScene::UpdateTimeLimit()
-	{
-		// ミッションを受け取るまでは減らさない(警備員の話を聞く前から時間が減るのは不公平なので)
-		if (!m_missionManager.IsAnyReceived()) return;
-		// 時間切れの後と、証拠写真を全部渡した後は減らさない(あとは警備員が捕まえるのを待つだけなので)
-		if (m_isTimeUp || m_missionManager.IsAllReported()) return;
-
-		m_remainTime -= g_gameTime->GetFrameDeltaTime();
-		if (m_remainTime <= 0.0f)
-		{
-			m_remainTime = 0.0f;
-			m_isTimeUp = true;
-		}
-
-		// のこり時間を UI に渡す(数字は 1 秒変わった時だけ書きかわる)
-		if (m_timerMenu) m_timerMenu->SetRemainTime(m_remainTime);
 	}
 
 
@@ -1252,84 +1209,55 @@ namespace app
 	}
 
 
-	void InGameScene::UpdateArrest()
+	void InGameScene::SetupProgress()
 	{
-		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
-		for (int i = 0; i < static_cast<int>(missionList.size()); ++i)
-		{
-			if (missionList[i].phase != mission::MissionPhase::Arresting) continue;
+		using mission::ProgressPhase;
 
-			// ※ 悪党や、受け持つ警備員がいない時は、待っても捕まらないので、捕まえたことにする
-			actor::EnemyBase* enemy = m_enemyController.FindEnemyByType(missionList[i].target);
-			const bool canArrest = enemy != nullptr && m_guardController.GetMissionGuard(i) != nullptr;
-			if (canArrest && !UpdateArrestStep(i, *enemy)) continue;
+		// 盗み → 現像待ち：悪党が2人とも盗み終わった
+		m_progress.AddTransition(ProgressPhase::Steal, ProgressPhase::Develop,
+			[this]() { return m_enemyController.GetStolenCount() >= m_progress.GetThiefCount(); });
+		// 盗み・現像待ち → ベルへ走る：証拠写真を全部渡した(盗み終わる前に渡せた時も進む)
+		m_progress.AddTransition(ProgressPhase::Steal, ProgressPhase::BellRun,
+			[this]() { return m_missionManager.IsAllReported(); });
+		m_progress.AddTransition(ProgressPhase::Develop, ProgressPhase::BellRun,
+			[this]() { return m_missionManager.IsAllReported(); });
+		// ベルへ走る → 警報：警備員が非常ベルに着いた
+		m_progress.AddTransition(ProgressPhase::BellRun, ProgressPhase::Alarm,
+			[this]() { return m_guardController.IsBellReached(); });
 
-			// 非常口から出ていった: 2 人とも館の中からいなくなる
-			if (enemy != nullptr)
-			{
-				m_finderController.UnregisterSubject(enemy);
-				m_enemyController.Arrest(enemy);
-			}
-			m_guardController.FinishArrest(i);
-			m_missionManager.SetPhase(i, mission::MissionPhase::Done);
-			UpdateMissionMenu();
-		}
-
-		// 全員捕まったら、リザルトへ移るまでの時間を数える(RequestScene で見る)
-		if (m_missionManager.IsAllDone()) m_clearTimer += g_gameTime->GetFrameDeltaTime();
+		// 負け：悪党が2人とも外に出た
+		// TODO : 悪党が出口から外に出る動き(⑧)ができたら、外に出た数で判定する
+		m_progress.SetLoseCondition([]() { return false; });
 	}
 
 
-	bool InGameScene::UpdateArrestStep(const int missionIndex, actor::EnemyBase& enemy)
+	void InGameScene::UpdateProgress()
 	{
-		using ArrestStep = actor::GuardController::ArrestStep;
+		m_progress.Update(g_gameTime->GetFrameDeltaTime());
 
-		// 悪党は動くので、毎フレーム位置を渡す
-		m_guardController.SetArrestTarget(missionIndex, enemy.GetTransform().GetWorldPosition());
-
-		switch (m_guardController.GetArrestStep(missionIndex))
+		// 段階に入った時に、1 回だけ始めること
+		if (!m_progress.IsPhaseStarted()) return;
+		switch (m_progress.GetPhase())
 		{
-		case ArrestStep::Chase:
-			if (!m_guardController.IsArrestReached(missionIndex)) break;
-			// 追いついた: もうピントを合わせない。悪党は止まって、警備員に背中を向ける
-			m_finderController.UnregisterSubject(&enemy);
-			m_enemyController.Capture(&enemy);
-			enemy.SetArrestDirection(m_guardController.StartPosition(missionIndex,
-				enemy.GetEnemyType() == actor::EnemyBase::EnemyType::BigMan));
-			UpdateMissionMenu();
+		case mission::ProgressPhase::Develop:
+			// TODO : ⑧ 悪党を、客のふりで出口へ向かわせる
 			break;
-
-		case ArrestStep::Position:
-			// 2 人のアニメーションを同時に始める
-			if (m_guardController.TryStartCuff(missionIndex)) enemy.StartCuff();
+		case mission::ProgressPhase::BellRun:
+			// 最後に証拠写真を受け取った警備員を、非常ベルへ走らせる
+			m_guardController.StartRunToBell(m_lastReportedMissionIndex);
 			break;
-
-		case ArrestStep::Cuff:
-			if (!m_guardController.IsCuffFinished(missionIndex)) break;
-			// 手錠をかけ終わった: 悪党が前、警備員がすぐ後ろで、非常口へ歩く
-			enemy.StartEscort(m_guardController.GetEscortExit());
-			m_guardController.StartEscort(missionIndex);
+		case mission::ProgressPhase::Alarm:
+			// 警報は UpdateAlarm が段階を見て鳴らす
+			// TODO : ⑪ パトカーのバー(m_progress.GetPoliceRate)を出す
 			break;
-
-		case ArrestStep::Escort:
-			if (enemy.IsEscortArrived() || m_guardController.IsEscortTimeOver(missionIndex))
-			{
-				m_guardController.StartLeave(missionIndex);
-			}
+		case mission::ProgressPhase::Evacuate:
+			// 警備員は出口の前で、悪党を足止めする
+			// TODO : ⑬ 一般客を出口へ避難させる
+			m_guardController.StartBlock();
 			break;
-
-		case ArrestStep::Leave:
-		{
-			// 2 人とも同じ濃さで、うっすら消えていく
-			const float alpha = m_guardController.GetLeaveAlpha(missionIndex);
-			enemy.SetFadeAlpha(alpha);
-			return alpha <= 0.0f;
-		}
-
 		default:
 			break;
 		}
-		return false;
 	}
 
 
@@ -1426,8 +1354,8 @@ namespace app
 			enemy->Update();
 		}
 		UpdateVisitors();
-		// 先に証拠写真を渡した警備員は、話している間も悪党を追いかける
-		UpdateArrest();
+		// 話している間も、ゲーム全体の進行は進める(パトカーも近づいてくる)
+		UpdateProgress();
 		m_guardController.Update();
 		m_lightController.Update();
 		UpdateAlarm();
@@ -1474,9 +1402,10 @@ namespace app
 		}
 		else
 		{
-			// 証拠写真を渡した: 警備員が捕まえに行く(UpdateArrest)。悪党は盗むのも主人公を追うのもやめる
-			m_missionManager.SetPhase(missionIndex, mission::MissionPhase::Arresting);
-			if (actor::EnemyBase* enemy = m_enemyController.FindEnemyByType(mission.target)) enemy->SetWanted();
+			// 証拠写真を渡した: 全部渡したら、この警備員が非常ベルへ走る(UpdateProgress)
+			// ※ 警備員は悪党を捕まえに行かない。悪党は今まで通り動く
+			m_missionManager.SetPhase(missionIndex, mission::MissionPhase::Reported);
+			m_lastReportedMissionIndex = missionIndex;
 		}
 		UpdateMissionMenu();
 	}

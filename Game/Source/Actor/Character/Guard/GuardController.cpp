@@ -7,7 +7,6 @@
 #include "Guard.h"
 #include "Source/Stage/StageLayout.h"
 #include "Source/Util/JsonConverter.h"
-#include "Source/Util/WorldTime.h"
 #include "Source/AI/Navigation/Pathfinder.h"
 #include "Source/AI/Navigation/PathFollower.h"
 #include "Source/AI/Navigation/NavGrid.h"
@@ -47,33 +46,12 @@ namespace app
 			/** 通れるマスを探す時に、何マス先まで探すか */
 			constexpr int OPEN_CELL_SEARCH_RADIUS = 5;
 
-			/** JSON に escortExit が無い時の、悪党を連れていく非常口(主人公の最初の場所に一番近い、東の部屋の南) */
-			const Vector3 DEFAULT_ESCORT_EXIT(2205.0f, 0.0f, 130.0f);
-			/** 捕まえる時に立つ所を探す角度(度)。今いる側に近い順 */
-			constexpr float CUFF_ANGLE_LIST[] = { 0.0f, 45.0f, -45.0f, 90.0f, -90.0f, 135.0f, -135.0f, 180.0f };
-			/** 立つ所に着いたとみなす距離 */
-			constexpr float CUFF_POSITION_TOLERANCE = 8.0f;
-			/** 立つ所へ動く速さ = 距離 × これ + 下限の速さ */
-			constexpr float CUFF_POSITION_SPEED_GAIN = 6.0f;
-			constexpr float CUFF_POSITION_MIN_SPEED = 60.0f;
-			/** 悪党が背中を向け終わるまで待つ時間(秒) */
-			constexpr float CUFF_TURN_TIME = 0.4f;
-			/** 立つ所に着けなくても、捕まえるアニメーションを始める時間(秒) */
-			constexpr float CUFF_POSITION_TIME_LIMIT = 1.5f;
-			/** 連れていく時の速さ = (悪党との距離 - escortDistance) × これ */
-			constexpr float ESCORT_SPEED_GAIN = 4.0f;
-			/** これより遅くなるなら、止まる */
-			constexpr float ESCORT_MIN_SPEED = 20.0f;
-			/** これより離れたら、道順を求めて追いつく */
-			constexpr float ESCORT_PATH_DISTANCE = 300.0f;
-			/** 悪党がこちらへ歩いてくる時に、横へよける距離と速さ */
-			constexpr float ESCORT_AVOID_DISTANCE = 110.0f;
-			constexpr float ESCORT_AVOID_SPEED = 180.0f;
-			/** 悪党がこちらへ歩いてきているとみなす、向きの近さ(1 = まっすぐこちら) */
-			constexpr float ESCORT_AVOID_DOT = 0.4f;
-			/** 1 フレームでこれより動いていなければ、悪党は止まっているとみなす */
-			constexpr float ESCORT_MOVE_THRESHOLD = 0.1f;
-
+			/** JSON に alarmBell が無い時の、非常ベルの位置(東の部屋の南の非常口の前) */
+			const Vector3 DEFAULT_ALARM_BELL(2205.0f, 0.0f, 130.0f);
+			/** JSON に blockPosition が無い時の、悪党を足止めする出口の前(非常ベルと同じ所) */
+			const Vector3 DEFAULT_BLOCK_POSITION(2205.0f, 0.0f, 130.0f);
+			/** 行き先に着いたとみなす距離(横の距離) */
+			constexpr float ARRIVE_DISTANCE = 60.0f;
 
 			/**
 			 * @brief 通れないマスにある場所を、一番近い通れるマスの真ん中へずらす
@@ -131,7 +109,9 @@ namespace app
 			, m_pathfinder(nullptr)
 			, m_navGrid(nullptr)
 			, m_chaseTargetList()
-			, m_escortExit(DEFAULT_ESCORT_EXIT)
+			, m_bellPosition(DEFAULT_ALARM_BELL)
+			, m_blockPosition(DEFAULT_BLOCK_POSITION)
+			, m_isBellReached(false)
 			, m_isAlarm(false)
 			, m_reinforcementDelay(DEFAULT_REINFORCEMENT_DELAY)
 			, m_reinforcementTimer(0.0f)
@@ -170,8 +150,9 @@ namespace app
 				}
 			}
 
-			// 捕まえた悪党を連れていく非常口
-			if (json.contains("escortExit")) m_escortExit = util::JsonConverter::ToVector3(json, "escortExit");
+			// 非常ベルの位置と、悪党を足止めする出口の前
+			if (json.contains("alarmBell")) m_bellPosition = util::JsonConverter::ToVector3(json, "alarmBell");
+			if (json.contains("blockPosition")) m_blockPosition = util::JsonConverter::ToVector3(json, "blockPosition");
 
 			// 増援(警報が鳴ってから出てくる。読み込みの時に作っておいて、出てくるまで隠しておく)
 			// ※ 鳴った瞬間に作ると、モデルを作る時間(Debug で 1 体約 1 秒)だけ画面が止まるため
@@ -223,9 +204,6 @@ namespace app
 				// 隠れている増援は、更新しない(床の下で落ちていかないように)
 				if (!entry.isActive) continue;
 
-				// 捕まえに行っている時間を数える(長すぎたら、追いついたことにする。IsArrestReached)
-				if (entry.arrestStep == ArrestStep::Chase) entry.arrestTimer += deltaTime;
-
 				// 走る方向を決めてから更新する(ステートマシンが、走る・待機を選ぶ)
 				UpdateMove(entry, deltaTime);
 				entry.guard->Update();
@@ -238,16 +216,22 @@ namespace app
 			Guard& guard = *entry.guard;
 			const Vector3& position = guard.GetTransform().GetWorldPosition();
 
-			// 悪党に追いついた後は、捕まえて非常口へ連れていく(警報が鳴っても続ける)
-			if (entry.arrestStep > ArrestStep::Chase)
-			{
-				UpdateArrest(entry);
-				return;
-			}
-
 			// 歩く・見ている範囲は、持ち場で立っている時だけ(UpdatePatrol で戻す)
 			guard.SetWalking(false);
 			guard.SetSightActive(false);
+
+			// 非常ベルへ走っている時は、着くまでほかのことをしない(着いたらその場で立つ)
+			if (entry.mode == MoveMode::RunToBell)
+			{
+				if (RunToPosition(entry, m_bellPosition, deltaTime)) m_isBellReached = true;
+				return;
+			}
+			// 足止めの時は、出口の前へ走って立つ(悪党を追いかけない。主人公にも何もしない)
+			if (entry.mode == MoveMode::Block)
+			{
+				RunToPosition(entry, m_blockPosition, deltaTime);
+				return;
+			}
 
 			// 道順を求めるものが無ければ、追いかけない(持ち場の動きだけ)
 			if (m_pathfinder == nullptr)
@@ -256,7 +240,7 @@ namespace app
 				return;
 			}
 
-			// 1. 証拠写真をもらった悪党か、絵を持った悪党がいれば、その悪党へ走る
+			// 1. 絵を持った悪党がいれば、その悪党へ走る
 			Vector3 target;
 			if (FindChaseTarget(entry, target))
 			{
@@ -416,13 +400,6 @@ namespace app
 
 		bool GuardController::FindChaseTarget(const GuardEntry& entry, Vector3& outTarget) const
 		{
-			// 証拠写真をもらった悪党がいれば、その悪党だけを追いかける
-			if (entry.arrestStep == ArrestStep::Chase)
-			{
-				outTarget = entry.arrestTarget;
-				return true;
-			}
-
 			// ほかの階の悪党は追いかけない(床をはさんでいるため)
 			const Vector3& position = entry.guard->GetTransform().GetWorldPosition();
 			float nearestDistanceSq = FLT_MAX;
@@ -589,251 +566,61 @@ namespace app
 		}
 
 
-		void GuardController::SetArrestTarget(const int missionIndex, const Vector3& position)
+		void GuardController::StartRunToBell(const int missionIndex)
 		{
-			GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr) return;
+			m_isBellReached = false;
 
-			// 追いかけ始めた時だけ、時間を数え直す
-			if (entry->arrestStep == ArrestStep::None)
+			// 受け持つ警備員がいない時は、走らずに鳴らしたことにする(ゲームが進まなくなるのを防ぐ)
+			GuardEntry* entry = FindMissionEntry(missionIndex);
+			if (entry == nullptr || !entry->isActive || m_pathfinder == nullptr)
 			{
-				entry->arrestStep = ArrestStep::Chase;
-				entry->arrestTimer = 0.0f;
-				entry->arrestTarget = position;
-				entry->guard->SetArresting(true);
+				m_isBellReached = true;
+				return;
 			}
-			entry->prevArrestTarget = entry->arrestTarget;
-			entry->arrestTarget = position;
-		}
 
-
-		GuardController::ArrestStep GuardController::GetArrestStep(const int missionIndex) const
-		{
-			const GuardEntry* entry = FindMissionEntry(missionIndex);
-			return entry != nullptr ? entry->arrestStep : ArrestStep::None;
-		}
-
-
-		bool GuardController::IsArrestReached(const int missionIndex) const
-		{
-			const GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr || entry->arrestStep != ArrestStep::Chase) return false;
-
-			const GuardParameter& parameter = entry->guard->GetParameter();
-			if (entry->arrestTimer >= parameter.arrestTimeLimit) return true;
-
-			// 横の距離だけ見る(背の高さの違いで届かなくならないように)
-			Vector3 toTarget = entry->arrestTarget - entry->guard->GetTransform().GetWorldPosition();
-			toTarget.y = 0.0f;
-			return toTarget.LengthSq() <= parameter.catchDistance * parameter.catchDistance;
-		}
-
-
-		Vector3 GuardController::StartPosition(const int missionIndex, const bool isBigMan)
-		{
-			GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr) return Vector3::AxisZ;
-
-			Guard& guard = *entry->guard;
-			entry->arrestStep = ArrestStep::Position;
-			entry->arrestTimer = 0.0f;
-			entry->isArrestBigMan = isBigMan;
-			entry->pathFollower->Clear();
-			guard.SetWithVillain(true);
-			guard.DisableCharacterCollision();
-
-			// 警備員から悪党への向き(悪党は背中を向けるので、2 人とも同じ方を向く)
-			Vector3 toVillain = entry->arrestTarget - guard.GetTransform().GetWorldPosition();
-			toVillain.y = 0.0f;
-			if (toVillain.LengthSq() < 1.0f) toVillain = Vector3::AxisZ;
-			toVillain.Normalize();
-
-			// 立つ所が壁や置物の中なら、悪党のまわりを 45 度ずつ回して、空いている所を探す
-			const GuardParameter& parameter = guard.GetParameter();
-			const float distance = isBigMan ? parameter.cuffDistanceBigMan : parameter.cuffDistanceRatMan;
-			entry->cuffDirection = toVillain;
-			entry->cuffPosition = entry->arrestTarget - toVillain * distance;
-			for (const float angle : CUFF_ANGLE_LIST)
-			{
-				Quaternion rotation;
-				rotation.SetRotationDegY(angle);
-				Vector3 direction = toVillain;
-				rotation.Apply(direction);
-				const Vector3 position = entry->arrestTarget - direction * distance;
-				if (m_navGrid != nullptr && m_navGrid->IsBlockedAt(position)) continue;
-
-				entry->cuffDirection = direction;
-				entry->cuffPosition = position;
-				break;
-			}
-			guard.SetFaceDirection(entry->cuffDirection);
-			return entry->cuffDirection;
-		}
-
-
-		bool GuardController::TryStartCuff(const int missionIndex)
-		{
-			GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr || entry->arrestStep != ArrestStep::Position) return false;
-
-			Guard& guard = *entry->guard;
-			Vector3 toPosition = entry->cuffPosition - guard.GetTransform().GetWorldPosition();
-			toPosition.y = 0.0f;
-			// 悪党が背中を向け終わるまで待つ。着けない時も、しばらくしたら始める
-			const bool isReached = toPosition.LengthSq() <= CUFF_POSITION_TOLERANCE * CUFF_POSITION_TOLERANCE;
-			const bool isReady = isReached && entry->arrestTimer >= CUFF_TURN_TIME;
-			if (!isReady && entry->arrestTimer < CUFF_POSITION_TIME_LIMIT) return false;
-
-			// 手の位置が合うように、残りのずれを無くしてから始める
-			guard.Warp(entry->cuffPosition);
-			guard.SetMoveDirection(Vector3::Zero);
-			guard.PlayCuff(entry->isArrestBigMan ? Guard::GuardAnimation::ArrestBigMan : Guard::GuardAnimation::ArrestRatMan);
-			entry->arrestStep = ArrestStep::Cuff;
-			entry->arrestTimer = 0.0f;
-			return true;
-		}
-
-
-		bool GuardController::IsCuffFinished(const int missionIndex) const
-		{
-			const GuardEntry* entry = FindMissionEntry(missionIndex);
-			return entry != nullptr && entry->arrestStep == ArrestStep::Cuff && !entry->guard->IsCuffing();
-		}
-
-
-		void GuardController::StartEscort(const int missionIndex)
-		{
-			GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr) return;
-
-			entry->arrestStep = ArrestStep::Escort;
-			entry->arrestTimer = 0.0f;
+			// 見回り・話している相手の方を向くのをやめて、ベルへ走り始める
+			entry->mode = MoveMode::RunToBell;
+			entry->hasPatrolPrevAngle = false;
 			entry->repathTimer = 0.0f;
 			entry->waitTimer = 0.0f;
 			entry->guard->ClearFaceDirection();
 		}
 
 
-		bool GuardController::IsEscortTimeOver(const int missionIndex) const
+		void GuardController::StartBlock()
 		{
-			const GuardEntry* entry = FindMissionEntry(missionIndex);
-			return entry != nullptr && entry->arrestStep == ArrestStep::Escort
-				&& entry->arrestTimer >= entry->guard->GetParameter().escortTimeLimit;
+			// 出ている警備員はみんな、出口の前へ走る(隠れている増援は、出てきてから Stay → 追いかけに戻る)
+			for (GuardEntry& entry : m_guardList)
+			{
+				if (!entry.isActive) continue;
+
+				entry.mode = MoveMode::Block;
+				entry.hasPatrolPrevAngle = false;
+				entry.repathTimer = 0.0f;
+				entry.waitTimer = 0.0f;
+				entry.guard->ClearFaceDirection();
+			}
 		}
 
 
-		void GuardController::StartLeave(const int missionIndex)
-		{
-			GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr) return;
-
-			entry->arrestStep = ArrestStep::Leave;
-			entry->arrestTimer = 0.0f;
-		}
-
-
-		float GuardController::GetLeaveAlpha(const int missionIndex) const
-		{
-			const GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr || entry->arrestStep != ArrestStep::Leave) return 1.0f;
-
-			const float fadeTime = entry->guard->GetParameter().escortFadeTime;
-			if (fadeTime <= 0.0f) return 0.0f;
-			return (std::max)(1.0f - entry->arrestTimer / fadeTime, 0.0f);
-		}
-
-
-		void GuardController::FinishArrest(const int missionIndex)
-		{
-			GuardEntry* entry = FindMissionEntry(missionIndex);
-			if (entry == nullptr) return;
-
-			entry->arrestStep = ArrestStep::None;
-			entry->guard->SetArresting(false);
-			entry->guard->SetWithVillain(false);
-			// 増援が戻った時と同じで、床の下へ隠す(更新も描画もしない)
-			Hide(*entry);
-		}
-
-
-		void GuardController::UpdateArrest(GuardEntry& entry)
+		bool GuardController::RunToPosition(GuardEntry& entry, const Vector3& goal, const float deltaTime)
 		{
 			Guard& guard = *entry.guard;
-			// 悪党と同じ時間で進める(スローモーションで、2 人の動きがずれないように)
-			const float deltaTime = util::WorldTime::GetDeltaTime();
-			entry.arrestTimer += deltaTime;
 
-			switch (entry.arrestStep)
+			// 横の距離だけ見る(背の高さの違いで着かなくならないように)
+			Vector3 toGoal = goal - guard.GetTransform().GetWorldPosition();
+			toGoal.y = 0.0f;
+			if (toGoal.LengthSq() <= ARRIVE_DISTANCE * ARRIVE_DISTANCE)
 			{
-			case ArrestStep::Position:
-			{
-				// 立つ所へ動く(近づくほどゆっくり。着いたら止まって、悪党の背中の方を向く)
-				Vector3 toPosition = entry.cuffPosition - guard.GetTransform().GetWorldPosition();
-				toPosition.y = 0.0f;
-				const float distance = toPosition.Length();
-				const float maxSpeed = guard.GetParameter().arrestRunSpeed;
-				guard.SetFollowSpeed((std::min)(distance * CUFF_POSITION_SPEED_GAIN + CUFF_POSITION_MIN_SPEED, maxSpeed));
-				guard.SetMoveDirection(distance > CUFF_POSITION_TOLERANCE ? toPosition : Vector3::Zero);
-				break;
-			}
-			case ArrestStep::Escort:
-				FollowVillain(entry, deltaTime);
-				break;
-			case ArrestStep::Leave:
-				FollowVillain(entry, deltaTime);
-				guard.SetFadeAlpha(GetLeaveAlpha(entry.missionIndex));
-				break;
-			default:
+				// 着いたら止まる
+				entry.pathFollower->Clear();
 				guard.SetMoveDirection(Vector3::Zero);
-				break;
-			}
-		}
-
-
-		void GuardController::FollowVillain(GuardEntry& entry, const float deltaTime)
-		{
-			Guard& guard = *entry.guard;
-			const GuardParameter& parameter = guard.GetParameter();
-			Vector3 toVillain = entry.arrestTarget - guard.GetTransform().GetWorldPosition();
-			toVillain.y = 0.0f;
-			const float distance = toVillain.Length();
-
-			// 悪党がこちらへ歩いてくる時(捕まえた所から引き返す時)は、横へよけて先に行かせる
-			Vector3 villainMove = entry.arrestTarget - entry.prevArrestTarget;
-			villainMove.y = 0.0f;
-			if (distance > 0.0f && distance < ESCORT_AVOID_DISTANCE && villainMove.LengthSq() > ESCORT_MOVE_THRESHOLD * ESCORT_MOVE_THRESHOLD)
-			{
-				villainMove.Normalize();
-				if (villainMove.Dot(toVillain) < -distance * ESCORT_AVOID_DOT)
-				{
-					// 悪党の進む向きに対して、今いる側の横へ
-					Vector3 side(villainMove.z, 0.0f, -villainMove.x);
-					if (side.Dot(toVillain) > 0.0f) side = side * -1.0f;
-					guard.SetFollowSpeed(ESCORT_AVOID_SPEED);
-					guard.SetMoveDirection(side);
-					return;
-				}
+				return true;
 			}
 
-			// 離れているほど速く動く(悪党の歩く速さと同じになる距離で落ち着くので、走る・止まるをくり返さない)
-			const float speed = (std::min)((distance - parameter.escortDistance) * ESCORT_SPEED_GAIN, parameter.arrestRunSpeed);
-			if (speed < ESCORT_MIN_SPEED)
-			{
-				// 十分近い: 止まって、悪党の方を向く
-				guard.SetMoveDirection(Vector3::Zero);
-				guard.SetFaceDirection(toVillain);
-				return;
-			}
-			guard.SetFollowSpeed(speed);
-
-			// 遠く離れた時だけ道順を使う。近い時は、悪党が歩いた所をまっすぐついていく
-			if (distance > ESCORT_PATH_DISTANCE && m_pathfinder != nullptr)
-			{
-				MoveToTarget(entry, entry.arrestTarget, deltaTime);
-				return;
-			}
-			entry.pathFollower->Clear();
-			guard.SetMoveDirection(toVillain);
+			// 動かない場所へ走るのも、追いかける時と同じ走り方でよい(詰まった時の求め直しも同じ)
+			MoveToTarget(entry, goal, deltaTime);
+			return false;
 		}
 
 
@@ -892,16 +679,22 @@ namespace app
 		}
 
 
-		bool GuardController::CanCatch(const Vector3& position) const
+		bool GuardController::CanBlock(const Vector3& position) const
 		{
-			Guard* guard = FindNearestGuard(position);
-			if (guard == nullptr) return false;
+			const int floor = ToFloorIndex(position.y);
+			for (const GuardEntry& entry : m_guardList)
+			{
+				// 出口の前で足止めしている警備員だけ(ほかの階の人と、隠れている増援は選ばない)
+				if (!entry.isActive || entry.mode != MoveMode::Block) continue;
+				if (entry.floor != floor) continue;
 
-			// 横の距離だけ見る(背の高さの違いで届かなくならないように)
-			Vector3 toGuard = guard->GetTransform().GetWorldPosition() - position;
-			toGuard.y = 0.0f;
-			const float catchDistance = guard->GetParameter().catchDistance;
-			return toGuard.LengthSq() <= catchDistance * catchDistance;
+				// 横の距離だけ見る(背の高さの違いで届かなくならないように)
+				Vector3 toGuard = entry.guard->GetTransform().GetWorldPosition() - position;
+				toGuard.y = 0.0f;
+				const float blockDistance = entry.guard->GetParameter().catchDistance;
+				if (toGuard.LengthSq() <= blockDistance * blockDistance) return true;
+			}
+			return false;
 		}
 
 

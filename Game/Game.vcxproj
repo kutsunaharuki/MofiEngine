@@ -317,6 +317,7 @@
     <ClCompile Include="Source\DebugTool\CollisionDebugWindow.cpp" />
     <ClCompile Include="Source\DebugTool\LoadTimeWindow.cpp" />
     <ClCompile Include="Source\DebugTool\PhotoMatchDebugWindow.cpp" />
+    <ClCompile Include="Source\Mission\GameProgress.cpp" />
     <ClCompile Include="Source\Mission\MissionManager.cpp" />
     <ClCompile Include="Source\Mission\ShotMeasure.cpp" />
     <ClCompile Include="Source\Scene\DebugScene.cpp" />
@@ -418,6 +419,7 @@
     <ClInclude Include="Source\DebugTool\WorldToImGui.h" />
     <ClInclude Include="Source\DebugTool\LoadTimeWindow.h" />
     <ClInclude Include="Source\DebugTool\PhotoMatchDebugWindow.h" />
+    <ClInclude Include="Source\Mission\GameProgress.h" />
     <ClInclude Include="Source\Mission\MissionManager.h" />
     <ClInclude Include="Source\Mission\ShotMeasure.h" />
     <ClInclude Include="Source\Scene\DebugScene.h" />

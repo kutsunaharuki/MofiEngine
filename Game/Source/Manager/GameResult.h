@@ -17,8 +17,8 @@ namespace app
 	 */
 	enum class FinishReason : uint8_t
 	{
-		Clear,		// 全てのミッションを達成した
-		TimeUp,		// 制限時間が 0 になった
+		Clear,		// パトカーが着いた(悪党を逃がさなかった)
+		Escaped,	// 悪党が2人とも外に出た
 		GameOver,	// 悪党に見つかった(画面には「見つかってしまった…」と出す)
 		Other		// それ以外(デバッグで終わらせた時など)
 	};
