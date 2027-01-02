@@ -244,6 +244,29 @@ namespace app
 			 */
 			bool IsReaching() const { return m_phase == Phase::Steal && m_targetIndex >= 0; }
 			/**
+			 * @brief 出ていく出口の位置を設定
+			 * @param position 出口(ドア)の館内側の前
+			 * @details 設定していない時は escapePosition へ向かう
+			 */
+			void SetLeavePosition(const Vector3& position);
+			/**
+			 * @brief 盗み終わって、客のふりで出口へ歩いているか
+			 * @return 歩いている間(警備員に止められている間も)は true
+			 */
+			bool IsLeaving() const { return m_phase == Phase::Leave; }
+			/**
+			 * @brief 出口に着いて、外に出たか
+			 * @return 外に出ていれば true
+			 * @details EnemyController が見て、外に出た数を数える(悪党を隠すのも EnemyController)
+			 */
+			bool IsExited() const { return m_isExited; }
+			/**
+			 * @brief 警備員に止められているかを設定(出口へ向かっている間だけ効く)
+			 * @param isHeld 止められているなら true
+			 * @details 止められている間は立ち止まる。false に戻ったら、また出口へ歩き出す
+			 */
+			void SetHeld(const bool isHeld);
+			/**
 			 * @brief 今の美術品(位置と大きさ)を取得
 			 * @param outTarget 美術品
 			 * @return 美術品が決まっていれば true
@@ -295,6 +318,7 @@ namespace app
 				Flee,          // しまった後に、警備員から遠い所へ逃げている(着いたら次の美術品へ)
 				Escape,        // 盗んだ絵を持って、非常口へ逃げている
 				Roam,          // 盗んではいけない間(ミッション前)、ステージ内をうろうろしている
+				Leave,         // 盗み終わって、客のふりで出口へ歩いている(着いたら外に出る)
 			};
 
 
@@ -335,6 +359,12 @@ namespace app
 			 * @details 道が見つからなくても Escape のまま。少し待ってから求め直す
 			 */
 			void StartEscape();
+			/**
+			 * @brief 客のふりで、出口へ歩き始める
+			 * @details 盗むのは 1 人 1 枚まで。しまい終わったら次の絵には行かずに出口へ向かう。
+			 *          ふらつかずにまっすぐ道順をたどる。道が見つからなくても Leave のまま(少し待ってから求め直す)
+			 */
+			void StartLeave();
 			/**
 			 * @brief 警戒が解けた時に、警戒の前の美術品へ向かい直す
 			 * @details 盗んでいる途中で警戒した時は、向かい直して最初から盗み直す
@@ -429,6 +459,14 @@ namespace app
 
 			/** 盗んでよいか(ミッションを受け取るまでは false にする) */
 			bool m_isStealAllowed;
+			/** 出ていく出口の位置(SetLeavePosition で設定) */
+			Vector3 m_leavePosition;
+			/** 出ていく出口の位置が設定されているか(されていなければ escapePosition へ向かう) */
+			bool m_hasLeavePosition;
+			/** 出口に着いて、外に出たか */
+			bool m_isExited;
+			/** 警備員に止められているか */
+			bool m_isHeld;
 
 			/** 乱数(美術品の選び方と、寄り道) */
 			std::mt19937 m_random;

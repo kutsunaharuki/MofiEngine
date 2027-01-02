@@ -209,6 +209,8 @@ namespace app
 			, m_isEscortArrived(false)
 			, m_escortRepathTimer(0.0f)
 			, m_isStealAllowed(true)
+			, m_leavePosition(Vector3::Zero)
+			, m_hasLeavePosition(false)
 			, m_spawnPosition(Vector3::Zero)
 		{}
 
@@ -258,6 +260,7 @@ namespace app
 			m_destinationMode = std::make_unique<EnemyDestinationMode>(GetEnemyStateMachine());
 			m_destinationMode->SetTargetList(m_targetList);
 			m_destinationMode->SetStealAllowed(m_isStealAllowed);
+			if (m_hasLeavePosition) m_destinationMode->SetLeavePosition(m_leavePosition);
 
 			// 警戒モードを作って、預かっていた隠れ場所の一覧を渡す
 			m_alertMode = std::make_unique<EnemyAlertMode>(GetEnemyStateMachine());
@@ -387,6 +390,15 @@ namespace app
 			// 目的地モードができるまで預かっておく(出直した時にも渡す)
 			m_isStealAllowed = isAllowed;
 			if (m_destinationMode) m_destinationMode->SetStealAllowed(isAllowed);
+		}
+
+
+		void EnemyBase::SetLeavePosition(const Vector3& position)
+		{
+			// 目的地モードができるまで預かっておく(出直した時にも渡す)
+			m_leavePosition = position;
+			m_hasLeavePosition = true;
+			if (m_destinationMode) m_destinationMode->SetLeavePosition(position);
 		}
 
 
@@ -572,6 +584,7 @@ namespace app
 			m_destinationMode = std::make_unique<EnemyDestinationMode>(stateMachine);
 			m_destinationMode->SetTargetList(m_targetList);
 			m_destinationMode->SetStealAllowed(m_isStealAllowed);
+			if (m_hasLeavePosition) m_destinationMode->SetLeavePosition(m_leavePosition);
 			m_alertMode = std::make_unique<EnemyAlertMode>(stateMachine);
 			m_alertMode->SetHidePointList(m_hidePointList);
 		}

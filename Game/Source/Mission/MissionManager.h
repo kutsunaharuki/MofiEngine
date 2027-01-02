@@ -132,6 +132,12 @@ namespace app
 			 */
 			bool IsAnyReceived() const;
 			/**
+			 * @brief 全部のミッションを受け取ったか
+			 * @return 全部受け取っていれば true(ミッションが無ければ false)
+			 * @details 2 つとも受け取ってから、悪党が盗み始める(片方だけだと、もう 1 人が盗まず、勝ち負けが決まらないため)
+			 */
+			bool IsAllReceived() const;
+			/**
 			 * @brief 全部のミッションの証拠写真を、警備員に渡したか
 			 * @return 全部渡していれば true(ミッションが無ければ false)
 			 */

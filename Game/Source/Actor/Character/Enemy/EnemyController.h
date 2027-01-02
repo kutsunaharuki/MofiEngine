@@ -62,7 +62,7 @@ namespace app
 			 * @brief 警備員の管理を設定(悪党が警備員から逃げるのに使う。絵を持った悪党を捕まえるのにも使う)
 			 * @param guardController 警備員の管理(シーンが持っているものを借りる。nullptr なら捕まらない)
 			 */
-			void SetGuardController(const GuardController* guardController) { m_guardController = guardController; }
+			void SetGuardController(GuardController* guardController) { m_guardController = guardController; }
 
 			/**
 			 * @brief 敵を登録する(今いる階の美術品の一覧をすぐ渡す)
@@ -89,6 +89,11 @@ namespace app
 			 * @details あとで GameManager の「持ち出された数で失敗」に使う
 			 */
 			int GetEscapedCount() const { return m_escapedCount; }
+			/**
+			 * @brief 出口から外に出た悪党の数を取得
+			 * @return 外に出た悪党の数(2 人とも出たら負け)
+			 */
+			int GetExitedCount() const { return m_exitedCount; }
 			/**
 			 * @brief 警備員に捕まった悪党の数を取得
 			 * @return 捕まった数
@@ -119,6 +124,12 @@ namespace app
 			 * @param isAllowed 盗んでよいなら true
 			 */
 			void SetStealAllowed(const EnemyBase::EnemyType type, const bool isAllowed);
+			/**
+			 * @brief 悪党が出ていく出口の位置を設定(全員)
+			 * @param position 出口(ドア)の館内側の前
+			 * @details 出口はドアの所だけ。警備員が足止めする所と同じ位置を、シーンが渡す
+			 */
+			void SetLeavePosition(const Vector3& position);
 			/**
 			 * @brief 指定した種類の悪党を探す
 			 * @param type 悪党の種類
@@ -300,7 +311,7 @@ namespace app
 			/** ステージの構造(シーンのものを借りる) */
 			const stage::StageLayout* m_layout;
 			/** 警備員の管理(シーンのものを借りる。nullptr なら捕まらない) */
-			const GuardController* m_guardController;
+			GuardController* m_guardController;
 			/** 登録された敵 */
 			std::vector<EnemyEntry> m_enemyList;
 			/** 美術品の一覧(全部の階) */
@@ -315,6 +326,8 @@ namespace app
 			int m_escapedCount;
 			/** 警備員に捕まった悪党の数 */
 			int m_caughtCount;
+			/** 出口から外に出た悪党の数 */
+			int m_exitedCount;
 		};
 	}
 }

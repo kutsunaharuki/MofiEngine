@@ -310,6 +310,18 @@ namespace app
 		}
 
 
+		bool MissionManager::IsAllReceived() const
+		{
+			if (m_missionList.empty()) return false;
+
+			for (const MissionData& mission : m_missionList)
+			{
+				if (mission.phase == MissionPhase::NotReceived) return false;
+			}
+			return true;
+		}
+
+
 		bool MissionManager::IsAllReported() const
 		{
 			if (m_missionList.empty()) return false;

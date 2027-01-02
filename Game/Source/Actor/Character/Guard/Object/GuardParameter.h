@@ -33,8 +33,12 @@ namespace app
 			float animationBlendTime;
 			/** 主人公が話しかけられる距離(横の距離。ミッションを出す警備員だけが使う) */
 			float talkDistance;
-			/** 出口の前で足止めしている時に、悪党がこの距離(横の距離)まで来たら足止めする */
+			/** 出口の前で足止めしている時に、悪党がこの距離(横の距離)まで来たら止める */
 			float catchDistance;
+			/** 悪党を 1 人止めている時に、もう 1 人がこの距離(横の距離。警備員から)まで来たら、加担して振りほどき始める */
+			float helpDistance;
+			/** 2 人目が加担してから、振りほどかれて動けなくなるまでの時間(秒) */
+			float breakTime;
 			/** 大男を捕まえるアニメーションの時の、悪党との距離(警備員の手が、悪党の手首に届く所) */
 			float cuffDistanceBigMan;
 			/** ねずみ男を捕まえるアニメーションの時の、悪党との距離 */
@@ -78,6 +82,8 @@ namespace app
 				, animationBlendTime(0.2f)
 				, talkDistance(200.0f)
 				, catchDistance(150.0f)
+				, helpDistance(250.0f)
+				, breakTime(5.0f)
 				, cuffDistanceBigMan(95.0f)
 				, cuffDistanceRatMan(70.0f)
 				, escortDistance(60.0f)
@@ -109,6 +115,8 @@ namespace app
 				animationBlendTime = file.GetFloat("animationBlendTime", animationBlendTime);
 				talkDistance = file.GetFloat("talkDistance", talkDistance);
 				catchDistance = file.GetFloat("catchDistance", catchDistance);
+				helpDistance = file.GetFloat("helpDistance", helpDistance);
+				breakTime = file.GetFloat("breakTime", breakTime);
 				cuffDistanceBigMan = file.GetFloat("cuffDistanceBigMan", cuffDistanceBigMan);
 				cuffDistanceRatMan = file.GetFloat("cuffDistanceRatMan", cuffDistanceRatMan);
 				escortDistance = file.GetFloat("escortDistance", escortDistance);

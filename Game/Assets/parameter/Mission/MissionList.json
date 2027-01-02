@@ -1,9 +1,5 @@
 {
-  "comment_timeLimit":"制限時間(秒)。0 になったらリザルトへ",
   "timeLimit":180.0,
-
-  "comment_lines":"briefing は警備員がミッションを渡す時、report は証拠写真を渡す時のセリフ(ミッションごと)。上から順に出して、A で次へ進む。\\n で改行。どの警備員が受け持つかは GuardSpawn.json の missionIndex",
-
   "tolerance":{
     "faceAngleMax":70.0,
     "screenMargin":40.0

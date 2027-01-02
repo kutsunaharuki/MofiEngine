@@ -48,9 +48,12 @@ namespace app
 			const bool isAlertSpeed = m_stateMachine.IsAlert() && !m_stateMachine.IsInvestigating();
 			// 盗んだ後に警備員から逃げている時は、逃げる速さ(警戒している時は警戒の方を使う)
 			const bool isFleeSpeed = !m_stateMachine.IsAlert() && m_stateMachine.IsFleeing();
+			// 盗み終わって客のふりで出口へ歩いている時は、客と同じ速さ(警戒している時は警戒の方を使う)
+			const bool isLeaveSpeed = !m_stateMachine.IsAlert() && m_stateMachine.IsLeaving();
 			float speed = parameter.moveSpeed;
 			if (isAlertSpeed) speed = parameter.alertSpeed;
 			if (isFleeSpeed) speed = parameter.fleeSpeed;
+			if (isLeaveSpeed) speed = parameter.leaveSpeed;
 			m_stateMachine.Move(speed);
 			// 逃げている間は、足の動きも速くする(速さだけ上げると、足がすべって見える)
 			m_stateMachine.SetAnimationSpeed(isFleeSpeed ? parameter.fleeAnimationSpeed : 1.0f);

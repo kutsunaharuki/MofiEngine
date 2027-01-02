@@ -68,6 +68,10 @@ namespace app
 			, m_heldFront(Vector3::Zero)
 			, m_escapedNoticeCount(0)
 			, m_isStealAllowed(true)
+			, m_leavePosition(Vector3::Zero)
+			, m_hasLeavePosition(false)
+			, m_isExited(false)
+			, m_isHeld(false)
 			, m_random(std::random_device{}())
 		{}
 
@@ -109,6 +113,14 @@ namespace app
 			// 美術品が無い
 			case Phase::NoTarget:
 			{
+				// もう 1 枚盗んでしまっていれば、出口へ向かう(盗むのは 1 人 1 枚まで)
+				// ※ 階が変わって一覧を入れ直した時・警戒が解けた時も、ここで出口へ戻る
+				if (IsStowed())
+				{
+					StartLeave();
+					break;
+				}
+
 				// しまった絵が持てる枚数になった(または、もう盗める絵が無い)時は、非常口へ運び出しに行く
 				// ※ 階が変わって一覧を入れ直した時・警戒が解けた時も、ここで運び出しに戻る
 				const bool isFull = static_cast<int>(m_stowedTargetList.size()) >= (std::max)(m_setting.maxCarryCount, 1);
@@ -308,6 +320,32 @@ namespace app
 				break;
 			}
 
+			// 盗み終わって、客のふりで出口へ歩いている
+			case Phase::Leave:
+			{
+				// 外に出た後は何もしない(隠すのは EnemyController)
+				if (m_isExited) break;
+
+				// 警備員に止められている間は立ち止まる(離されたら SetHeld が歩き出させる)
+				if (m_isHeld) break;
+
+				// 着いたら外に出た
+				if (m_stateMachine->IsArrived())
+				{
+					m_stateMachine->StopPathFollow();
+					m_stateMachine->SetLeaving(false);
+					m_isExited = true;
+					break;
+				}
+
+				// 道が見つからなかった時は、少し待ってから求め直す(毎フレーム A* しないように)
+				if (!m_stateMachine->IsFollowingPath() && m_phaseTimer >= m_setting.retryInterval)
+				{
+					StartLeave();
+				}
+				break;
+			}
+
 			// しまった絵を持って、非常口へ運び出しに行っている(歩くステートになる。手には何も持っていない)
 			case Phase::Escape:
 			{
@@ -368,6 +406,7 @@ namespace app
 			case Phase::Flee:         return "Flee";
 			case Phase::Escape:       return "Escape";
 			case Phase::Roam:         return "Roam";
+			case Phase::Leave:        return "Leave";
 			}
 			return "Unknown";
 		}
@@ -573,6 +612,13 @@ namespace app
 				return;
 			}
 
+			// 出口へ向かっている途中で警戒した時は、また出口へ(もう盗みには戻らない)
+			if (m_phase == Phase::Leave)
+			{
+				StartLeave();
+				return;
+			}
+
 			// 逃げている途中で警戒した時は、逃げるのはやめて、次の美術品を選ぶところから
 			if (m_phase == Phase::Flee)
 			{
@@ -609,13 +655,8 @@ namespace app
 			// 盗んだ絵はもう壁にないので一覧から消す
 			EraseCurrentTarget();
 
-			// まだ持てて、盗める絵も残っていれば、まず警備員から遠い所へ逃げる(着いたら次の美術品へ)
-			// ※ 運び出しをしない間は、持てる枚数に関係なく逃げて次を盗みに行く
-			const bool isFull = IS_CARRY_OUT_ENABLED && static_cast<int>(m_stowedTargetList.size()) >= (std::max)(m_setting.maxCarryCount, 1);
-			if (!isFull && !m_targetList.empty() && StartFlee()) return;
-
-			// 次の美術品を選ぶところから(持てる枚数になっていたら、NoTarget が非常口へ向かわせる)
-			ChangePhase(Phase::NoTarget);
+			// 盗むのは 1 人 1 枚まで。しまったら、客のふりで出口へ歩く(警備員から逃げたり、次の絵へは行かない)
+			StartLeave();
 		}
 
 
@@ -697,6 +738,46 @@ namespace app
 			// 道が見つからなくても Escape にする(Update で少し待ってから求め直す)
 			m_stateMachine->MoveTo(m_setting.escapePosition);
 			ChangePhase(Phase::Escape);
+		}
+
+
+		void EnemyDestinationMode::StartLeave()
+		{
+			// 客のふりなので、ふらつかずにまっすぐ道順をたどる
+			m_stateMachine->SetWanderSetting(ai::WanderSetting());
+			// 逃げる速さはやめて、客と同じ速さで歩く(EnemyWalkState が見る)
+			m_stateMachine->SetFleeing(false);
+			m_stateMachine->SetLeaving(true);
+			// 道が見つからなくても Leave にする(Update で少し待ってから求め直す)
+			m_stateMachine->MoveTo(m_hasLeavePosition ? m_leavePosition : m_setting.escapePosition);
+			ChangePhase(Phase::Leave);
+		}
+
+
+		void EnemyDestinationMode::SetLeavePosition(const Vector3& position)
+		{
+			m_leavePosition = position;
+			m_hasLeavePosition = true;
+		}
+
+
+		void EnemyDestinationMode::SetHeld(const bool isHeld)
+		{
+			// 出口へ向かっている時だけ効く(外に出た後は止めない)
+			if (m_phase != Phase::Leave || m_isExited) return;
+			if (isHeld == m_isHeld) return;
+
+			m_isHeld = isHeld;
+			if (m_isHeld)
+			{
+				// 止められた: その場で立ち止まる
+				m_stateMachine->StopPathFollow();
+			}
+			else
+			{
+				// 離された: また出口へ歩き出す
+				StartLeave();
+			}
 		}
 
 

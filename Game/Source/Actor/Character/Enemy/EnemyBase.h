@@ -164,6 +164,27 @@ namespace app
 			 */
 			bool IsHoldingArt() const { return m_destinationMode && m_destinationMode->IsHolding(); }
 			/**
+			 * @brief 盗み終わって、客のふりで出口へ歩いているか
+			 * @return 歩いていれば true(警備員に止められている間も true)
+			 */
+			bool IsLeaving() const { return m_destinationMode && m_destinationMode->IsLeaving(); }
+			/**
+			 * @brief 出口に着いて、外に出たか
+			 * @return 外に出ていれば true
+			 */
+			bool IsExited() const { return m_destinationMode && m_destinationMode->IsExited(); }
+			/**
+			 * @brief 警備員に止められているかを設定(出口へ向かっている間だけ効く)
+			 * @param isHeld 止められているなら true
+			 */
+			void SetHeld(const bool isHeld) { if (m_destinationMode) m_destinationMode->SetHeld(isHeld); }
+			/**
+			 * @brief 出ていく出口の位置を設定
+			 * @param position 出口(ドア)の館内側の前
+			 * @details Start より前に呼んでもよい(目的地モードを作った時に渡す)
+			 */
+			void SetLeavePosition(const Vector3& position);
+			/**
 			 * @brief しまった絵を持っているか(しまってから、非常口に着くまで)
 			 * @return 1 枚でもしまっていれば true
 			 */
@@ -439,6 +460,10 @@ namespace app
 			std::unique_ptr<EnemyDestinationMode> m_destinationMode;
 			/** 盗んでよいか(目的地モードを作る前に設定された時のために持っておく) */
 			bool m_isStealAllowed;
+			/** 出ていく出口の位置(目的地モードを作る前に設定された時のために持っておく) */
+			Vector3 m_leavePosition;
+			/** 出ていく出口の位置が設定されているか */
+			bool m_hasLeavePosition;
 			/** 出てきた場所(spawnAtRandomExit なら、選ばれた非常口。逃げる先にもなる) */
 			Vector3 m_spawnPosition;
 			/**

@@ -102,6 +102,7 @@ namespace app
 			, m_stolenCount(0)
 			, m_escapedCount(0)
 			, m_caughtCount(0)
+			, m_exitedCount(0)
 		{}
 
 
@@ -152,6 +153,15 @@ namespace app
 			{
 				if (entry.enemy == nullptr || entry.enemy->GetEnemyType() != type) continue;
 				entry.enemy->SetStealAllowed(isAllowed);
+			}
+		}
+
+
+		void EnemyController::SetLeavePosition(const Vector3& position)
+		{
+			for (EnemyEntry& entry : m_enemyList)
+			{
+				if (entry.enemy != nullptr) entry.enemy->SetLeavePosition(position);
 			}
 		}
 
@@ -243,8 +253,26 @@ namespace app
 				m_escapedCount += entry.enemy->EscapedWithArt();
 			}
 
-			// ※ 警備員は悪党を捕まえない(出口の前で足止めするだけ。GuardController::CanBlock)
-			//    足止めで悪党を止めるのは、悪党が出口へ向かう動き(⑧)と一緒に入れる
+			// 出口へ向かっている悪党を見る(外に出たら数えて隠す。出口の前では警備員に止められる)
+			for (int i = 0; i < static_cast<int>(m_enemyList.size()); ++i)
+			{
+				EnemyBase* enemy = m_enemyList[i].enemy;
+				if (enemy == nullptr || enemy->IsArrested()) continue;
+
+				// 出口に着いた悪党は、外に出たことにして隠す(床の下へ。もう更新しない)
+				if (enemy->IsExited())
+				{
+					++m_exitedCount;
+					enemy->SetArrested();
+					continue;
+				}
+
+				// 出口の前で、警備員に止められるか聞く(止めるのは最初の 1 人。もう 1 人が加担すると振りほどかれる)
+				// ※ 警備員は悪党を捕まえない。主人公には何もしない
+				if (m_guardController == nullptr || !enemy->IsLeaving()) continue;
+
+				enemy->SetHeld(m_guardController->TryHold(i, enemy->GetTransform().GetWorldPosition()));
+			}
 		}
 
 

@@ -1,11 +1,12 @@
 {
-  "comment":"警備員を置く場所。GuardController がインゲームの最初に 1 回だけ読む。missionIndex は受け持つミッションの番号(MissionList.json の missions の順番。0 から)。1 人 1 つで、渡すのも証拠写真をもらうのも同じ人。書かなければ受け持たない。y は床の高さ(0)。位置は仮なので、主人公を歩かせて合わせる。2 階を無くしたので 1 階の 2 人だけ",
+  "comment":"警備員を置く場所。GuardController がインゲームの最初に 1 回だけ読む。hasMission が true の警備員が、全部のミッションを出して、証拠写真も受け取る(警備員は 1 人)。y は床の高さ(0)。位置は仮なので、主人公を歩かせて合わせる。2 階を無くしたので 1 階の 2 人だけ",
   "guards":[
     {
       "comment":"1F 入口(大男のミッション)。ブロンズの像の南、南の 2 つの石棺の間(前は 150,0,150 で、南西の石棺と重なった)",
       "position":[430,0,150],
       "rotationDegY":180,
-      "missionIndex":0,
+      "comment_hasMission":"ミッションを出す・証拠写真を受け取る警備員か。警備員は 1 人なので、全部のミッションをこの人が受け持つ",
+      "hasMission":true,
       "comment_protectCount":"悪党に追いかけられている主人公を守れる回数(警報が鳴っていない時だけ)。書かなければ 1",
       "protectCount":1,
       "patrolCenter":[430,0,445],
@@ -14,8 +15,6 @@
   ],
   "comment_alarmBell":"非常ベルの位置(通れる所)。証拠写真を全部もらった警備員がここまで走って、着いたら警報が鳴る。位置は仮(前の escortExit と同じ、東の部屋の南の非常口の前)なので、ベルを置いたら合わせる",
   "alarmBell":[2205,0,130],
-  "comment_blockPosition":"避難が始まったら、警備員がここ(出口の前)に立って悪党を足止めする。足止めする距離は GuardParameter.json の catchDistance。位置は仮",
-  "blockPosition":[2205,0,130],
   "comment_reinforcement":"警報が鳴ってから何秒か経つとここから出てくる警備員(増援)。警報が止まると出てきた所へ戻って消える",
   "reinforcementDelay":3.0,
   "reinforcements":[

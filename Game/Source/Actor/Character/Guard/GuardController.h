@@ -36,13 +36,28 @@ namespace app
 		/**
 		 * @brief 警備員をまとめて持つクラス
 		 * @details JSON の数だけ警備員を作って持ち、まとめて更新・描画する。
-		 *          ミッションを受け持つ警備員(1 人 1 つ)と、同じ階で一番近い警備員(逃げ込む先)を渡す。
+		 *          ミッションを受け持つ警備員(1 人で全部)と、同じ階で一番近い警備員(逃げ込む先)を渡す。
 		 *          警備員は悪党を捕まえない。証拠写真を全部もらったら非常ベルへ走って鳴らし、
-		 *          避難が始まったら出口の前で悪党を足止めする(主人公には何もしない)。
+		 *          避難が始まったら出口(ドア)の前で悪党を足止めする(主人公には何もしない)。
 		 *          JSON : Assets/parameter/Actor/Character/Guard/GuardSpawn.json
 		 */
 		class GuardController final : public Noncopyable
 		{
+		public:
+			/**
+			 * @brief 出口(ドア)の前での足止めの段階
+			 * @details 止められるのは最初に来た 1 人だけ。もう 1 人が加担すると振りほどかれて、2 人とも通れるようになる
+			 */
+			enum class BlockStep : uint8_t
+			{
+				None,		// 足止めしていない(避難の前)
+				Wait,		// 出口の前へ行って、悪党を待っている
+				Hold,		// 悪党を 1 人止めている
+				Struggle,	// もう 1 人が加担して、振りほどかれている途中(breakTime 秒)
+				Stunned		// 振りほどかれて動けない(もう止められない)
+			};
+
+
 		public:
 			GuardController();
 			~GuardController();
@@ -89,42 +104,55 @@ namespace app
 
 		public:
 			/**
-			 * @brief ミッションを受け持つ警備員を取得(1 人が受け持つミッションは 1 つ)
+			 * @brief ミッションを受け持つ警備員を取得
 			 * @param missionIndex ミッションの番号(MissionList.json の順番)
-			 * @return 警備員(JSON に同じ missionIndex の人がいなければ nullptr)
+			 * @return 警備員(GuardSpawn.json で hasMission の人。いなければ nullptr)
+			 * @details 警備員は 1 人なので、どの番号でも同じ人を返す(全部のミッションをこの人が受け持つ)
 			 */
 			Guard* GetMissionGuard(const int missionIndex) const;
 			/**
-			 * @brief 証拠写真を受け取った警備員を、非常ベルへ走らせる
-			 * @param missionIndex 最後に証拠写真を受け取ったミッションの番号
-			 * @details 見回りをやめてベルまで走る。着いたら IsBellReached が true になる。
+			 * @brief 証拠写真を受け取る警備員を、非常ベルへ走らせる
+			 * @details 彫像のまわりを歩くのをやめて、1 階のどこにあるベルへも道順で走る。着いたら IsBellReached が true になる。
 			 *          受け持つ警備員がいない時は、走らずに鳴らしたことにする(ゲームが進まなくなるのを防ぐ)
 			 */
-			void StartRunToBell(const int missionIndex);
+			void StartRunToBell();
 			/**
 			 * @brief 警備員が非常ベルに着いたか
 			 * @return 着いていれば true(ベルへ走っていない時は false)
 			 */
 			bool IsBellReached() const { return m_isBellReached; }
 			/**
+			 * @brief 悪党を足止めする出口の前の位置を設定
+			 * @param position 出口(ドア)の館内側の前
+			 * @details 悪党が出ていく所と同じ位置を、シーンが渡す(ずれると足止めできない)
+			 */
+			void SetBlockPosition(const Vector3& position) { m_blockPosition = position; }
+			/**
 			 * @brief 出口の前で、悪党の足止めを始める
-			 * @details 出ている警備員はみんな出口の前(GuardSpawn.json の blockPosition)へ走って立つ。
+			 * @details ミッションを受け持つ警備員(1 人)が出口の前へ走って立つ。
 			 *          主人公には何もしない(害を与えない)
 			 */
 			void StartBlock();
+			/**
+			 * @brief 出口へ向かっている悪党を、止められるか聞く(悪党ごとに毎フレーム呼ぶ)
+			 * @param enemyIndex 悪党の番号(EnemyController の一覧の順番)
+			 * @param position 悪党の位置
+			 * @return 止められていれば true(その悪党は立ち止まる)
+			 * @details 止めるのは最初に来た 1 人だけ。もう 1 人が来たら振りほどかれ始めて(この間は 2 人とも止まる)、
+			 *          breakTime 秒たったら動けなくなり、2 人とも通れる。悪党だけに使い、主人公には使わない
+			 */
+			bool TryHold(const int enemyIndex, const Vector3& position);
+			/**
+			 * @brief 今の足止めの段階を取得
+			 * @return 足止めの段階(デバッグの窓に出す)
+			 */
+			BlockStep GetBlockStep() const { return m_blockStep; }
 			/**
 			 * @brief 同じ階で一番近い警備員を探す
 			 * @param position 探す場所(主人公の位置など)
 			 * @return 警備員(同じ階にいなければ nullptr)
 			 */
 			Guard* FindNearestGuard(const Vector3& position) const;
-			/**
-			 * @brief その場所の悪党を足止めできる警備員がいるか
-			 * @param position 悪党の位置
-			 * @return 足止めしている警備員が、足止めする距離(catchDistance。横の距離)の中にいれば true
-			 * @details 悪党だけに使う。主人公には使わない(主人公には害を与えない)
-			 */
-			bool CanBlock(const Vector3& position) const;
 			/**
 			 * @brief 悪党に追いかけられている主人公を守る(守れる回数が残っている警備員の近くにいれば)
 			 * @param position 主人公の位置
@@ -220,11 +248,11 @@ namespace app
 			 * @brief 警備員を作る
 			 * @param position 置く場所(増援なら出てくる場所)
 			 * @param rotationDegY 置くときの向き(度)
-			 * @param missionIndex 受け持つミッションの番号(NO_MISSION なら受け持たない)
+			 * @param hasMission ミッションを受け持つか(受け持つのは 1 人だけ)
 			 * @param isReinforcement 増援か(増援なら作った後に隠しておく)
 			 * @param protectCount 主人公を守れる回数
 			 */
-			void AddGuard(const Vector3& position, const float rotationDegY, const int missionIndex, const bool isReinforcement, const int protectCount);
+			void AddGuard(const Vector3& position, const float rotationDegY, const bool hasMission, const bool isReinforcement, const int protectCount);
 			/**
 			 * @brief 時間が来たら増援を出す
 			 * @param deltaTime 1フレームの経過時間(秒)
@@ -242,16 +270,27 @@ namespace app
 			void Hide(GuardEntry& entry);
 			/**
 			 * @brief ミッションを受け持つ警備員を、一覧から探す
-			 * @param missionIndex ミッションの番号
-			 * @return 警備員 1 人分(いなければ nullptr)
+			 * @return 警備員 1 人分(hasMission の人。いなければ nullptr)
 			 */
-			const GuardEntry* FindMissionEntry(const int missionIndex) const;
-			GuardEntry* FindMissionEntry(const int missionIndex);
+			const GuardEntry* FindMissionEntry() const;
+			GuardEntry* FindMissionEntry();
+			/**
+			 * @brief 足止めの段階を進める(振りほどかれるまでの時間を数える)
+			 * @param deltaTime 1フレームの経過時間(秒)
+			 */
+			void UpdateBlock(const float deltaTime);
+			/**
+			 * @brief 悪党が、警備員からその距離の中にいるか
+			 * @param position 悪党の位置
+			 * @param distance 距離(横の距離)
+			 * @return 中にいれば true(ミッションを受け持つ警備員がいなければ false)
+			 */
+			bool IsNearMissionGuard(const Vector3& position, const float distance) const;
 
 
 		private:
-			/** 受け持つミッションが無い時の番号 */
-			static constexpr int NO_MISSION = -1;
+			/** 止めている悪党がいない時の番号 */
+			static constexpr int NO_ENEMY = -1;
 
 			/** 警備員 1 人分 */
 			struct GuardEntry
@@ -292,8 +331,8 @@ namespace app
 				bool isActive = true;
 				/** 主人公を守れる残りの回数(悪党に追いかけられている時に、近くに来たら守る) */
 				int protectCount = 0;
-				/** 受け持つミッションの番号 */
-				int missionIndex = NO_MISSION;
+				/** ミッションを受け持つか(全部のミッションを、この 1 人が受け持つ) */
+				bool hasMission = false;
 			};
 
 
@@ -311,10 +350,16 @@ namespace app
 
 			/** 非常ベルの位置(GuardSpawn.json の alarmBell) */
 			Vector3 m_bellPosition;
-			/** 悪党を足止めする出口の前(GuardSpawn.json の blockPosition) */
+			/** 悪党を足止めする出口(ドア)の前(シーンが SetBlockPosition で渡す) */
 			Vector3 m_blockPosition;
 			/** 警備員が非常ベルに着いたか */
 			bool m_isBellReached;
+			/** 出口の前での足止めの段階 */
+			BlockStep m_blockStep;
+			/** 止めている悪党の番号(止めていなければ NO_ENEMY) */
+			int m_holdEnemyIndex;
+			/** 振りほどかれ始めてからの時間(秒。breakTime になったら動けなくなる) */
+			float m_breakTimer;
 			/** 警報が鳴っているか */
 			bool m_isAlarm;
 			/** 警報が鳴ってから増援が出てくるまでの時間(秒) */

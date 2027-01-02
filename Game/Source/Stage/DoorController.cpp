@@ -32,6 +32,12 @@ namespace app
 			const Vector3 DOOR_POSITION = Vector3(-1063.6f, 0.0f, 450.0f);
 			/** ドアの向き(Y 軸の回転。度) ※ モデルは横幅が X 向きなので、90 度回して壁(Z 向き)に沿わせる */
 			constexpr float DOOR_ROTATION_Y_DEG = 90.0f;
+			/** ドアから館内側への向き(西の端の壁なので、館内は +X 側) */
+			const Vector3 INSIDE_DIRECTION = Vector3(1.0f, 0.0f, 0.0f);
+			/** ドアから出口(悪党が外に出たことになる所)までの距離。壁の厚みより館内側の、通れる所 */
+			constexpr float EXIT_DISTANCE = 120.0f;
+			/** ドアから、警備員が足止めする所までの距離(出口よりさらに館内側) */
+			constexpr float BLOCK_DISTANCE = 280.0f;
 
 			/** この距離(横方向)まで人が近づいたら開く */
 			constexpr float OPEN_DISTANCE = 300.0f;
@@ -79,6 +85,18 @@ namespace app
 
 		DoorController::~DoorController()
 		{}
+
+
+		Vector3 DoorController::GetExitPosition() const
+		{
+			return DOOR_POSITION + INSIDE_DIRECTION * EXIT_DISTANCE;
+		}
+
+
+		Vector3 DoorController::GetBlockPosition() const
+		{
+			return DOOR_POSITION + INSIDE_DIRECTION * BLOCK_DISTANCE;
+		}
 
 
 		void DoorController::Initialize()

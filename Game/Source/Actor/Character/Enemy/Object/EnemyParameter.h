@@ -28,6 +28,8 @@ namespace app
 			float fleeSpeed;
 			/** 逃げる時の歩くアニメーションの速さ(倍) */
 			float fleeAnimationSpeed;
+			/** 盗み終わって、客のふりで出口へ歩く速さ(客の walkSpeed と同じにする) */
+			float leaveSpeed;
 			/** ピントを合わせる高さ(足元から) */
 			float focusHeight;
 			/** 初期位置 */
@@ -121,6 +123,7 @@ namespace app
 				, alertSpeed(200.0f)
 				, fleeSpeed(250.0f)
 				, fleeAnimationSpeed(1.5f)
+				, leaveSpeed(100.0f)
 				, focusHeight(80.0f)
 				, initialPosition(Vector3::Zero)
 				, spawnAtRandomExit(false)
@@ -164,6 +167,7 @@ namespace app
 				alertSpeed = file.GetFloat("alertSpeed", alertSpeed);
 				fleeSpeed = file.GetFloat("fleeSpeed", fleeSpeed);
 				fleeAnimationSpeed = file.GetFloat("fleeAnimationSpeed", fleeAnimationSpeed);
+				leaveSpeed = file.GetFloat("leaveSpeed", leaveSpeed);
 				focusHeight = file.GetFloat("focusHeight", focusHeight);
 				initialPosition = file.GetVector3("initialPosition", initialPosition);
 				spawnAtRandomExit = file.GetBool("spawnAtRandomExit", spawnAtRandomExit);

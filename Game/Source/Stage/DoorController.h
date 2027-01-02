@@ -36,6 +36,18 @@ namespace app
 			 */
 			void SetPersonPositionList(const std::vector<Vector3>& positionList) { m_personPositionList = positionList; }
 			/**
+			 * @brief 出口の位置を取得(悪党がここに着いたら外に出たことにする)
+			 * @return ドアの館内側の前(床の高さ)
+			 * @details 出口はこのドアだけ。ドアそのものは壁の中なので、館内側へ少しずらした所にする
+			 */
+			Vector3 GetExitPosition() const;
+			/**
+			 * @brief 警備員が悪党を足止めする所を取得
+			 * @return 出口より、さらに館内側の所(床の高さ)
+			 * @details 出口の上に立つと、振りほどかれた後に悪党が出口に着けなくなるので、少し手前に立たせる
+			 */
+			Vector3 GetBlockPosition() const;
+			/**
 			 * @brief 更新(近くに人がいるかで、開く / 閉まるを決めてアニメーションを進める)
 			 */
 			void Update();

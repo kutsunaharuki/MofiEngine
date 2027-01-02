@@ -48,7 +48,7 @@ namespace app
 
 			/** JSON に alarmBell が無い時の、非常ベルの位置(東の部屋の南の非常口の前) */
 			const Vector3 DEFAULT_ALARM_BELL(2205.0f, 0.0f, 130.0f);
-			/** JSON に blockPosition が無い時の、悪党を足止めする出口の前(非常ベルと同じ所) */
+			/** シーンが出口の位置を渡す前の、悪党を足止めする出口の前(非常ベルと同じ所) */
 			const Vector3 DEFAULT_BLOCK_POSITION(2205.0f, 0.0f, 130.0f);
 			/** 行き先に着いたとみなす距離(横の距離) */
 			constexpr float ARRIVE_DISTANCE = 60.0f;
@@ -112,6 +112,9 @@ namespace app
 			, m_bellPosition(DEFAULT_ALARM_BELL)
 			, m_blockPosition(DEFAULT_BLOCK_POSITION)
 			, m_isBellReached(false)
+			, m_blockStep(BlockStep::None)
+			, m_holdEnemyIndex(NO_ENEMY)
+			, m_breakTimer(0.0f)
 			, m_isAlarm(false)
 			, m_reinforcementDelay(DEFAULT_REINFORCEMENT_DELAY)
 			, m_reinforcementTimer(0.0f)
@@ -136,7 +139,7 @@ namespace app
 				AddGuard(
 					util::JsonConverter::ToVector3(item, "position"),
 					util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
-					util::JsonConverter::ToInt(item, "missionIndex", NO_MISSION),
+					util::JsonConverter::ToBool(item, "hasMission", false),
 					false,
 					util::JsonConverter::ToInt(item, "protectCount", DEFAULT_PROTECT_COUNT));
 
@@ -150,9 +153,8 @@ namespace app
 				}
 			}
 
-			// 非常ベルの位置と、悪党を足止めする出口の前
+			// 非常ベルの位置(足止めする出口の前は、シーンが SetBlockPosition で渡す)
 			if (json.contains("alarmBell")) m_bellPosition = util::JsonConverter::ToVector3(json, "alarmBell");
-			if (json.contains("blockPosition")) m_blockPosition = util::JsonConverter::ToVector3(json, "blockPosition");
 
 			// 増援(警報が鳴ってから出てくる。読み込みの時に作っておいて、出てくるまで隠しておく)
 			// ※ 鳴った瞬間に作ると、モデルを作る時間(Debug で 1 体約 1 秒)だけ画面が止まるため
@@ -164,7 +166,7 @@ namespace app
 					AddGuard(
 						util::JsonConverter::ToVector3(item, "position"),
 						util::JsonConverter::ToFloat(item, "rotationDegY", 0.0f),
-						NO_MISSION,
+						false,
 						true,
 						util::JsonConverter::ToInt(item, "protectCount", 0));
 				}
@@ -198,6 +200,8 @@ namespace app
 
 			// 時間が来たら、増援を出す
 			UpdateReinforcement(deltaTime);
+			// 振りほどかれるまでの時間を数える
+			UpdateBlock(deltaTime);
 
 			for (GuardEntry& entry : m_guardList)
 			{
@@ -443,7 +447,7 @@ namespace app
 		}
 
 		
-		void GuardController::AddGuard(const Vector3& jsonPosition, const float rotationDegY, const int missionIndex, const bool isReinforcement, const int protectCount)
+		void GuardController::AddGuard(const Vector3& jsonPosition, const float rotationDegY, const bool hasMission, const bool isReinforcement, const int protectCount)
 		{
 			// 増援は出てきた後に歩くので、壁やドアに重なっていたら、近くの通れる所へずらす
 			// ※ ふつうの警備員は、置いた所に立っているだけなので、JSON のまま
@@ -471,7 +475,7 @@ namespace app
 			entry.pathFollower->SetStuckByMovement(true);
 			entry.isReinforcement = isReinforcement;
 			entry.protectCount = protectCount;
-			entry.missionIndex = missionIndex;
+			entry.hasMission = hasMission;
 
 			// 増援は、警報が鳴るまで隠しておく
 			if (isReinforcement) Hide(entry);
@@ -540,46 +544,50 @@ namespace app
 		}
 
 
-		const GuardController::GuardEntry* GuardController::FindMissionEntry(const int missionIndex) const
+		const GuardController::GuardEntry* GuardController::FindMissionEntry() const
 		{
-			if (missionIndex == NO_MISSION) return nullptr;
-
+			// 警備員は 1 人なので、hasMission の人を返す
 			for (const GuardEntry& entry : m_guardList)
 			{
-				if (entry.missionIndex == missionIndex) return &entry;
+				if (entry.hasMission) return &entry;
 			}
 			return nullptr;
 		}
 
 
-		GuardController::GuardEntry* GuardController::FindMissionEntry(const int missionIndex)
+		GuardController::GuardEntry* GuardController::FindMissionEntry()
 		{
 			// const の方と同じ探し方をする(中身を変えたい時に使う)
-			return const_cast<GuardEntry*>(static_cast<const GuardController*>(this)->FindMissionEntry(missionIndex));
+			return const_cast<GuardEntry*>(static_cast<const GuardController*>(this)->FindMissionEntry());
 		}
 
 
 		Guard* GuardController::GetMissionGuard(const int missionIndex) const
 		{
-			const GuardEntry* entry = FindMissionEntry(missionIndex);
+			// ※ 警備員は 1 人で全部のミッションを受け持つので、番号は見ない
+			(void)missionIndex;
+			const GuardEntry* entry = FindMissionEntry();
 			return entry != nullptr ? entry->guard.get() : nullptr;
 		}
 
 
-		void GuardController::StartRunToBell(const int missionIndex)
+		void GuardController::StartRunToBell()
 		{
 			m_isBellReached = false;
 
 			// 受け持つ警備員がいない時は、走らずに鳴らしたことにする(ゲームが進まなくなるのを防ぐ)
-			GuardEntry* entry = FindMissionEntry(missionIndex);
+			GuardEntry* entry = FindMissionEntry();
 			if (entry == nullptr || !entry->isActive || m_pathfinder == nullptr)
 			{
 				m_isBellReached = true;
 				return;
 			}
 
-			// 見回り・話している相手の方を向くのをやめて、ベルへ走り始める
+			// 彫像のまわりを歩く・話している相手の方を向くのをやめて、ベルへ走り始める
+			// ※ RunToBell の間は UpdateMove が見回り(UpdatePatrol)を呼ばないので、1 階のどこへでも走れる
 			entry->mode = MoveMode::RunToBell;
+			// 前の道順が残っていると「もう着いた」と思ってしまうので、捨てておく
+			entry->pathFollower->Clear();
 			entry->hasPatrolPrevAngle = false;
 			entry->repathTimer = 0.0f;
 			entry->waitTimer = 0.0f;
@@ -589,17 +597,86 @@ namespace app
 
 		void GuardController::StartBlock()
 		{
-			// 出ている警備員はみんな、出口の前へ走る(隠れている増援は、出てきてから Stay → 追いかけに戻る)
-			for (GuardEntry& entry : m_guardList)
-			{
-				if (!entry.isActive) continue;
+			// 足止めは、ミッションを受け持つ警備員(1 人)だけがする
+			GuardEntry* entry = FindMissionEntry();
+			if (entry == nullptr || !entry->isActive) return;
 
-				entry.mode = MoveMode::Block;
-				entry.hasPatrolPrevAngle = false;
-				entry.repathTimer = 0.0f;
-				entry.waitTimer = 0.0f;
-				entry.guard->ClearFaceDirection();
+			entry->mode = MoveMode::Block;
+			// 前の道順(ベルへ走った時の物)が残っていると「もう着いた」と思ってしまうので、捨てておく
+			entry->pathFollower->Clear();
+			entry->hasPatrolPrevAngle = false;
+			entry->repathTimer = 0.0f;
+			entry->waitTimer = 0.0f;
+			entry->guard->ClearFaceDirection();
+
+			// まだだれも止めていない
+			m_blockStep = BlockStep::Wait;
+			m_holdEnemyIndex = NO_ENEMY;
+			m_breakTimer = 0.0f;
+		}
+
+
+		bool GuardController::TryHold(const int enemyIndex, const Vector3& position)
+		{
+			const GuardEntry* entry = FindMissionEntry();
+			if (entry == nullptr) return false;
+			const GuardParameter& parameter = entry->guard->GetParameter();
+
+			switch (m_blockStep)
+			{
+			case BlockStep::Wait:
+				// 最初に来た 1 人を止める
+				if (!IsNearMissionGuard(position, parameter.catchDistance)) return false;
+				m_blockStep = BlockStep::Hold;
+				m_holdEnemyIndex = enemyIndex;
+				return true;
+
+			case BlockStep::Hold:
+				// 止めている悪党は、止めたまま
+				if (enemyIndex == m_holdEnemyIndex) return true;
+				// もう 1 人が近くまで来たら、加担して振りほどき始める(この悪党も一緒に止まる)
+				if (!IsNearMissionGuard(position, parameter.helpDistance)) return false;
+				m_blockStep = BlockStep::Struggle;
+				m_breakTimer = 0.0f;
+				return true;
+
+			case BlockStep::Struggle:
+				// 振りほどいている間は、止めている悪党と、加担した悪党の 2 人とも止まる
+				if (enemyIndex == m_holdEnemyIndex) return true;
+				return IsNearMissionGuard(position, parameter.helpDistance);
+
+			default:
+				// 足止めの前と、振りほどかれた後は、だれも止めない
+				return false;
 			}
+		}
+
+
+		void GuardController::UpdateBlock(const float deltaTime)
+		{
+			if (m_blockStep != BlockStep::Struggle) return;
+			const GuardEntry* entry = FindMissionEntry();
+			if (entry == nullptr) return;
+
+			// breakTime 秒たったら振りほどかれて、もう止められない(何度でも止めると、悪党が出られず負けが無くなるため)
+			m_breakTimer += deltaTime;
+			if (m_breakTimer >= entry->guard->GetParameter().breakTime)
+			{
+				m_blockStep = BlockStep::Stunned;
+				m_holdEnemyIndex = NO_ENEMY;
+			}
+		}
+
+
+		bool GuardController::IsNearMissionGuard(const Vector3& position, const float distance) const
+		{
+			const GuardEntry* entry = FindMissionEntry();
+			if (entry == nullptr) return false;
+
+			// 横の距離だけ見る(背の高さの違いで届かなくならないように)
+			Vector3 toGuard = entry->guard->GetTransform().GetWorldPosition() - position;
+			toGuard.y = 0.0f;
+			return toGuard.LengthSq() <= distance * distance;
 		}
 
 
@@ -610,7 +687,9 @@ namespace app
 			// 横の距離だけ見る(背の高さの違いで着かなくならないように)
 			Vector3 toGoal = goal - guard.GetTransform().GetWorldPosition();
 			toGoal.y = 0.0f;
-			if (toGoal.LengthSq() <= ARRIVE_DISTANCE * ARRIVE_DISTANCE)
+			// ※ 行き先が通れないマスの時は、近くの通れるマスまでの道順になるので、道順の終わりに着いた時も着いたことにする
+			const bool isPathEnd = entry.pathFollower->HasPath() && entry.pathFollower->IsArrived();
+			if (toGoal.LengthSq() <= ARRIVE_DISTANCE * ARRIVE_DISTANCE || isPathEnd)
 			{
 				// 着いたら止まる
 				entry.pathFollower->Clear();
@@ -676,25 +755,6 @@ namespace app
 			// 守った(この警備員は、もう守れる回数が 1 減る)
 			--nearestEntry->protectCount;
 			return true;
-		}
-
-
-		bool GuardController::CanBlock(const Vector3& position) const
-		{
-			const int floor = ToFloorIndex(position.y);
-			for (const GuardEntry& entry : m_guardList)
-			{
-				// 出口の前で足止めしている警備員だけ(ほかの階の人と、隠れている増援は選ばない)
-				if (!entry.isActive || entry.mode != MoveMode::Block) continue;
-				if (entry.floor != floor) continue;
-
-				// 横の距離だけ見る(背の高さの違いで届かなくならないように)
-				Vector3 toGuard = entry.guard->GetTransform().GetWorldPosition() - position;
-				toGuard.y = 0.0f;
-				const float blockDistance = entry.guard->GetParameter().catchDistance;
-				if (toGuard.LengthSq() <= blockDistance * blockDistance) return true;
-			}
-			return false;
 		}
 
 

@@ -35,6 +35,7 @@ namespace app
 			, m_isAlert(false)
 			, m_isInvestigating(false)
 			, m_isFleeing(false)
+			, m_isLeaving(false)
 			, m_isStealing(false)
 			, m_stealCount(0)
 			, m_isFound(false)

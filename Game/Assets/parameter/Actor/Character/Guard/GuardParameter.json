@@ -10,8 +10,9 @@
   "animationBlendTime":0.2,
   "comment_talkDistance":"主人公が話しかけられる距離(横の距離)。ミッションを受け持つ警備員だけが使う",
   "talkDistance":200.0,
-  "comment_catchDistance":"出口の前で足止めしている警備員が、この距離(横の距離)まで来た悪党を足止めする(主人公には何もしない)",
   "catchDistance":150.0,
+  "helpDistance":250.0,
+  "breakTime":5.0,
   "comment_cuffDistance":"捕まえるアニメーションの時の、悪党との距離。警備員の手が悪党の手首に届くように合わせる(手が届かないなら小さく、めりこむなら大きく)",
   "cuffDistanceBigMan":95.0,
   "cuffDistanceRatMan":70.0,
@@ -25,9 +26,10 @@
   "protectDistance":250.0,
   "walkSpeed":60.0,
   "patrolLeadDeg":20.0,
-  "sightDistance":500.0,
-  "sightAngleDeg":90.0,
+  "comment_sight":"警備員の見ている範囲(扇形)。sightDistance は見える距離。像のまわり(半径 230)を歩きながら、北と南の壁の絵(像から約 1030〜1100)の前に立つ悪党まで届くように 1300 にした。sightAngleDeg は開いている角度。像のまわりを歩くので、壁が横の方にある時も入るように 140 度。sightRayCount は扇形の形を作るレイの本数(遠くまで届く分、すき間が開かないように増やした)",
+  "sightDistance":1300.0,
+  "sightAngleDeg":140.0,
   "sightEyeHeight":120.0,
   "sightTargetHeight":70.0,
-  "sightRayCount":31
+  "sightRayCount":61
 }

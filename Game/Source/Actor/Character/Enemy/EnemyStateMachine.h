@@ -93,6 +93,16 @@ namespace app
 			 */
 			inline bool IsFleeing() const { return m_isFleeing; }
 			/**
+			 * @brief 盗み終わって、客のふりで出口へ歩いているかを設定
+			 * @param isLeaving 歩いているなら true(歩くステートが leaveSpeed で歩く)
+			 */
+			inline void SetLeaving(const bool isLeaving) { m_isLeaving = isLeaving; }
+			/**
+			 * @brief 盗み終わって、客のふりで出口へ歩いているか
+			 * @return 歩いているなら true
+			 */
+			inline bool IsLeaving() const { return m_isLeaving; }
+			/**
 			 * @brief 盗んでいるかを設定
 			 * @param isStealing 盗んでいるなら true(盗むステートになる)
 			 * @details 盗んでいない → 盗んでいる に変わった時だけ、盗んだ回数を増やす(ミッションで同じ盗みを二重に数えないため)
@@ -290,6 +300,8 @@ namespace app
 			bool m_isInvestigating;
 			/** 盗んだ後に、警備員から逃げているか */
 			bool m_isFleeing;
+			/** 盗み終わって、客のふりで出口へ歩いているか */
+			bool m_isLeaving;
 			/** 盗んでいるか */
 			bool m_isStealing;
 			/** 回転 */

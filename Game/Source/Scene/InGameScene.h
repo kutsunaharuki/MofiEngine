@@ -251,7 +251,7 @@ namespace app
 		void UpdateBriefing();
 		/**
 		 * @brief 警備員と話し終わった時の処理(m_talkMissionIndex のミッションを 1 段階進める)
-		 * @details 受け取る前なら、ミッションを受け取る(その悪党が盗み始める)。
+		 * @details 受け取る前なら、ミッションを受け取る(2 つとも受け取ったら、悪党が盗み始める)。
 		 *          写真がそろっていれば、証拠写真を渡す(全部渡したら、警備員が非常ベルへ走る)
 		 */
 		void FinishTalk();
@@ -409,8 +409,6 @@ namespace app
 		int m_briefingLineIndex;
 		/** 今話している警備員が受け持つミッションの番号(話していなければ NO_MISSION) */
 		int m_talkMissionIndex;
-		/** 最後に証拠写真を渡したミッションの番号(その警備員が非常ベルへ走る。渡していなければ NO_MISSION) */
-		int m_lastReportedMissionIndex;
 		/** ポーズ画面のUIレイアウト */
 		ui::UILayout m_pauseLayout;
 		/** ポーズ画面のメニュー */

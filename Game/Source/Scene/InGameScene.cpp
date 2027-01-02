@@ -89,7 +89,6 @@ namespace app
 		, m_briefingMenu(nullptr)
 		, m_briefingLineIndex(0)
 		, m_talkMissionIndex(NO_MISSION)
-		, m_lastReportedMissionIndex(NO_MISSION)
 		, m_pauseMenu(nullptr)
 		, m_pauseSelectIndex(0)
 		, m_isTitleRequested(false)
@@ -279,7 +278,7 @@ namespace app
 			// 警報が鳴ったら、絵を持った悪党を経路探索で追いかける(止まったら元の場所へ戻る)
 			m_guardController.SetNavigation(m_pathfinder.get(), m_navGrid.get());
 			m_guardController.Initialize(GUARD_SPAWN_PATH, m_stageLayout.get());
-			// 絵を持った悪党が警備員に近づいたら捕まる(敵の管理が警備員の位置を見る)
+			// 敵の管理が警備員の位置を見る(警備員から遠くへ逃げる・出口の前で止められる)
 			m_enemyController.SetGuardController(&m_guardController);
 			m_loadTimeWindow.Mark("Guard Start");
 			break;
@@ -309,6 +308,9 @@ namespace app
 			m_alarmController.Initialize();
 			// 西の端のドア(人が近づくと開く)
 			m_doorController.Initialize();
+			// 出口はこのドアだけ。悪党はここから外に出て、警備員はその少し手前で足止めする
+			m_enemyController.SetLeavePosition(m_doorController.GetExitPosition());
+			m_guardController.SetBlockPosition(m_doorController.GetBlockPosition());
 			// 用のある警備員の方を指す矢印(同時に指すのは、多くてもミッションの数)
 			m_guideArrowController.Initialize(static_cast<int>(m_missionManager.GetMissionList().size()));
 
@@ -1010,9 +1012,15 @@ namespace app
 		// ゲーム全体の進行の名前(ProgressPhase の順番)
 		constexpr const char* PROGRESS_NAME_LIST[] = { "Steal", "Develop", "BellRun", "Alarm", "Evacuate", "Finish" };
 
+		// 足止めの段階の名前(GuardController::BlockStep の順番)
+		constexpr const char* BLOCK_NAME_LIST[] = { "None", "Wait", "Hold", "Struggle", "Stunned" };
+
 		// 今の進行と、パトカーがどれくらい近づいたか
 		ImGui::Text("Progress : %s  Police %.0f%%", PROGRESS_NAME_LIST[static_cast<int>(m_progress.GetPhase())],
 			m_progress.GetPoliceRate() * 100.0f);
+		// 外に出た悪党の数と、警備員の足止めの段階
+		ImGui::Text("Exited : %d / %d  Block : %s", m_enemyController.GetExitedCount(), m_progress.GetThiefCount(),
+			BLOCK_NAME_LIST[static_cast<int>(m_guardController.GetBlockStep())]);
 		ImGui::Separator();
 
 		const std::vector<mission::MissionData>& missionList = m_missionManager.GetMissionList();
@@ -1225,14 +1233,19 @@ namespace app
 		m_progress.AddTransition(ProgressPhase::BellRun, ProgressPhase::Alarm,
 			[this]() { return m_guardController.IsBellReached(); });
 
-		// 負け：悪党が2人とも外に出た
-		// TODO : 悪党が出口から外に出る動き(⑧)ができたら、外に出た数で判定する
-		m_progress.SetLoseCondition([]() { return false; });
+		// 負け：悪党が2人とも出口(ドア)から外に出た
+		m_progress.SetLoseCondition([this]() { return m_enemyController.GetExitedCount() >= m_progress.GetThiefCount(); });
 	}
 
 
 	void InGameScene::UpdateProgress()
 	{
+		// 外に出た悪党は、もうピントを合わせる相手にしない(外に出た後に撮れないように)
+		for (auto& enemy : m_enemyList)
+		{
+			if (enemy->IsArrested()) m_finderController.UnregisterSubject(enemy.get());
+		}
+
 		m_progress.Update(g_gameTime->GetFrameDeltaTime());
 
 		// 段階に入った時に、1 回だけ始めること
@@ -1240,18 +1253,18 @@ namespace app
 		switch (m_progress.GetPhase())
 		{
 		case mission::ProgressPhase::Develop:
-			// TODO : ⑧ 悪党を、客のふりで出口へ向かわせる
+			// 悪党は盗み終わったら、それぞれ客のふりで出口へ向かっている(EnemyDestinationMode の Leave)
 			break;
 		case mission::ProgressPhase::BellRun:
-			// 最後に証拠写真を受け取った警備員を、非常ベルへ走らせる
-			m_guardController.StartRunToBell(m_lastReportedMissionIndex);
+			// 証拠写真を受け取った警備員を、非常ベルへ走らせる(彫像のまわりを歩くのをやめる)
+			m_guardController.StartRunToBell();
 			break;
 		case mission::ProgressPhase::Alarm:
 			// 警報は UpdateAlarm が段階を見て鳴らす
 			// TODO : ⑪ パトカーのバー(m_progress.GetPoliceRate)を出す
 			break;
 		case mission::ProgressPhase::Evacuate:
-			// 警備員は出口の前で、悪党を足止めする
+			// 警備員は出口の前で、悪党を足止めする(1 人は止められるが、もう 1 人が加担すると振りほどかれる)
 			// TODO : ⑬ 一般客を出口へ避難させる
 			m_guardController.StartBlock();
 			break;
@@ -1395,17 +1408,25 @@ namespace app
 		const mission::MissionData& mission = m_missionManager.GetMissionList()[missionIndex];
 		if (mission.phase == mission::MissionPhase::NotReceived)
 		{
-			// ミッションを受け取った: ミッションの欄を出す。狙いの悪党が盗み始める
+			// ミッションを受け取った: ミッションの欄を出す
 			m_missionManager.SetPhase(missionIndex, mission::MissionPhase::Shooting);
-			m_enemyController.SetStealAllowed(mission.target, true);
 			if (m_missionMenu) m_missionMenu->SetMissionVisible(true);
+
+			// 2 つとも受け取ったら、悪党がみんな盗み始める
+			// ※ 片方だけで始めると、もう 1 人が盗まず、「2 人とも盗み終わる」「2 人とも外に出る」が起きないため
+			if (m_missionManager.IsAllReceived())
+			{
+				for (const mission::MissionData& receivedMission : m_missionManager.GetMissionList())
+				{
+					m_enemyController.SetStealAllowed(receivedMission.target, true);
+				}
+			}
 		}
 		else
 		{
-			// 証拠写真を渡した: 全部渡したら、この警備員が非常ベルへ走る(UpdateProgress)
+			// 証拠写真を渡した: 全部渡したら、警備員が非常ベルへ走る(UpdateProgress)
 			// ※ 警備員は悪党を捕まえに行かない。悪党は今まで通り動く
 			m_missionManager.SetPhase(missionIndex, mission::MissionPhase::Reported);
-			m_lastReportedMissionIndex = missionIndex;
 		}
 		UpdateMissionMenu();
 	}
